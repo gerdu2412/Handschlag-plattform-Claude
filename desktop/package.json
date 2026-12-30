@@ -15,6 +15,16 @@
     "electron": "45.7.0",
     "electron-builder": "26.18.1"
   },
+  "overrides": {
+    "@electron/asar": "^4.3.4",
+    "@electron/rebuild": {
+      "node-gyp": "^13.2.0"
+    },
+    "@electron/universal": "^3.0.6",
+    "minimatch": "^11.0.31",
+    "semver": "^7.8.6",
+    "tar": "^8.2.3"
+  },
   "build": {
     "appId": "de.handschlag.mitki",
     "productName": "Handschlag mit KI",
