@@ -1,4 +1,4 @@
-// node_modules/@tanstack/history/dist/esm/index.js
+//#region node_modules/@tanstack/history/dist/esm/index.js
 var stateIndexKey = "__TSR_index";
 var popStateEvent = "popstate";
 var beforeUnloadEvent = "beforeunload";
@@ -69,7 +69,8 @@ function createHistory(opts) {
 			};
 		},
 		push: (path, state, navigateOpts) => {
-			state = assignKeyAndIndex(location.state[stateIndexKey] + 1, state);
+			const currentIndex = location.state[stateIndexKey];
+			state = assignKeyAndIndex(currentIndex + 1, state);
 			tryNavigation({
 				task: () => {
 					opts.pushState(path, state);
@@ -82,7 +83,8 @@ function createHistory(opts) {
 			});
 		},
 		replace: (path, state, navigateOpts) => {
-			state = assignKeyAndIndex(location.state[stateIndexKey], state);
+			const currentIndex = location.state[stateIndexKey];
+			state = assignKeyAndIndex(currentIndex, state);
 			tryNavigation({
 				task: () => {
 					opts.replaceState(path, state);
@@ -402,4 +404,5 @@ function parseHref(href, state) {
 function createRandomKey() {
 	return (Math.random() + 1).toString(36).substring(7);
 }
+//#endregion
 export { parseHref as i, createServerHistory as n, normalizeProtocolRelative as r, createBrowserHistory as t };

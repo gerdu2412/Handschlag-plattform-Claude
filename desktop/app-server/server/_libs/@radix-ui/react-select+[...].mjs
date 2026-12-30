@@ -1,10 +1,12 @@
 import { o as __toESM } from "../../_runtime.mjs";
 import { l as require_react_dom, u as require_react } from "../@floating-ui/react-dom+[...].mjs";
-import { _ as useControllableState, b as Primitive, c as hideOthers, d as Presence, f as Portal, g as useCallbackRef, h as DismissableLayer, l as ReactRemoveScroll, p as FocusScope, u as useFocusGuards, v as useId, y as composeEventHandlers } from "./react-dialog+[...].mjs";
-import { a as createSlot, c as require_jsx_runtime, n as useLayoutEffect2, r as createContextScope, s as useComposedRefs, t as createCollection } from "./react-collection+[...].mjs";
+import { i as createSlot, n as createContextScope, o as useComposedRefs, s as require_jsx_runtime, t as createCollection } from "./react-collection+[...].mjs";
+import { _ as useId, c as hideOthers, d as Presence, f as Portal, g as useControllableState, h as useCallbackRef, l as ReactRemoveScroll, m as DismissableLayer, p as FocusScope, u as useFocusGuards, v as useLayoutEffect2, y as Primitive } from "./react-dialog+[...].mjs";
+import { t as composeEventHandlers } from "../radix-ui__primitive.mjs";
+import { i as createPopperScope, n as Content, r as Root2, t as Anchor } from "./react-popper+[...].mjs";
+import { t as clamp } from "../radix-ui__number.mjs";
 import { t as useDirection } from "../radix-ui__react-direction.mjs";
-import { i as createPopperScope, n as PopperAnchor, r as PopperContent, t as Popper } from "./react-popper+[...].mjs";
-// node_modules/@radix-ui/react-visually-hidden/dist/index.mjs
+//#region node_modules/@radix-ui/react-visually-hidden/dist/index.mjs
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom(), 1);
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_jsx_runtime = require_jsx_runtime();
@@ -25,8 +27,8 @@ var VISUALLY_HIDDEN_STYLES = Object.freeze({
 	whiteSpace: "nowrap",
 	wordWrap: "normal"
 });
-var VisuallyHidden = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name$2(function VisuallyHidden2(props, forwardedRef) {
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.span, {
+var Root = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name$2(function VisuallyHidden2(props, forwardedRef) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.span, {
 		...props,
 		ref: forwardedRef,
 		style: {
@@ -35,34 +37,34 @@ var VisuallyHidden = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __n
 		}
 	});
 }, "VisuallyHidden"));
-// node_modules/@radix-ui/utils/dist/math.mjs
+//#endregion
+//#region node_modules/@radix-ui/react-use-previous/dist/index.mjs
 var __defProp$1 = Object.defineProperty;
 var __name$1 = (target, value) => __defProp$1(target, "name", {
 	value,
 	configurable: true
 });
-function rectEquals(rect1, rect2) {
-	return rect1.width === rect2.width && rect1.height === rect2.height && rect1.top === rect2.top && rect1.right === rect2.right && rect1.bottom === rect2.bottom && rect1.left === rect2.left;
+function usePrevious(value) {
+	const ref = import_react.useRef({
+		value,
+		previous: value
+	});
+	return import_react.useMemo(() => {
+		if (ref.current.value !== value) {
+			ref.current.previous = ref.current.value;
+			ref.current.value = value;
+		}
+		return ref.current.previous;
+	}, [value]);
 }
-__name$1(rectEquals, "rectEquals");
-function clamp(value, [min, max]) {
-	return Math.min(max, Math.max(min, value));
-}
-__name$1(clamp, "clamp");
-// node_modules/@radix-ui/react-select/dist/index.mjs
+__name$1(usePrevious, "usePrevious");
+//#endregion
+//#region node_modules/@radix-ui/react-select/dist/index.mjs
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", {
 	value,
 	configurable: true
 });
-var Position = {
-	ItemAligned: "item-aligned",
-	Popper: "popper"
-};
-var Direction = {
-	LTR: "ltr",
-	RTL: "rtl"
-};
 var OPEN_KEYS = [
 	" ",
 	"Enter",
@@ -96,15 +98,6 @@ function SelectProvider(props) {
 		caller: SELECT_NAME
 	});
 	const triggerPointerDownPosRef = import_react.useRef(null);
-	const hasConsumerStoppedPropagationRef = import_react.useRef(false);
-	const [userSelection, setUserSelection] = import_react.useState(null);
-	const handleUserSelect = /* @__PURE__ */ __name((nextValue) => {
-		setUserSelection({
-			value: nextValue,
-			hasConsumerStoppedPropagation: hasConsumerStoppedPropagationRef.current
-		});
-		setValue(nextValue);
-	}, "handleUserSelect");
 	const initialValueRef = import_react.useRef(value);
 	import_react.useEffect(() => {
 		const associatedForm = form ? trigger?.ownerDocument.getElementById(form) : trigger?.form;
@@ -143,9 +136,6 @@ function SelectProvider(props) {
 		contentId,
 		value,
 		onValueChange: setValue,
-		hasConsumerStoppedPropagationRef,
-		userSelection,
-		onUserSelect: handleUserSelect,
 		open,
 		onOpenChange: setOpen,
 		dir: direction,
@@ -158,14 +148,14 @@ function SelectProvider(props) {
 		nativeSelectKey,
 		isFormControl
 	};
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Popper, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2, {
 		...popperScope,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(SelectProviderImpl, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectProviderImpl, {
 			scope: __scopeSelect,
 			...context,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(Collection.Provider, {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Collection.Provider, {
 				scope: __scopeSelect,
-				children: /* @__PURE__ */ import_jsx_runtime.jsx(SelectNativeOptionsProvider, {
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectNativeOptionsProvider, {
 					scope: __scopeSelect,
 					onNativeOptionAdd: handleNativeOptionAdd,
 					onNativeOptionRemove: handleNativeOptionRemove,
@@ -178,10 +168,10 @@ function SelectProvider(props) {
 __name(SelectProvider, "SelectProvider");
 var Select = /* @__PURE__ */ __name((props) => {
 	const { __scopeSelect, children, ...providerProps } = props;
-	return /* @__PURE__ */ import_jsx_runtime.jsx(SelectProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectProvider, {
 		__scopeSelect,
 		...providerProps,
-		internal_do_not_use_render: ({ isFormControl }) => /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [children, isFormControl ? /* @__PURE__ */ import_jsx_runtime.jsx(SelectBubbleInput, { __scopeSelect }) : null] })
+		internal_do_not_use_render: ({ isFormControl }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [children, isFormControl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectBubbleInput, { __scopeSelect }) : null] })
 	});
 }, "Select");
 var TRIGGER_NAME = "SelectTrigger";
@@ -196,7 +186,7 @@ var SelectTrigger = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 	const [searchRef, handleTypeaheadSearch, resetTypeahead] = useTypeaheadSearch((search) => {
 		const enabledItems = getItems().filter((item) => !item.disabled);
 		const nextItem = findNextItem(enabledItems, search, enabledItems.find((item) => item.value === context.value));
-		if (nextItem !== void 0) context.onUserSelect(nextItem.value);
+		if (nextItem !== void 0) context.onValueChange(nextItem.value);
 	});
 	const handleOpen = /* @__PURE__ */ __name((pointerEvent) => {
 		if (!isDisabled) {
@@ -208,10 +198,10 @@ var SelectTrigger = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 			y: Math.round(pointerEvent.pageY)
 		};
 	}, "handleOpen");
-	return /* @__PURE__ */ import_jsx_runtime.jsx(PopperAnchor, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Anchor, {
 		asChild: true,
 		...popperScope,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.button, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.button, {
 			type: "button",
 			role: "combobox",
 			"aria-controls": context.open ? context.contentId : void 0,
@@ -240,10 +230,7 @@ var SelectTrigger = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 			}),
 			onKeyDown: composeEventHandlers(triggerProps.onKeyDown, (event) => {
 				const isTypingAhead = searchRef.current !== "";
-				if (!(event.ctrlKey || event.altKey || event.metaKey) && event.key.length === 1) {
-					context.hasConsumerStoppedPropagationRef.current = event.isPropagationStopped();
-					handleTypeaheadSearch(event.key);
-				}
+				if (!(event.ctrlKey || event.altKey || event.metaKey) && event.key.length === 1) handleTypeaheadSearch(event.key);
 				if (isTypingAhead && event.key === " ") return;
 				if (OPEN_KEYS.includes(event.key)) {
 					handleOpen();
@@ -264,17 +251,17 @@ var SelectValue = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name
 		onValueNodeHasChildrenChange(hasChildren);
 	}, [onValueNodeHasChildrenChange, hasChildren]);
 	const showPlaceholder = shouldShowPlaceholder(context.value);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.span, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.span, {
 		...valueProps,
 		asChild: showPlaceholder ? false : valueProps.asChild,
 		ref: composedRefs,
 		style: { pointerEvents: "none" },
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(import_react.Fragment, { children: showPlaceholder ? placeholder : children }, showPlaceholder ? "placeholder" : "value")
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_react.Fragment, { children: showPlaceholder ? placeholder : children }, showPlaceholder ? "placeholder" : "value")
 	});
 }, "SelectValue"));
 var SelectIcon = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectIcon2(props, forwardedRef) {
 	const { __scopeSelect, children, ...iconProps } = props;
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.span, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.span, {
 		"aria-hidden": true,
 		...iconProps,
 		ref: forwardedRef,
@@ -284,10 +271,10 @@ var SelectIcon = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(
 var [PortalProvider, usePortalContext] = createSelectContext("SelectPortal", { forceMount: void 0 });
 var SelectPortal = /* @__PURE__ */ __name((props) => {
 	const { __scopeSelect, forceMount, ...portalProps } = props;
-	return /* @__PURE__ */ import_jsx_runtime.jsx(PortalProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PortalProvider, {
 		scope: props.__scopeSelect,
 		forceMount,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Portal, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Portal, {
 			asChild: true,
 			...portalProps
 		})
@@ -302,12 +289,12 @@ var SelectContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 	useLayoutEffect2(() => {
 		setFragment(new DocumentFragment());
 	}, []);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Presence, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 		present: forceMount || context.open,
-		children: ({ present }) => present ? /* @__PURE__ */ import_jsx_runtime.jsx(SelectContentImpl, {
+		children: ({ present }) => present ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectContentImpl, {
 			...contentProps,
 			ref: forwardedRef
-		}) : /* @__PURE__ */ import_jsx_runtime.jsx(SelectContentFragment, {
+		}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectContentFragment, {
 			...contentProps,
 			fragment
 		})
@@ -316,11 +303,11 @@ var SelectContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 var SelectContentFragment = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectContentFragment2(props, forwardedRef) {
 	const { __scopeSelect, children, fragment } = props;
 	if (!fragment) return null;
-	return import_react_dom.createPortal(/* @__PURE__ */ import_jsx_runtime.jsx(SelectContentProvider, {
+	return import_react_dom.createPortal(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectContentProvider, {
 		scope: __scopeSelect,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Collection.Slot, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Collection.Slot, {
 			scope: __scopeSelect,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				ref: forwardedRef,
 				children
 			})
@@ -332,7 +319,7 @@ var [SelectContentProvider, useSelectContentContext] = createSelectContext(CONTE
 var Slot = createSlot("SelectContent.RemoveScroll");
 var SelectContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectContentImpl2(props, forwardedRef) {
 	const { __scopeSelect } = props;
-	const { position = Position.ItemAligned, onCloseAutoFocus, onEscapeKeyDown, onPointerDownOutside, side, sideOffset, align, alignOffset, arrowPadding, collisionBoundary, collisionPadding, collisionStrategy, sticky, hideWhenDetached, avoidCollisions, ...contentProps } = props;
+	const { position = "item-aligned", onCloseAutoFocus, onEscapeKeyDown, onPointerDownOutside, side, sideOffset, align, alignOffset, arrowPadding, collisionBoundary, collisionPadding, sticky, hideWhenDetached, avoidCollisions, ...contentProps } = props;
 	const context = useSelectContext(CONTENT_NAME, __scopeSelect);
 	const [content, setContent] = import_react.useState(null);
 	const [viewport, setViewport] = import_react.useState(null);
@@ -342,13 +329,8 @@ var SelectContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ 
 	const getItems = useCollection(__scopeSelect);
 	const [isPositioned, setIsPositioned] = import_react.useState(false);
 	const firstValidItemFoundRef = import_react.useRef(false);
-	const firstItemFoundRef = import_react.useRef(false);
-	const firstItemTextFoundRef = import_react.useRef(false);
 	import_react.useEffect(() => {
-		if (content) {
-			const ownerDocument = content.ownerDocument;
-			return hideOthers(/* @__PURE__ */ new Set([content]), ownerDocument.body);
-		}
+		if (content) return hideOthers(content);
 	}, [content]);
 	useFocusGuards();
 	const focusFirst = import_react.useCallback((candidates) => {
@@ -423,24 +405,18 @@ var SelectContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ 
 		if (nextItem) setTimeout(() => nextItem.ref.current?.focus());
 	});
 	const itemRefCallback = import_react.useCallback((node, value, disabled) => {
-		const isFirstItem = !firstItemFoundRef.current;
-		if (isFirstItem) firstItemFoundRef.current = true;
 		const isFirstValidItem = !firstValidItemFoundRef.current && !disabled;
 		if (context.value !== void 0 && context.value === value || isFirstValidItem) {
 			setSelectedItem(node);
 			if (isFirstValidItem) firstValidItemFoundRef.current = true;
-		} else if (isFirstItem) setSelectedItem(node);
+		}
 	}, [context.value]);
 	const handleItemLeave = import_react.useCallback(() => content?.focus(), [content]);
 	const itemTextRefCallback = import_react.useCallback((node, value, disabled) => {
-		if (!node) return;
-		const isFirstItem = !firstItemTextFoundRef.current;
-		if (isFirstItem) firstItemTextFoundRef.current = true;
 		const isFirstValidItem = !firstValidItemFoundRef.current && !disabled;
 		if (context.value !== void 0 && context.value === value || isFirstValidItem) setSelectedItemText(node);
-		else if (isFirstItem) setSelectedItemText(node);
 	}, [context.value]);
-	const SelectPosition = position === Position.Popper ? SelectPopperPosition : SelectItemAlignedPosition;
+	const SelectPosition = position === "popper" ? SelectPopperPosition : SelectItemAlignedPosition;
 	const popperContentProps = SelectPosition === SelectPopperPosition ? {
 		side,
 		sideOffset,
@@ -449,12 +425,11 @@ var SelectContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ 
 		arrowPadding,
 		collisionBoundary,
 		collisionPadding,
-		collisionStrategy,
 		sticky,
 		hideWhenDetached,
 		avoidCollisions
 	} : {};
-	return /* @__PURE__ */ import_jsx_runtime.jsx(SelectContentProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectContentProvider, {
 		scope: __scopeSelect,
 		content,
 		viewport,
@@ -468,10 +443,10 @@ var SelectContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ 
 		position,
 		isPositioned,
 		searchRef,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(ReactRemoveScroll, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ReactRemoveScroll, {
 			as: Slot,
 			allowPinchZoom: true,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(FocusScope, {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FocusScope, {
 				asChild: true,
 				trapped: context.open,
 				onMountAutoFocus: (event) => {
@@ -481,14 +456,14 @@ var SelectContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ 
 					context.trigger?.focus({ preventScroll: true });
 					event.preventDefault();
 				}),
-				children: /* @__PURE__ */ import_jsx_runtime.jsx(DismissableLayer, {
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DismissableLayer, {
 					asChild: true,
 					disableOutsidePointerEvents: true,
 					onEscapeKeyDown,
 					onPointerDownOutside,
 					onFocusOutside: (event) => event.preventDefault(),
 					onDismiss: () => context.onOpenChange(false),
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(SelectPosition, {
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectPosition, {
 						role: "listbox",
 						id: context.contentId,
 						"data-state": context.open ? "open" : "closed",
@@ -548,7 +523,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ import_react.forwardRef(/* @__PU
 			const contentRect = content.getBoundingClientRect();
 			const valueNodeRect = context.valueNode.getBoundingClientRect();
 			const itemTextRect = selectedItemText.getBoundingClientRect();
-			if (context.dir !== Direction.RTL) {
+			if (context.dir !== "rtl") {
 				const itemTextOffset = itemTextRect.left - contentRect.left;
 				const left = valueNodeRect.left - itemTextOffset;
 				const leftDelta = triggerRect.left - left;
@@ -624,19 +599,18 @@ var SelectItemAlignedPosition = /* @__PURE__ */ import_react.forwardRef(/* @__PU
 	useLayoutEffect2(() => {
 		if (content) setContentZIndex(window.getComputedStyle(content).zIndex);
 	}, [content]);
-	const handleScrollButtonChange = import_react.useCallback((node) => {
-		if (node && shouldRepositionRef.current === true) {
-			position();
-			focusSelectedItem?.();
-			shouldRepositionRef.current = false;
-		}
-	}, [position, focusSelectedItem]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(SelectViewportProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectViewportProvider, {
 		scope: __scopeSelect,
 		contentWrapper,
 		shouldExpandOnScrollRef,
-		onScrollButtonChange: handleScrollButtonChange,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		onScrollButtonChange: import_react.useCallback((node) => {
+			if (node && shouldRepositionRef.current === true) {
+				position();
+				focusSelectedItem?.();
+				shouldRepositionRef.current = false;
+			}
+		}, [position, focusSelectedItem]),
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 			ref: setContentWrapper,
 			style: {
 				display: "flex",
@@ -644,7 +618,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ import_react.forwardRef(/* @__PU
 				position: "fixed",
 				zIndex: contentZIndex
 			},
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 				...popperProps,
 				ref: composedRefs,
 				style: {
@@ -659,7 +633,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ import_react.forwardRef(/* @__PU
 var SelectPopperPosition = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectPopperPosition2(props, forwardedRef) {
 	const { __scopeSelect, align = "start", collisionPadding = CONTENT_MARGIN, ...popperProps } = props;
 	const popperScope = usePopperScope(__scopeSelect);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(PopperContent, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Content, {
 		...popperScope,
 		...popperProps,
 		ref: forwardedRef,
@@ -684,12 +658,12 @@ var SelectViewport = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __n
 	const viewportContext = useSelectViewportContext(VIEWPORT_NAME, __scopeSelect);
 	const composedRefs = useComposedRefs(forwardedRef, contentContext.onViewportChange);
 	const prevScrollTopRef = import_react.useRef(0);
-	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("style", {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("style", {
 		dangerouslySetInnerHTML: { __html: `[data-radix-select-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-select-viewport]::-webkit-scrollbar{display:none}` },
 		nonce
-	}), /* @__PURE__ */ import_jsx_runtime.jsx(Collection.Slot, {
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Collection.Slot, {
 		scope: __scopeSelect,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 			"data-radix-select-viewport": "",
 			role: "presentation",
 			...viewportProps,
@@ -697,8 +671,7 @@ var SelectViewport = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __n
 			style: {
 				position: "relative",
 				flex: 1,
-				overflowX: "hidden",
-				overflowY: "auto",
+				overflow: "hidden auto",
 				...viewportProps.style
 			},
 			onScroll: composeEventHandlers(viewportProps.onScroll, (event) => {
@@ -733,7 +706,7 @@ var LABEL_NAME = "SelectLabel";
 var SelectLabel = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectLabel2(props, forwardedRef) {
 	const { __scopeSelect, ...labelProps } = props;
 	const groupContext = useSelectGroupContext(LABEL_NAME, __scopeSelect);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 		id: groupContext.id,
 		...labelProps,
 		ref: forwardedRef
@@ -742,24 +715,22 @@ var SelectLabel = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name
 var ITEM_NAME = "SelectItem";
 var [SelectItemContextProvider, useSelectItemContext] = createSelectContext(ITEM_NAME);
 var SelectItem = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectItem2(props, forwardedRef) {
-	const { __scopeSelect, value, disabled: disabledProp = false, textValue: textValueProp, ...itemProps } = props;
+	const { __scopeSelect, value, disabled = false, textValue: textValueProp, ...itemProps } = props;
 	const context = useSelectContext(ITEM_NAME, __scopeSelect);
-	const disabled = disabledProp || context.disabled === true;
 	const contentContext = useSelectContentContext(ITEM_NAME, __scopeSelect);
 	const isSelected = context.value === value;
 	const [textValue, setTextValue] = import_react.useState(textValueProp ?? "");
 	const [isFocused, setIsFocused] = import_react.useState(false);
-	const handleItemRefCallback = useCallbackRef((node) => contentContext.itemRefCallback?.(node, value, disabled));
-	const composedRefs = useComposedRefs(forwardedRef, handleItemRefCallback);
+	const composedRefs = useComposedRefs(forwardedRef, useCallbackRef((node) => contentContext.itemRefCallback?.(node, value, disabled)));
 	const textId = useId();
 	const pointerTypeRef = import_react.useRef("touch");
-	function handleSelect(event) {
-		context.hasConsumerStoppedPropagationRef.current = event.isPropagationStopped();
-		context.onUserSelect(value);
-		context.onOpenChange(false);
-	}
-	__name(handleSelect, "handleSelect");
-	return /* @__PURE__ */ import_jsx_runtime.jsx(SelectItemContextProvider, {
+	const handleSelect = /* @__PURE__ */ __name(() => {
+		if (!disabled) {
+			context.onValueChange(value);
+			context.onOpenChange(false);
+		}
+	}, "handleSelect");
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItemContextProvider, {
 		scope: __scopeSelect,
 		value,
 		disabled,
@@ -768,12 +739,12 @@ var SelectItem = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(
 		onItemTextChange: import_react.useCallback((node) => {
 			setTextValue((prevTextValue) => prevTextValue || (node?.textContent ?? "").trim());
 		}, []),
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Collection.ItemSlot, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Collection.ItemSlot, {
 			scope: __scopeSelect,
 			value,
 			disabled,
 			textValue,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 				role: "option",
 				"aria-labelledby": textId,
 				"data-highlighted": isFocused ? "" : void 0,
@@ -786,13 +757,11 @@ var SelectItem = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(
 				ref: composedRefs,
 				onFocus: composeEventHandlers(itemProps.onFocus, () => setIsFocused(true)),
 				onBlur: composeEventHandlers(itemProps.onBlur, () => setIsFocused(false)),
-				onClick: composeEventHandlers(itemProps.onClick, (event) => {
-					if (disabled) return;
-					if (pointerTypeRef.current !== "mouse") handleSelect(event);
+				onClick: composeEventHandlers(itemProps.onClick, () => {
+					if (pointerTypeRef.current !== "mouse") handleSelect();
 				}),
-				onPointerUp: composeEventHandlers(itemProps.onPointerUp, (event) => {
-					if (disabled) return;
-					if (pointerTypeRef.current === "mouse") handleSelect(event);
+				onPointerUp: composeEventHandlers(itemProps.onPointerUp, () => {
+					if (pointerTypeRef.current === "mouse") handleSelect();
 				}),
 				onPointerDown: composeEventHandlers(itemProps.onPointerDown, (event) => {
 					pointerTypeRef.current = event.pointerType;
@@ -808,7 +777,7 @@ var SelectItem = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(
 				onKeyDown: composeEventHandlers(itemProps.onKeyDown, (event) => {
 					if (disabled || event.target !== event.currentTarget) return;
 					if (contentContext.searchRef?.current !== "" && event.key === " ") return;
-					if (SELECTION_KEYS.includes(event.key)) handleSelect(event);
+					if (SELECTION_KEYS.includes(event.key)) handleSelect();
 					if (event.key === " ") event.preventDefault();
 				})
 			})
@@ -826,7 +795,7 @@ var SelectItemText = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __n
 	const handleItemTextRefCallback = useCallbackRef((node) => contentContext.itemTextRefCallback?.(node, itemContext.value, itemContext.disabled));
 	const composedRefs = useComposedRefs(forwardedRef, setItemTextNode, itemContext.onItemTextChange, handleItemTextRefCallback);
 	const textContent = itemTextNode?.textContent;
-	const nativeOption = import_react.useMemo(() => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
+	const nativeOption = import_react.useMemo(() => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
 		value: itemContext.value,
 		disabled: itemContext.disabled,
 		children: textContent
@@ -844,7 +813,7 @@ var SelectItemText = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __n
 		onNativeOptionRemove,
 		nativeOption
 	]);
-	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Primitive.span, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.span, {
 		id: itemContext.textId,
 		...itemTextProps,
 		ref: composedRefs
@@ -853,7 +822,7 @@ var SelectItemText = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __n
 var ITEM_INDICATOR_NAME = "SelectItemIndicator";
 var SelectItemIndicator = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectItemIndicator2(props, forwardedRef) {
 	const { __scopeSelect, ...itemIndicatorProps } = props;
-	return useSelectItemContext(ITEM_INDICATOR_NAME, __scopeSelect).isSelected ? /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.span, {
+	return useSelectItemContext(ITEM_INDICATOR_NAME, __scopeSelect).isSelected ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.span, {
 		"aria-hidden": true,
 		...itemIndicatorProps,
 		ref: forwardedRef
@@ -878,7 +847,7 @@ var SelectScrollUpButton = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ 
 			return () => viewport.removeEventListener("scroll", handleScroll2);
 		}
 	}, [contentContext.viewport, contentContext.isPositioned]);
-	return canScrollUp ? /* @__PURE__ */ import_jsx_runtime.jsx(SelectScrollButtonImpl, {
+	return canScrollUp ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectScrollButtonImpl, {
 		...props,
 		ref: composedRefs,
 		onAutoScroll: () => {
@@ -907,7 +876,7 @@ var SelectScrollDownButton = /* @__PURE__ */ import_react.forwardRef(/* @__PURE_
 			return () => viewport.removeEventListener("scroll", handleScroll2);
 		}
 	}, [contentContext.viewport, contentContext.isPositioned]);
-	return canScrollDown ? /* @__PURE__ */ import_jsx_runtime.jsx(SelectScrollButtonImpl, {
+	return canScrollDown ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectScrollButtonImpl, {
 		...props,
 		ref: composedRefs,
 		onAutoScroll: () => {
@@ -933,7 +902,7 @@ var SelectScrollButtonImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE_
 	useLayoutEffect2(() => {
 		getItems().find((item) => item.ref.current === document.activeElement)?.ref.current?.scrollIntoView({ block: "nearest" });
 	}, [getItems]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 		"aria-hidden": true,
 		...scrollIndicatorProps,
 		ref: forwardedRef,
@@ -955,7 +924,7 @@ var SelectScrollButtonImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE_
 }, "SelectScrollButtonImpl"));
 var SelectSeparator = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectSeparator2(props, forwardedRef) {
 	const { __scopeSelect, ...separatorProps } = props;
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 		"aria-hidden": true,
 		...separatorProps,
 		ref: forwardedRef
@@ -964,44 +933,25 @@ var SelectSeparator = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __
 var BUBBLE_INPUT_NAME = "SelectBubbleInput";
 var SelectBubbleInput = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function SelectBubbleInput2({ __scopeSelect, ...props }, forwardedRef) {
 	const context = useSelectContext(BUBBLE_INPUT_NAME, __scopeSelect);
-	const { value, onValueChange, required, disabled, name, autoComplete, form, userSelection } = context;
+	const { value, onValueChange, required, disabled, name, autoComplete, form } = context;
 	const { nativeOptions, nativeSelectKey } = context;
 	const ref = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, ref);
 	const selectValue = value ?? "";
-	const prevValueRef = import_react.useRef(selectValue);
-	const handledUserSelectionRef = import_react.useRef(userSelection);
-	const isDispatchingUserSelectionRef = import_react.useRef(false);
+	const prevValue = usePrevious(selectValue);
 	const hasEmptyValueOption = Array.from(nativeOptions).some((option) => (option.props.value ?? "") === "");
 	import_react.useEffect(() => {
 		const select = ref.current;
 		if (!select) return;
 		const selectProto = window.HTMLSelectElement.prototype;
 		const setValue = Object.getOwnPropertyDescriptor(selectProto, "value").set;
-		const isNewUserSelection = userSelection !== null && userSelection !== handledUserSelectionRef.current;
-		handledUserSelectionRef.current = userSelection;
-		const valueChanged = prevValueRef.current !== selectValue;
-		prevValueRef.current = selectValue;
-		const isUserInteraction = isNewUserSelection && valueChanged;
-		if (isNewUserSelection && !valueChanged && userSelection.value !== selectValue && !userSelection.hasConsumerStoppedPropagation && setValue) {
-			isDispatchingUserSelectionRef.current = true;
-			try {
-				setValue.call(select, userSelection.value);
-				select.dispatchEvent(new Event("change", { bubbles: true }));
-			} finally {
-				isDispatchingUserSelectionRef.current = false;
-				setValue.call(select, selectValue);
-			}
-			return;
-		}
-		const bubbles = isUserInteraction && !userSelection.hasConsumerStoppedPropagation;
-		if (valueChanged && setValue) {
-			const event = new Event("change", { bubbles });
+		if (prevValue !== selectValue && setValue) {
+			const event = new Event("change", { bubbles: true });
 			setValue.call(select, selectValue);
 			select.dispatchEvent(event);
 		}
-	}, [selectValue, userSelection]);
-	return /* @__PURE__ */ import_jsx_runtime.jsxs(Primitive.select, {
+	}, [prevValue, selectValue]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Primitive.select, {
 		"aria-hidden": true,
 		required,
 		tabIndex: -1,
@@ -1009,9 +959,7 @@ var SelectBubbleInput = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ 
 		autoComplete,
 		disabled,
 		form,
-		onChange: (event) => {
-			if (!isDispatchingUserSelectionRef.current) onValueChange(event.target.value);
-		},
+		onChange: (event) => onValueChange(event.target.value),
 		...props,
 		style: {
 			...VISUALLY_HIDDEN_STYLES,
@@ -1019,7 +967,7 @@ var SelectBubbleInput = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ 
 		},
 		ref: composedRefs,
 		defaultValue: selectValue,
-		children: [shouldShowPlaceholder(value) && !hasEmptyValueOption ? /* @__PURE__ */ import_jsx_runtime.jsx("option", { value: "" }) : null, Array.from(nativeOptions)]
+		children: [shouldShowPlaceholder(value) && !hasEmptyValueOption ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "" }) : null, Array.from(nativeOptions)]
 	}, nativeSelectKey);
 }, "SelectBubbleInput"));
 function isFunction(value) {
@@ -1037,13 +985,11 @@ function useTypeaheadSearch(onSearchChange) {
 	const handleTypeaheadSearch = import_react.useCallback((key) => {
 		const search = searchRef.current + key;
 		handleSearchChange(search);
-		function updateSearch(value) {
+		(/* @__PURE__ */ __name((function updateSearch(value) {
 			searchRef.current = value;
 			window.clearTimeout(timerRef.current);
 			if (value !== "") timerRef.current = window.setTimeout(() => updateSearch(""), 1e3);
-		}
-		__name(updateSearch, "updateSearch");
-		updateSearch(search);
+		}), "updateSearch"))(search);
 	}, [handleSearchChange]);
 	const resetTypeahead = import_react.useCallback(() => {
 		searchRef.current = "";
@@ -1072,4 +1018,5 @@ function wrapArray(array, startIndex) {
 	return array.map((_, index) => array[(startIndex + index) % array.length]);
 }
 __name(wrapArray, "wrapArray");
-export { SelectItemIndicator as a, SelectPortal as c, SelectSeparator as d, SelectTrigger as f, VisuallyHidden as h, SelectItem as i, SelectScrollDownButton as l, SelectViewport as m, SelectContent as n, SelectItemText as o, SelectValue as p, SelectIcon as r, SelectLabel as s, Select as t, SelectScrollUpButton as u };
+//#endregion
+export { SelectItemIndicator as a, SelectPortal as c, SelectSeparator as d, SelectTrigger as f, Root as h, SelectItem as i, SelectScrollDownButton as l, SelectViewport as m, SelectContent as n, SelectItemText as o, SelectValue as p, SelectIcon as r, SelectLabel as s, Select as t, SelectScrollUpButton as u };

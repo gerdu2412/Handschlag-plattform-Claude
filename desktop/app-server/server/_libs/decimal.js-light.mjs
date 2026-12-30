@@ -1,4 +1,4 @@
-// node_modules/decimal.js-light/decimal.mjs
+//#region node_modules/decimal.js-light/decimal.mjs
 var MAX_DIGITS = 1e9;
 var defaults = {
 	precision: 20,
@@ -18,7 +18,7 @@ var isDecimal = /^(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
 var ONE;
 var BASE = 1e7;
 var LOG_BASE = 7;
-var MAX_SAFE_INTEGER = 0x1fffffffffffff;
+var MAX_SAFE_INTEGER = 9007199254740991;
 var MAX_E = mathfloor(MAX_SAFE_INTEGER / LOG_BASE);
 var P = {};
 P.absoluteValue = P.abs = function() {
@@ -146,12 +146,12 @@ P.squareRoot = P.sqrt = function() {
 	e = getBase10Exponent(x);
 	external = false;
 	s = Math.sqrt(+x);
-	if (s == 0 || s == 1 / 0) {
+	if (s == 0 || s == Infinity) {
 		n = digitsToString(x.d);
 		if ((n.length + e) % 2 == 0) n += "0";
 		s = Math.sqrt(n);
 		e = mathfloor((e + 1) / 2) - (e < 0 || e % 2);
-		if (s == 1 / 0) n = "5e" + e;
+		if (s == Infinity) n = "5e" + e;
 		else {
 			n = s.toExponential();
 			n = n.slice(0, n.indexOf("e") + 1) + e;
@@ -583,7 +583,7 @@ function ln(y, sd) {
 	c = digitsToString(xd);
 	c0 = c.charAt(0);
 	e = getBase10Exponent(x);
-	if (Math.abs(e) < 15e14) {
+	if (Math.abs(e) < 0x5543df729c000) {
 		while (c0 < 7 && c0 != 1 || c0 == 1 && c.charAt(1) > 3) {
 			x = x.times(y);
 			c = digitsToString(x.d);
@@ -880,23 +880,20 @@ function config(obj) {
 		0,
 		8,
 		"toExpNeg",
-		-1 / 0,
+		-Infinity,
 		0,
 		"toExpPos",
 		0,
-		1 / 0
+		Infinity
 	];
-	for (i = 0; i < ps.length; i += 3) if ((v = obj[p = ps[i]]) !== void 0) {
-		if (mathfloor(v) === v && v >= ps[i + 1] && v <= ps[i + 2]) this[p] = v;
-		else throw Error(invalidArgument + p + ": " + v);
-	}
-	if ((v = obj[p = "LN10"]) !== void 0) {
-		if (v == Math.LN10) this[p] = new this(v);
-		else throw Error(invalidArgument + p + ": " + v);
-	}
+	for (i = 0; i < ps.length; i += 3) if ((v = obj[p = ps[i]]) !== void 0) if (mathfloor(v) === v && v >= ps[i + 1] && v <= ps[i + 2]) this[p] = v;
+	else throw Error(invalidArgument + p + ": " + v);
+	if ((v = obj[p = "LN10"]) !== void 0) if (v == Math.LN10) this[p] = new this(v);
+	else throw Error(invalidArgument + p + ": " + v);
 	return this;
 }
 var Decimal = clone(defaults);
 ONE = new Decimal(1);
 var decimal_default = Decimal;
+//#endregion
 export { decimal_default as t };

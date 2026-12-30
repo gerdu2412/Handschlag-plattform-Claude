@@ -1,5 +1,5 @@
 import { n as Socket, t as Presence } from "./supabase__phoenix.mjs";
-// node_modules/@supabase/realtime-js/dist/module/lib/websocket-factory.js
+//#region node_modules/@supabase/realtime-js/dist/module/lib/websocket-factory.js
 /**
 * Utilities for creating WebSocket instances across runtimes.
 */
@@ -92,19 +92,13 @@ var WebSocketFactory = class {
 		}
 	}
 };
-// node_modules/@supabase/realtime-js/dist/module/lib/constants.js
-var DEFAULT_VERSION = `realtime-js/2.120.1`;
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/lib/constants.js
+var DEFAULT_VERSION = `realtime-js/2.111.0`;
 var VSN_1_0_0 = "1.0.0";
 var VSN_2_0_0 = "2.0.0";
 var DEFAULT_VSN = VSN_2_0_0;
 var DEFAULT_TIMEOUT = 1e4;
-/** Mirrors the Realtime server's own default for `postgres_changes_options.timeout`. */
-var DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT = 15e3;
-/**
-* Headroom added to the join timeout when waiting on postgres_changes, covering the
-* CHANNEL_ERROR_BACKOFF_MS sleep (5s by default) the server takes before rejecting a join.
-*/
-var POSTGRES_CHANGES_WAIT_ERROR_GRACE = 1e4;
 var CHANNEL_STATES = {
 	closed: "closed",
 	errored: "errored",
@@ -126,8 +120,9 @@ var CONNECTION_STATE = {
 	closing: "closing",
 	closed: "closed"
 };
-// node_modules/@supabase/realtime-js/dist/module/lib/serializer.js
-var Serializer = class Serializer {
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/lib/serializer.js
+var Serializer = class {
 	constructor(allowedMetadataKeys) {
 		this.HEADER_LENGTH = 1;
 		this.USER_BROADCAST_PUSH_META_LENGTH = 6;
@@ -138,8 +133,8 @@ var Serializer = class Serializer {
 		this.BINARY_ENCODING = 0;
 		this.JSON_ENCODING = 1;
 		this.BROADCAST_EVENT = "broadcast";
-		this.allowedMetadataKeys = Serializer.DEFAULT_METADATA_KEYS;
-		this.allowedMetadataKeys = allowedMetadataKeys !== null && allowedMetadataKeys !== void 0 ? allowedMetadataKeys : Serializer.DEFAULT_METADATA_KEYS;
+		this.allowedMetadataKeys = [];
+		this.allowedMetadataKeys = allowedMetadataKeys !== null && allowedMetadataKeys !== void 0 ? allowedMetadataKeys : [];
 	}
 	encode(msg, callback) {
 		if (msg.event === this.BROADCAST_EVENT && !(msg.payload instanceof ArrayBuffer) && typeof msg.payload.event === "string") return callback(this._binaryEncodeUserBroadcastPush(msg));
@@ -268,12 +263,8 @@ var Serializer = class Serializer {
 		return Object.fromEntries(Object.entries(obj).filter(([key]) => keys.includes(key)));
 	}
 };
-/**
-* Keys the server reads as frame metadata rather than user payload. Anything not listed here is
-* dropped, so a caller cannot smuggle arbitrary control keys through.
-*/
-Serializer.DEFAULT_METADATA_KEYS = ["persist"];
-// node_modules/@supabase/realtime-js/dist/module/lib/transformers.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/lib/transformers.js
 /**
 * Helpers to convert the change Payload into native JS types.
 */
@@ -459,7 +450,8 @@ var httpEndpointURL = (socketUrl) => {
 	else wsUrl.pathname = wsUrl.pathname + "/api/broadcast";
 	return wsUrl.href;
 };
-// node_modules/@supabase/realtime-js/dist/module/phoenix/presenceAdapter.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/phoenix/presenceAdapter.js
 var PresenceAdapter = class PresenceAdapter {
 	constructor(channel, opts) {
 		const phoenixOptions = phoenixPresenceOptions(opts);
@@ -505,7 +497,8 @@ var PresenceAdapter = class PresenceAdapter {
 	static transformState(state) {
 		state = cloneState(state);
 		return Object.getOwnPropertyNames(state).reduce((newState, key) => {
-			newState[key] = transformState(state[key]);
+			const presences = state[key];
+			newState[key] = transformState(presences);
 			return newState;
 		}, {});
 	}
@@ -545,7 +538,8 @@ function phoenixPresenceOptions(opts) {
 function parseCurrentPresences(currentPresences) {
 	return (currentPresences === null || currentPresences === void 0 ? void 0 : currentPresences.metas) ? transformState(currentPresences) : [];
 }
-// node_modules/@supabase/realtime-js/dist/module/RealtimePresence.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/RealtimePresence.js
 var REALTIME_PRESENCE_LISTEN_EVENTS;
 (function(REALTIME_PRESENCE_LISTEN_EVENTS) {
 	REALTIME_PRESENCE_LISTEN_EVENTS["SYNC"] = "sync";
@@ -578,7 +572,8 @@ var RealtimePresence = class {
 		this.presenceAdapter = new PresenceAdapter(this.channel.channelAdapter, opts);
 	}
 };
-// node_modules/@supabase/realtime-js/dist/module/lib/normalizeChannelError.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/lib/normalizeChannelError.js
 /**
 * Normalize the various shapes a channel error reason can take into a real `Error`.
 *
@@ -600,7 +595,8 @@ function normalizeChannelError(reason) {
 	}
 	return /* @__PURE__ */ new Error("channel error: connection lost");
 }
-// node_modules/@supabase/realtime-js/dist/module/phoenix/channelAdapter.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/phoenix/channelAdapter.js
 var ChannelAdapter = class {
 	constructor(socket, topic, params) {
 		const phoenixParams = phoenixChannelParams(params);
@@ -702,7 +698,8 @@ function phoenixChannelParams(options) {
 		private: false
 	}, options.config) };
 }
-// node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.js
 var PostgrestReservedCharsRegexp = /[,()"\\]/;
 var needsQuoting = (value) => PostgrestReservedCharsRegexp.test(value) || value !== value.trim();
 var quote = (value) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, "\\\"")}"`;
@@ -837,7 +834,8 @@ var RealtimePostgresFilterBuilder = class {
 		return this.build();
 	}
 };
-// node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.js
 var REALTIME_POSTGRES_CHANGES_LISTEN_EVENT;
 (function(REALTIME_POSTGRES_CHANGES_LISTEN_EVENT) {
 	REALTIME_POSTGRES_CHANGES_LISTEN_EVENT["ALL"] = "*";
@@ -960,19 +958,19 @@ var RealtimeChannel = class RealtimeChannel {
 	* ```
 	*/
 	subscribe(callback, timeout = this.timeout) {
-		var _a, _b, _c, _d;
+		var _a, _b, _c;
 		if (!this.socket.isConnected()) this.socket.connect();
 		if (this.channelAdapter.isClosed()) {
-			const { config: { broadcast, presence, private: isPrivate, postgres_changes_options } } = this.params;
+			const { config: { broadcast, presence, private: isPrivate } } = this.params;
 			const postgres_changes = (_b = (_a = this.bindings.postgres_changes) === null || _a === void 0 ? void 0 : _a.map((r) => r.filter)) !== null && _b !== void 0 ? _b : [];
 			const presence_enabled = !!this.bindings[REALTIME_LISTEN_TYPES.PRESENCE] && this.bindings[REALTIME_LISTEN_TYPES.PRESENCE].length > 0 || ((_c = this.params.config.presence) === null || _c === void 0 ? void 0 : _c.enabled) === true;
 			const accessTokenPayload = {};
-			const config = Object.assign({
+			const config = {
 				broadcast,
 				presence: Object.assign(Object.assign({}, presence), { enabled: presence_enabled }),
 				postgres_changes,
 				private: isPrivate
-			}, postgres_changes_options ? { postgres_changes_options } : {});
+			};
 			if (this.socket.accessTokenValue) accessTokenPayload.access_token = this.socket.accessTokenValue;
 			this._onError((reason) => {
 				callback === null || callback === void 0 || callback(REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR, normalizeChannelError(reason));
@@ -980,8 +978,7 @@ var RealtimeChannel = class RealtimeChannel {
 			this._onClose(() => callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CLOSED));
 			this.updateJoinPayload(Object.assign({ config }, accessTokenPayload));
 			this._updateFilterMessage();
-			const joinTimeout = (postgres_changes_options === null || postgres_changes_options === void 0 ? void 0 : postgres_changes_options.wait) && postgres_changes.length > 0 ? Math.max(timeout, ((_d = postgres_changes_options.timeout) !== null && _d !== void 0 ? _d : DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT) + POSTGRES_CHANGES_WAIT_ERROR_GRACE) : timeout;
-			this.channelAdapter.subscribe(joinTimeout).receive("ok", async ({ postgres_changes }) => {
+			this.channelAdapter.subscribe(timeout).receive("ok", async ({ postgres_changes }) => {
 				if (!this.socket._isManualToken()) this.socket.setAuth();
 				if (postgres_changes === void 0) {
 					callback === null || callback === void 0 || callback(REALTIME_SUBSCRIBE_STATES.SUBSCRIBED);
@@ -1128,10 +1125,6 @@ var RealtimeChannel = class RealtimeChannel {
 	*   })
 	* ```
 	*
-	* Registering the same `postgres_changes` filter more than once on a channel is a no-op: the
-	* duplicate is ignored and an error is logged, since the server only ever creates one
-	* subscription per distinct filter.
-	*
 	* @example Listen to all database changes
 	* ```js
 	* supabase
@@ -1241,7 +1234,7 @@ var RealtimeChannel = class RealtimeChannel {
 	*
 	* @param event The name of the broadcast event
 	* @param payload Payload to be sent (required)
-	* @param opts Options including timeout and persist
+	* @param opts Options including timeout
 	* @returns Promise resolving to object with success status, and error details if failed
 	*
 	* @category Realtime
@@ -1258,12 +1251,6 @@ var RealtimeChannel = class RealtimeChannel {
 		const url = new URL(this.broadcastEndpointURL);
 		url.pathname += `/${encodeURIComponent(this.subTopic)}/events/${encodeURIComponent(event)}`;
 		if (this.private) url.searchParams.set("private", "true");
-		if (opts.persist) {
-			if (!this.private) return Promise.reject(/* @__PURE__ */ new Error("Realtime httpSend() cannot store a message on a public channel."));
-			const ttl = typeof opts.persist === "object" ? opts.persist.ttl : void 0;
-			if (ttl === void 0) url.searchParams.set("persist", "true");
-			else url.searchParams.set("persist[ttl]", String(ttl));
-		}
 		const options = {
 			method: "POST",
 			headers,
@@ -1286,7 +1273,6 @@ var RealtimeChannel = class RealtimeChannel {
 	* @param args.type The type of event to send
 	* @param args.event The name of the event being sent
 	* @param args.payload Payload to be sent
-	* @param args.persist Stores the broadcast for replay on a private channel
 	* @param opts Options to be used during the send process
 	*
 	* @category Realtime
@@ -1330,23 +1316,9 @@ var RealtimeChannel = class RealtimeChannel {
 	*/
 	async send(args, opts = {}) {
 		var _a, _b;
-		if (args.type === "broadcast" && args.persist && (!this.private || this.socket.vsn === "1.0.0")) {
-			const persistError = this.private ? "Realtime send() cannot store a message with protocol 1.0.0. Use httpSend() or connect with vsn 2.0.0." : "Realtime send() cannot store a message on a public channel.";
-			if (this.socket.hasLogger()) this.socket.log("channel", persistError);
-			else console.error(persistError);
-			return "error";
-		}
 		if (!this.channelAdapter.canPush() && args.type === "broadcast") {
-			const fallbackWarning = "Realtime send() is automatically falling back to REST API. This behavior will be deprecated in the future. Please use httpSend() explicitly for REST delivery.";
-			if (this.socket.hasLogger()) this.socket.log("channel", fallbackWarning);
-			else console.warn(fallbackWarning);
+			console.warn("Realtime send() is automatically falling back to REST API. This behavior will be deprecated in the future. Please use httpSend() explicitly for REST delivery.");
 			const { event, payload: endpoint_payload } = args;
-			if (args.persist) {
-				const persistError = "Realtime send() fell back to REST and cannot store this message. The batch endpoint does not support persistence. Use httpSend() or send after the channel is connected and subscribed.";
-				if (this.socket.hasLogger()) this.socket.log("channel", persistError);
-				else console.error(persistError);
-				return "error";
-			}
 			const headers = {
 				apikey: this.socket.apiKey ? this.socket.apiKey : "",
 				"Content-Type": "application/json"
@@ -1371,11 +1343,11 @@ var RealtimeChannel = class RealtimeChannel {
 				else return "error";
 			}
 		} else return new Promise((resolve) => {
-			var _a, _b, _c, _d;
-			const push = this.channelAdapter.push(args.type, args, (_a = opts.timeout) !== null && _a !== void 0 ? _a : this.timeout);
-			if (args.type === "broadcast" && !((_d = (_c = (_b = this.params) === null || _b === void 0 ? void 0 : _b.config) === null || _c === void 0 ? void 0 : _c.broadcast) === null || _d === void 0 ? void 0 : _d.ack)) resolve("ok");
+			var _a, _b, _c;
+			const push = this.channelAdapter.push(args.type, args, opts.timeout || this.timeout);
+			if (args.type === "broadcast" && !((_c = (_b = (_a = this.params) === null || _a === void 0 ? void 0 : _a.config) === null || _b === void 0 ? void 0 : _b.broadcast) === null || _c === void 0 ? void 0 : _c.ack)) resolve("ok");
 			push.receive("ok", () => resolve("ok"));
-			push.receive("error", (response) => resolve(args.persist && typeof (response === null || response === void 0 ? void 0 : response.error) === "string" ? response.error : "error"));
+			push.receive("error", () => resolve("error"));
 			push.receive("timeout", () => resolve("timed out"));
 		});
 	}
@@ -1422,16 +1394,9 @@ var RealtimeChannel = class RealtimeChannel {
 	}
 	/** @internal */
 	_on(type, filter, callback) {
-		var _a;
 		const typeLower = type.toLocaleLowerCase();
 		const filterValue = filter === null || filter === void 0 ? void 0 : filter.filter;
 		if (filterValue instanceof RealtimePostgresFilterBuilder || typeof filterValue === "object" && filterValue !== null && typeof filterValue.build === "function") filter = Object.assign(Object.assign({}, filter), { filter: filterValue.build() });
-		if (typeLower === REALTIME_LISTEN_TYPES.POSTGRES_CHANGES) {
-			if ((_a = this.bindings[typeLower]) === null || _a === void 0 ? void 0 : _a.find((bind) => RealtimeChannel.isSamePostgresFilter(bind.filter, filter))) {
-				this.socket.log("error", `duplicate \`postgres_changes\` binding for ${this.topic} ignored`, filter);
-				return this;
-			}
-		}
 		const ref = this.channelAdapter.on(type, callback);
 		const binding = {
 			type: typeLower,
@@ -1472,16 +1437,15 @@ var RealtimeChannel = class RealtimeChannel {
 				"broadcast",
 				"presence",
 				"postgres_changes"
-			].includes(typeLower)) {
-				if ("id" in bind) {
-					const bindId = bind.id;
-					const bindEvent = (_b = bind.filter) === null || _b === void 0 ? void 0 : _b.event;
-					return bindId && ((_c = payload.ids) === null || _c === void 0 ? void 0 : _c.includes(bindId)) && (bindEvent === "*" || (bindEvent === null || bindEvent === void 0 ? void 0 : bindEvent.toLocaleLowerCase()) === ((_d = payload.data) === null || _d === void 0 ? void 0 : _d.type.toLocaleLowerCase()));
-				} else {
-					const bindEvent = (_f = (_e = bind === null || bind === void 0 ? void 0 : bind.filter) === null || _e === void 0 ? void 0 : _e.event) === null || _f === void 0 ? void 0 : _f.toLocaleLowerCase();
-					return bindEvent === "*" || bindEvent === ((_g = payload === null || payload === void 0 ? void 0 : payload.event) === null || _g === void 0 ? void 0 : _g.toLocaleLowerCase());
-				}
-			} else return bind.type.toLocaleLowerCase() === typeLower;
+			].includes(typeLower)) if ("id" in bind) {
+				const bindId = bind.id;
+				const bindEvent = (_b = bind.filter) === null || _b === void 0 ? void 0 : _b.event;
+				return bindId && ((_c = payload.ids) === null || _c === void 0 ? void 0 : _c.includes(bindId)) && (bindEvent === "*" || (bindEvent === null || bindEvent === void 0 ? void 0 : bindEvent.toLocaleLowerCase()) === ((_d = payload.data) === null || _d === void 0 ? void 0 : _d.type.toLocaleLowerCase()));
+			} else {
+				const bindEvent = (_f = (_e = bind === null || bind === void 0 ? void 0 : bind.filter) === null || _e === void 0 ? void 0 : _e.event) === null || _f === void 0 ? void 0 : _f.toLocaleLowerCase();
+				return bindEvent === "*" || bindEvent === ((_g = payload === null || payload === void 0 ? void 0 : payload.event) === null || _g === void 0 ? void 0 : _g.toLocaleLowerCase());
+			}
+			else return bind.type.toLocaleLowerCase() === typeLower;
 		});
 	}
 	/** @internal */
@@ -1525,17 +1489,6 @@ var RealtimeChannel = class RealtimeChannel {
 	static isFilterValueEqual(serverValue, clientValue) {
 		return (serverValue !== null && serverValue !== void 0 ? serverValue : void 0) === (clientValue !== null && clientValue !== void 0 ? clientValue : void 0);
 	}
-	/**
-	* Two `postgres_changes` filters are the same when the server would collapse them into a single
-	* subscription.
-	* @internal
-	*/
-	static isSamePostgresFilter(a, b) {
-		var _a, _b, _c, _d;
-		const selectA = (_b = (_a = a === null || a === void 0 ? void 0 : a.select) === null || _a === void 0 ? void 0 : _a.join()) !== null && _b !== void 0 ? _b : void 0;
-		const selectB = (_d = (_c = b === null || b === void 0 ? void 0 : b.select) === null || _c === void 0 ? void 0 : _c.join()) !== null && _d !== void 0 ? _d : void 0;
-		return (a === null || a === void 0 ? void 0 : a.event) === (b === null || b === void 0 ? void 0 : b.event) && RealtimeChannel.isFilterValueEqual(a === null || a === void 0 ? void 0 : a.schema, b === null || b === void 0 ? void 0 : b.schema) && RealtimeChannel.isFilterValueEqual(a === null || a === void 0 ? void 0 : a.table, b === null || b === void 0 ? void 0 : b.table) && RealtimeChannel.isFilterValueEqual(a === null || a === void 0 ? void 0 : a.filter, b === null || b === void 0 ? void 0 : b.filter) && selectA === selectB;
-	}
 	/** @internal */
 	_getPayloadRecords(payload) {
 		const records = {
@@ -1547,7 +1500,8 @@ var RealtimeChannel = class RealtimeChannel {
 		return records;
 	}
 };
-// node_modules/@supabase/realtime-js/dist/module/phoenix/socketAdapter.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/phoenix/socketAdapter.js
 var SocketAdapter = class {
 	constructor(endPoint, options) {
 		this.socket = new Socket(endPoint, options);
@@ -1615,9 +1569,6 @@ var SocketAdapter = class {
 	log(kind, msg, data) {
 		this.socket.log(kind, msg, data);
 	}
-	hasLogger() {
-		return this.socket.hasLogger();
-	}
 	makeRef() {
 		return this.socket.makeRef();
 	}
@@ -1658,7 +1609,8 @@ var SocketAdapter = class {
 		return this.socket;
 	}
 };
-// node_modules/@supabase/realtime-js/dist/module/RealtimeClient.js
+//#endregion
+//#region node_modules/@supabase/realtime-js/dist/module/RealtimeClient.js
 var CONNECTION_TIMEOUTS = {
 	HEARTBEAT_INTERVAL: 25e3,
 	RECONNECT_DELAY: 10,
@@ -1808,7 +1760,6 @@ var RealtimeClient = class {
 		this.serializer = new Serializer();
 		this._manuallySetToken = false;
 		this._authPromise = null;
-		this._authGeneration = 0;
 		this._workerHeartbeatTimer = void 0;
 		this._pendingWorkerHeartbeatRef = null;
 		this._pendingDisconnectTimer = null;
@@ -1916,14 +1867,6 @@ var RealtimeClient = class {
 		this.socketAdapter.log(kind, msg, data);
 	}
 	/**
-	* Returns true if a custom `logger` has been configured on this client.
-	*
-	* @category Realtime
-	*/
-	hasLogger() {
-		return this.socketAdapter.hasLogger();
-	}
-	/**
 	* Returns the current state of the socket.
 	*
 	* @category Realtime
@@ -1991,22 +1934,14 @@ var RealtimeClient = class {
 	*
 	* On callback used, it will set the value of the token internal to the client.
 	*
-	* When a token is explicitly provided AND no `accessToken` callback is configured,
-	* it will be preserved across channel operations (including removeChannel and
-	* resubscribe) and the client stays in manual-token mode.
-	*
-	* When an `accessToken` callback IS configured, the callback is the source of truth:
-	* the client remains in callback mode and continues to refresh from it on heartbeat,
-	* even after a bootstrap/override `setAuth(token)` call.
-	*
-	* The callback is called on connect and on every heartbeat (`heartbeatIntervalMs`,
-	* default 25000ms). Its token must stay valid past the next call, or the server closes
-	* the channel at expiry with no automatic resubscribe.
+	* When a token is explicitly provided, it will be preserved across channel operations
+	* (including removeChannel and resubscribe). The `accessToken` callback will not be
+	* invoked until `setAuth()` is called without arguments.
 	*
 	* @param token A JWT string to override the token set on the client.
 	*
 	* @example Setting the authorization header
-	* // Use a manual token (preserved across resubscribes when no accessToken callback is set)
+	* // Use a manual token (preserved across resubscribes, ignores accessToken callback)
 	* client.realtime.setAuth('my-custom-jwt')
 	*
 	* // Switch back to using the accessToken callback
@@ -2015,13 +1950,11 @@ var RealtimeClient = class {
 	* @category Realtime
 	*/
 	async setAuth(token = null) {
-		const authGeneration = ++this._authGeneration;
-		const authPromise = this._performAuth(token, authGeneration);
-		if (authGeneration === this._authGeneration) this._authPromise = authPromise;
+		this._authPromise = this._performAuth(token);
 		try {
-			await authPromise;
+			await this._authPromise;
 		} finally {
-			if (this._authPromise === authPromise) this._authPromise = null;
+			this._authPromise = null;
 		}
 	}
 	/**
@@ -2100,7 +2033,7 @@ var RealtimeClient = class {
 	* Perform the actual auth operation
 	* @internal
 	*/
-	async _performAuth(token, authGeneration) {
+	async _performAuth(token = null) {
 		let tokenToSend;
 		let isManualToken = false;
 		if (token) {
@@ -2113,9 +2046,8 @@ var RealtimeClient = class {
 			tokenToSend = this.accessTokenValue;
 		}
 		else tokenToSend = this.accessTokenValue;
-		if (authGeneration !== this._authGeneration) return;
-		if (this.accessToken) this._manuallySetToken = false;
-		else if (isManualToken) this._manuallySetToken = true;
+		if (isManualToken) this._manuallySetToken = true;
+		else if (this.accessToken) this._manuallySetToken = false;
 		if (this.accessTokenValue != tokenToSend) {
 			this.accessTokenValue = tokenToSend;
 			this.channels.forEach((channel) => {
@@ -2123,7 +2055,7 @@ var RealtimeClient = class {
 					access_token: tokenToSend,
 					version: DEFAULT_VERSION
 				};
-				channel.updateJoinPayload(payload);
+				tokenToSend && channel.updateJoinPayload(payload);
 				if (channel.joinedOnce && channel.channelAdapter.isJoined()) channel.channelAdapter.push(CHANNEL_EVENTS.access_token, { access_token: tokenToSend });
 			});
 		}
@@ -2247,7 +2179,7 @@ var RealtimeClient = class {
 				defaultEncode = this.serializer.encode.bind(this.serializer);
 				defaultDecode = this.serializer.decode.bind(this.serializer);
 				break;
-			default: throw new Error(`Unsupported serializer version: ${vsn}`);
+			default: throw new Error(`Unsupported serializer version: ${result.vsn}`);
 		}
 		result.vsn = vsn;
 		result.encode = (_l = options === null || options === void 0 ? void 0 : options.encode) !== null && _l !== void 0 ? _l : defaultEncode;
@@ -2270,4 +2202,5 @@ var RealtimeClient = class {
 		if (!this.isConnected()) this.connect();
 	}
 };
+//#endregion
 export { RealtimeClient as t };

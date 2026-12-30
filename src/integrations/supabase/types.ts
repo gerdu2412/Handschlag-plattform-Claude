@@ -165,6 +165,10 @@ export type Database = {
           freigegeben_am: string | null;
           erstellt_am: string;
           geaendert_am: string;
+          mail_id: string | null;
+          mail_absender: string | null;
+          mail_betreff: string | null;
+          versendet_am: string | null;
         };
         Insert: {
           id?: string;
@@ -187,6 +191,10 @@ export type Database = {
           freigegeben_am?: string | null;
           erstellt_am?: string;
           geaendert_am?: string;
+          mail_id?: string | null;
+          mail_absender?: string | null;
+          mail_betreff?: string | null;
+          versendet_am?: string | null;
         };
         Update: {
           id?: string;
@@ -209,6 +217,10 @@ export type Database = {
           freigegeben_am?: string | null;
           erstellt_am?: string;
           geaendert_am?: string;
+          mail_id?: string | null;
+          mail_absender?: string | null;
+          mail_betreff?: string | null;
+          versendet_am?: string | null;
         };
         Relationships: [];
       };
@@ -673,6 +685,63 @@ export type Database = {
       ist_mitglied: {
         Args: { _betrieb: string };
         Returns: boolean;
+      };
+      postfach_info: {
+        Args: { _betrieb: string };
+        Returns: {
+          imap_host: string;
+          imap_port: number;
+          smtp_host: string;
+          smtp_port: number;
+          benutzer: string;
+          absender_name: string;
+          ordner: string;
+          aktiv: boolean;
+          passwort_gesetzt: boolean;
+          zuletzt_abgerufen: string | null;
+          letzter_fehler: string | null;
+          caldav_url: string;
+        }[];
+      };
+      postfach_kalender_speichern: {
+        Args: { _betrieb: string; _caldav_url: string };
+        Returns: undefined;
+      };
+      postfach_speichern: {
+        Args: {
+          _betrieb: string;
+          _imap_host: string;
+          _imap_port: number;
+          _smtp_host: string;
+          _smtp_port: number;
+          _benutzer: string;
+          _passwort: string;
+          _absender_name: string;
+          _ordner: string;
+          _aktiv: boolean;
+        };
+        Returns: undefined;
+      };
+      postfach_stand_setzen: {
+        Args: { _betrieb: string; _uid_validity: number; _letzte_uid: number; _fehler: string | null };
+        Returns: undefined;
+      };
+      postfach_zugang: {
+        Args: { _betrieb: string };
+        Returns: {
+          imap_host: string;
+          imap_port: number;
+          smtp_host: string;
+          smtp_port: number;
+          benutzer: string;
+          passwort: string;
+          absender_name: string;
+          ordner: string;
+          aktiv: boolean;
+          uid_validity: number;
+          letzte_uid: number;
+          caldav_url: string;
+        }[];
       };
     };
     Enums: {

@@ -3,7 +3,7 @@ import { PassThrough, Readable } from "node:stream";
 import { pipeline as pipeline$1 } from "node:stream/promises";
 import nodeHTTPS from "node:https";
 import nodeHTTP2 from "node:http2";
-// node_modules/srvx/dist/_chunks/_url.mjs
+//#region node_modules/srvx/dist/_chunks/_url.mjs
 function lazyInherit(target, source, sourceKey) {
 	for (const key of [...Object.getOwnPropertyNames(source), ...Object.getOwnPropertySymbols(source)]) {
 		if (key === "constructor") continue;
@@ -137,7 +137,8 @@ var FastURL = /* @__PURE__ */ (() => {
 	Object.setPrototypeOf(FastURL, NativeURL);
 	return FastURL;
 })();
-// node_modules/srvx/dist/_chunks/_utils2.mjs
+//#endregion
+//#region node_modules/srvx/dist/_chunks/_utils2.mjs
 function resolvePortAndHost(opts) {
 	const _port = opts.port ?? globalThis.process?.env.PORT ?? 3e3;
 	const port = typeof _port === "number" ? _port : Number.parseInt(_port, 10);
@@ -207,7 +208,8 @@ function createWaitUntil() {
 		}
 	};
 }
-// node_modules/srvx/dist/_chunks/_utils.mjs
+//#endregion
+//#region node_modules/srvx/dist/_chunks/_utils.mjs
 var noColor = /* @__PURE__ */ (() => {
 	const env = globalThis.process?.env ?? {};
 	return env.NO_COLOR === "1" || env.TERM === "dumb";
@@ -217,7 +219,8 @@ var bold = /* @__PURE__ */ _c(1, 22);
 var red = /* @__PURE__ */ _c(31);
 var green = /* @__PURE__ */ _c(32);
 var gray = /* @__PURE__ */ _c(90);
-// node_modules/srvx/dist/_chunks/_plugins.mjs
+//#endregion
+//#region node_modules/srvx/dist/_chunks/_plugins.mjs
 function wrapFetch(server) {
 	const fetchHandler = server.options.fetch;
 	const middleware = server.options.middleware || [];
@@ -272,7 +275,8 @@ var gracefulShutdownPlugin = (server) => {
 	};
 	for (const sig of ["SIGINT", "SIGTERM"]) globalThis.process.on(sig, shutdown);
 };
-// node_modules/srvx/dist/_chunks/_trust-proxy.mjs
+//#endregion
+//#region node_modules/srvx/dist/_chunks/_trust-proxy.mjs
 function isTrustedProxy(trustProxy, remoteAddress) {
 	if (trustProxy === void 0 || trustProxy === false) return false;
 	if (trustProxy === true) return true;
@@ -293,7 +297,8 @@ function firstForwardedValue(value) {
 	if (!value) return;
 	return (Array.isArray(value) ? value[0] : value).split(",")[0].trim() || void 0;
 }
-// node_modules/srvx/dist/_chunks/_body-limit.mjs
+//#endregion
+//#region node_modules/srvx/dist/_chunks/_body-limit.mjs
 function createBodyTooLargeError(maxRequestBodySize) {
 	return Object.assign(/* @__PURE__ */ new Error(`Request body exceeds the maximum allowed size of ${maxRequestBodySize} bytes.`), {
 		code: "ERR_BODY_TOO_LARGE",
@@ -325,7 +330,8 @@ function limitBodyStream(stream, maxRequestBodySize) {
 		}
 	});
 }
-// node_modules/srvx/dist/adapters/node.mjs
+//#endregion
+//#region node_modules/srvx/dist/adapters/node.mjs
 function sendNodeResponseDetached(nodeRes, webRes) {
 	try {
 		return _sendNodeResponse(nodeRes, webRes, true);
@@ -945,12 +951,14 @@ var NodeServer = class {
 		})]);
 	}
 };
-// node_modules/rou3/dist/index.mjs
+//#endregion
+//#region node_modules/h3-v2/node_modules/rou3/dist/index.mjs
 var NullProtoObj = /* @__PURE__ */ (() => {
 	const e = function() {};
 	return e.prototype = Object.create(null), Object.freeze(e.prototype), e;
 })();
-// node_modules/h3-v2/dist/h3-Bz4OPZv_.mjs
+//#endregion
+//#region node_modules/h3-v2/dist/h3-Bz4OPZv_.mjs
 function decodePathname(pathname) {
 	return decodeURI(pathname.includes("%25") ? pathname.replace(/%25/g, "%2525") : pathname);
 }
@@ -1232,4 +1240,5 @@ function errorResponse(error, debug, errHeaders) {
 		headers
 	});
 }
+//#endregion
 export { serve as i, toResponse as n, NodeResponse as r, H3Event as t };

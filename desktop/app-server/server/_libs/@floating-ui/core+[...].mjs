@@ -1,4 +1,4 @@
-// node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
+//#region node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
 /**
 * Custom positioning reference element.
 * @see https://floating-ui.com/docs/virtual-elements
@@ -126,7 +126,8 @@ function rectToClientRect(rect) {
 		y
 	};
 }
-// node_modules/@floating-ui/core/dist/floating-ui.core.mjs
+//#endregion
+//#region node_modules/@floating-ui/core/dist/floating-ui.core.mjs
 function computeCoordsFromPlacement(_ref, placement, rtl) {
 	let { reference, floating } = _ref;
 	const sideAxis = getSideAxis(placement);
@@ -399,7 +400,9 @@ var flip = function(options) {
 						if (placement) resetPlacement = placement;
 						break;
 					}
-					case "initialPlacement": resetPlacement = initialPlacement;
+					case "initialPlacement":
+						resetPlacement = initialPlacement;
+						break;
 				}
 				if (placement !== resetPlacement) return { reset: { placement: resetPlacement } };
 			}
@@ -651,10 +654,8 @@ var size = function(options) {
 			let availableWidth = overflowAvailableWidth;
 			if (shiftData != null && shiftData.enabled.x) availableWidth = maximumClippingWidth;
 			if (shiftData != null && shiftData.enabled.y) availableHeight = maximumClippingHeight;
-			if (noShift && !alignment) {
-				if (isYAxis) availableWidth = width - 2 * max(overflow.left, overflow.right);
-				else availableHeight = height - 2 * max(overflow.top, overflow.bottom);
-			}
+			if (noShift && !alignment) if (isYAxis) availableWidth = width - 2 * max(overflow.left, overflow.right);
+			else availableHeight = height - 2 * max(overflow.top, overflow.bottom);
 			await apply({
 				...state,
 				availableWidth,
@@ -666,4 +667,5 @@ var size = function(options) {
 		}
 	};
 };
+//#endregion
 export { limitShift as a, size as c, max as d, min as f, hide as i, createCoords as l, round as m, computePosition as n, offset as o, rectToClientRect as p, flip as r, shift as s, arrow as t, floor as u };

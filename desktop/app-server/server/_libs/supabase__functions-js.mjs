@@ -1,10 +1,11 @@
 import { __awaiter } from "tslib";
-// node_modules/@supabase/functions-js/dist/module/helper.js
+//#region node_modules/@supabase/functions-js/dist/module/helper.js
 var resolveFetch = (customFetch) => {
 	if (customFetch) return (...args) => customFetch(...args);
 	return (...args) => fetch(...args);
 };
-// node_modules/@supabase/functions-js/dist/module/types.js
+//#endregion
+//#region node_modules/@supabase/functions-js/dist/module/types.js
 /**
 * Base error for Supabase Edge Function invocations.
 *
@@ -94,7 +95,8 @@ var FunctionRegion;
 	FunctionRegion["UsWest1"] = "us-west-1";
 	FunctionRegion["UsWest2"] = "us-west-2";
 })(FunctionRegion || (FunctionRegion = {}));
-// node_modules/@supabase/functions-js/dist/module/FunctionsClient.js
+//#endregion
+//#region node_modules/@supabase/functions-js/dist/module/FunctionsClient.js
 /**
 * Client for invoking Supabase Edge Functions.
 */
@@ -287,19 +289,18 @@ var FunctionsClient = class {
 				}
 				let body;
 				const hasContentTypeHeader = !!headers && Object.keys(headers).some((key) => key.toLowerCase() === "content-type");
-				if (functionArgs && !hasContentTypeHeader) {
-					if (typeof Blob !== "undefined" && functionArgs instanceof Blob || functionArgs instanceof ArrayBuffer) {
-						_headers["Content-Type"] = functionArgs.type || "application/octet-stream";
-						body = functionArgs;
-					} else if (typeof functionArgs === "string") {
-						_headers["Content-Type"] = "text/plain";
-						body = functionArgs;
-					} else if (typeof FormData !== "undefined" && functionArgs instanceof FormData) body = functionArgs;
-					else {
-						_headers["Content-Type"] = "application/json";
-						body = JSON.stringify(functionArgs);
-					}
-				} else if (functionArgs && typeof functionArgs !== "string" && !(typeof Blob !== "undefined" && functionArgs instanceof Blob) && !(functionArgs instanceof ArrayBuffer) && !(typeof FormData !== "undefined" && functionArgs instanceof FormData)) body = JSON.stringify(functionArgs);
+				if (functionArgs && !hasContentTypeHeader) if (typeof Blob !== "undefined" && functionArgs instanceof Blob || functionArgs instanceof ArrayBuffer) {
+					_headers["Content-Type"] = "application/octet-stream";
+					body = functionArgs;
+				} else if (typeof functionArgs === "string") {
+					_headers["Content-Type"] = "text/plain";
+					body = functionArgs;
+				} else if (typeof FormData !== "undefined" && functionArgs instanceof FormData) body = functionArgs;
+				else {
+					_headers["Content-Type"] = "application/json";
+					body = JSON.stringify(functionArgs);
+				}
+				else if (functionArgs && typeof functionArgs !== "string" && !(typeof Blob !== "undefined" && functionArgs instanceof Blob) && !(functionArgs instanceof ArrayBuffer) && !(typeof FormData !== "undefined" && functionArgs instanceof FormData)) body = JSON.stringify(functionArgs);
 				else body = functionArgs;
 				let effectiveSignal = signal;
 				if (timeout) {
@@ -347,4 +348,5 @@ var FunctionsClient = class {
 		});
 	}
 };
+//#endregion
 export { FunctionsClient as t };

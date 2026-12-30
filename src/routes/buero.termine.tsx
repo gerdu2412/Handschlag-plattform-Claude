@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Check, Clock, MapPin, Plus, Sparkles, User, X } from "lucide-react";
+import { CalendarDays, Check, Clock, MapPin, Plus, Sparkles, User, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import {
   type TerminStatus,
 } from "@/modules/buero/data/store";
 import { useBetrieb } from "@/platform/auth/auth-context";
+import { kalenderEintragen, postfachLaden } from "@/platform/mail/client";
 import { TERMINARTEN, type Terminart } from "@/platform/ki/buero-aufgaben";
 
 export const Route = createFileRoute("/buero/termine")({
@@ -155,6 +156,23 @@ function Termine() {
     try {
       const n = await terminSpeichern(t.id, { status: s });
       setListe((l) => l.map((x) => (x.id === n.id ? n : x)));
+      if (s === "bestaetigt") {
+        const postfach = await postfachLaden(betriebId).catch(() => null);
+        if (postfach?.caldavUrl) {
+          try {
+            const result = await kalenderEintragen({
+              titel: `${t.titel}${t.kundeName ? ` – ${t.kundeName}` : ""}`,
+              beginn: t.beginn,
+              ende: t.ende,
+              ort: t.ort,
+              notiz: t.notiz,
+            });
+            toast.success(`Termin im Kalender „${result.kalender}“ eingetragen.`);
+          } catch (error) {
+            toast.error(`Termin ist in der App bestätigt, aber CalDAV-Eintrag fehlgeschlagen: ${error instanceof Error ? error.message : "Kalenderfehler"}`);
+          }
+        }
+      }
     } catch (e) {
       toast.error(fehlertext(e, "Termin konnte nicht geändert werden."));
     }
@@ -321,7 +339,7 @@ function Termine() {
                             variant="secondary"
                             onClick={() => void status(t, "bestaetigt")}
                           >
-                            <Check className="size-3.5" /> Kunde hat bestätigt
+                            <CalendarDays className="size-3.5" /> Kunde hat bestätigt
                           </Button>
                         )}
                         {t.status !== "vorschlag" && (

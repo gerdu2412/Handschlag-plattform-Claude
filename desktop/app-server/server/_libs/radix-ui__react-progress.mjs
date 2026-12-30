@@ -1,8 +1,8 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "./@floating-ui/react-dom+[...].mjs";
-import { c as require_jsx_runtime, r as createContextScope } from "./@radix-ui/react-collection+[...].mjs";
-import { b as Primitive } from "./@radix-ui/react-dialog+[...].mjs";
-// node_modules/@radix-ui/react-progress/dist/index.mjs
+import { n as createContextScope, s as require_jsx_runtime } from "./@radix-ui/react-collection+[...].mjs";
+import { y as Primitive } from "./@radix-ui/react-dialog+[...].mjs";
+//#region node_modules/@radix-ui/react-progress/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -21,11 +21,11 @@ var Progress = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(fu
 	if (valueProp !== null && !isValidValueNumber(valueProp, max)) console.error(getInvalidValueError(`${valueProp}`, "Progress"));
 	const value = isValidValueNumber(valueProp, max) ? valueProp : null;
 	const valueLabel = isNumber(value) ? getValueLabel(value, max) : void 0;
-	return /* @__PURE__ */ import_jsx_runtime.jsx(ProgressProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ProgressProvider, {
 		scope: __scopeProgress,
 		value,
 		max,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 			"aria-valuemax": max,
 			"aria-valuemin": 0,
 			"aria-valuenow": isNumber(value) ? value : void 0,
@@ -43,7 +43,7 @@ var INDICATOR_NAME = "ProgressIndicator";
 var ProgressIndicator = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function ProgressIndicator2(props, forwardedRef) {
 	const { __scopeProgress, ...indicatorProps } = props;
 	const context = useProgressContext(INDICATOR_NAME, __scopeProgress);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 		"data-state": getProgressState(context.value, context.max),
 		"data-value": context.value ?? void 0,
 		"data-max": context.max,
@@ -84,4 +84,7 @@ function getInvalidValueError(propValue, componentName) {
 Defaulting to \`null\`.`;
 }
 __name(getInvalidValueError, "getInvalidValueError");
-export { ProgressIndicator as n, Progress as t };
+var Root = Progress;
+var Indicator = ProgressIndicator;
+//#endregion
+export { Root as n, Indicator as t };

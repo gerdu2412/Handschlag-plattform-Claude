@@ -1,1 +1,0 @@
-import{L as e,X as t,q as n}from"./index-4qPOzf1B.js";import{t as r}from"./modul-gesperrt-DTH5_xXJ.js";var i=t();function a(){let{module:t}=e();return t.includes(`booster`)?i.jsx(n,{}):i.jsx(r,{modul:`booster`})}export{a as component};

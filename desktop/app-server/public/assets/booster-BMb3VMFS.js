@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-KJkY8l8U.js";import{n as t}from"./Match-QgLrKnS9.js";import{I as n}from"./index-DXESF5LY.js";import{t as r}from"./modul-gesperrt-B5-EKmMb.js";var i=e();function a(){let{module:e}=n();return e.includes(`booster`)?(0,i.jsx)(t,{}):(0,i.jsx)(r,{modul:`booster`})}export{a as component};

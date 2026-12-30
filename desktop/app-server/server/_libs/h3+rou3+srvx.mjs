@@ -1,14 +1,15 @@
+import "node:http";
 import { PassThrough, Readable } from "node:stream";
-// node_modules/h3/node_modules/srvx/dist/_chunks/_url.mjs
-function getNativeClass(key, current) {
-	let C = globalThis[key] || current;
-	let P = Object.getPrototypeOf(C);
-	while (typeof P === "function" && P.prototype) {
-		C = P;
-		P = Object.getPrototypeOf(C);
-	}
-	return globalThis[key] = C;
-}
+import "node:stream/promises";
+import "node:https";
+import "node:http2";
+//#region node_modules/rou3/dist/index.mjs
+var NullProtoObj = /* @__PURE__ */ (() => {
+	const e = function() {};
+	return e.prototype = Object.create(null), Object.freeze(e.prototype), e;
+})();
+//#endregion
+//#region node_modules/h3/node_modules/srvx/dist/_chunks/_url.mjs
 function lazyInherit(target, source, sourceKey) {
 	for (const key of [...Object.getOwnPropertyNames(source), ...Object.getOwnPropertySymbols(source)]) {
 		if (key === "constructor") continue;
@@ -38,7 +39,6 @@ function lazyInherit(target, source, sourceKey) {
 }
 var _needsNormRE = /(?:(?:^|\/)(?:\.|\.\.|%2e|%2e\.|\.%2e|%2e%2e)(?:\/|$))|[\\^#"<>{}`\x00-\x20\x7f-\uffff]/i;
 var _searchNeedsNormRE = /[#"'<>\x00-\x20\x7f-\uffff]/;
-var _originFormNeedsNormRE = /[\\^#"'<>{}`\x00-\x20\x7f-￿]|\/(?:\.|%2e)(?:\.|%2e)?(?:[/?]|$)/i;
 var FastURL = /* @__PURE__ */ (() => {
 	const NativeURL = globalThis.URL;
 	const NativeSearchParams = globalThis.URLSearchParams;
@@ -93,7 +93,7 @@ var FastURL = /* @__PURE__ */ (() => {
 		constructor(url) {
 			if (typeof url === "string") {
 				const isOriginForm = url[0] === "/";
-				if (isOriginForm && !_originFormNeedsNormRE.test(url)) this.#href = `http://localhost${url}`;
+				if (isOriginForm && !_searchNeedsNormRE.test(url)) this.#href = `http://localhost${url}`;
 				else this.#url = new NativeURL(isOriginForm ? `http://localhost${url}` : url);
 			} else if (_needsNormRE.test(url.pathname) || url.search && _searchNeedsNormRE.test(url.search)) this.#url = new NativeURL(`${url.protocol || "http:"}//${url.host || "localhost"}${url.pathname}${url.search || ""}`);
 			else {
@@ -171,10 +171,6 @@ var FastURL = /* @__PURE__ */ (() => {
 			}
 			return this.#protocol;
 		}
-		get hash() {
-			if (this.#url) return this.#url.hash;
-			return "";
-		}
 		toString() {
 			return this.href;
 		}
@@ -187,52 +183,21 @@ var FastURL = /* @__PURE__ */ (() => {
 	Object.setPrototypeOf(FastURL, NativeURL);
 	return FastURL;
 })();
-// node_modules/h3/node_modules/srvx/dist/_chunks/_utils2.mjs
-function isNullBodyStatus(status) {
-	status = +status;
-	return status < 200 || status === 204 || status === 205 || status === 304;
-}
-// node_modules/h3/node_modules/srvx/dist/adapters/node.mjs
-var kNativeResponse = /* @__PURE__ */ Symbol.for("srvx.nativeResponse");
-function isValidStatusText(statusText) {
-	for (let i = 0; i < statusText.length; i++) {
-		const c = statusText.charCodeAt(i);
-		if (c > 255 || c === 127 || c < 32 && c !== 9) return false;
-	}
-	return true;
-}
-function withHeaders(init, headers) {
-	return {
-		status: init?.status,
-		statusText: init?.statusText,
-		headers
-	};
-}
-function disposeBody(body) {
-	if (body instanceof ReadableStream) body.cancel().catch(() => {});
-	else if (typeof body?.pipe === "function") {
-		if (typeof body.destroy === "function") {
-			body.on?.("error", () => {});
-			body.destroy();
-		} else body.abort?.();
-	}
-}
+//#endregion
+//#region node_modules/h3/node_modules/srvx/dist/adapters/node.mjs
 var NodeResponse = /* @__PURE__ */ (() => {
-	const NativeResponse = getNativeClass(kNativeResponse, globalThis.Response);
+	const NativeResponse = globalThis.Response;
 	class NodeResponse {
 		#body;
 		#init;
 		#headers;
 		#response;
-		#contentLength;
 		constructor(body, init) {
-			if (init) validateInit(init);
 			this.#body = body;
 			this.#init = init;
 		}
 		static [Symbol.hasInstance](val) {
-			if (this.prototype === NodeResponse.prototype) return val instanceof NativeResponse;
-			return Object.prototype.isPrototypeOf.call(this.prototype, val);
+			return val instanceof NativeResponse;
 		}
 		static json(data, init) {
 			const body = JSON.stringify(data);
@@ -244,7 +209,10 @@ var NodeResponse = /* @__PURE__ */ (() => {
 				if (!merged.has("content-type")) merged.set("content-type", "application/json");
 				headers = merged;
 			}
-			return new NodeResponse(body, init ? withHeaders(init, headers) : { headers });
+			return new NodeResponse(body, init ? {
+				...init,
+				headers
+			} : { headers });
 		}
 		get status() {
 			return this.#response?.status || this.#init?.status || 200;
@@ -265,33 +233,21 @@ var NodeResponse = /* @__PURE__ */ (() => {
 		get _response() {
 			if (this.#response) return this.#response;
 			let body = this.#body;
-			if (body != null && isNullBodyStatus(this.status)) {
-				disposeBody(body);
-				body = null;
-			} else if (body && typeof body.pipe === "function" && !(body instanceof Readable)) {
+			if (body && typeof body.pipe === "function" && !(body instanceof Readable)) {
 				const stream = new PassThrough();
 				body.pipe(stream);
 				const abort = body.abort;
 				if (abort) stream.once("close", () => abort());
 				body = stream;
 			}
-			if (typeof body === "string") this.#contentLength = Buffer.byteLength(body);
-			else if (body instanceof ArrayBuffer || body instanceof Uint8Array || body instanceof DataView) this.#contentLength = body.byteLength;
-			else if (body instanceof Blob) this.#contentLength = body.size;
-			this.#response = new NativeResponse(body, this.#headers ? withHeaders(this.#init, this.#headers) : this.#init);
+			this.#response = new NativeResponse(body, this.#headers ? {
+				...this.#init,
+				headers: this.#headers
+			} : this.#init);
 			this.#init = void 0;
 			this.#headers = void 0;
 			this.#body = void 0;
 			return this.#response;
-		}
-		_withHeaders(headers, nullBody) {
-			const body = this.#response ? this.#response.body : this.#body;
-			if (nullBody) disposeBody(body);
-			return new NodeResponse(nullBody ? null : body, {
-				status: this.status,
-				statusText: this.statusText,
-				headers
-			});
 		}
 		_toNodeResponse() {
 			const status = this.status;
@@ -299,32 +255,27 @@ var NodeResponse = /* @__PURE__ */ (() => {
 			let body;
 			let contentType;
 			let contentLength;
-			if (this.#response) {
-				body = this.#response.body;
-				if (!this.#response.bodyUsed) contentLength = this.#contentLength;
-			} else if (this.#body != null && isNullBodyStatus(status)) disposeBody(this.#body);
-			else if (this.#body != null) {
-				if (this.#body instanceof ReadableStream) body = this.#body;
-				else if (typeof this.#body === "string") {
-					body = this.#body;
-					contentType = "text/plain; charset=UTF-8";
-					contentLength = Buffer.byteLength(this.#body);
-				} else if (this.#body instanceof ArrayBuffer) {
-					body = Buffer.from(this.#body);
-					contentLength = this.#body.byteLength;
-				} else if (this.#body instanceof Uint8Array) {
-					body = this.#body;
-					contentLength = this.#body.byteLength;
-				} else if (this.#body instanceof DataView) {
-					body = Buffer.from(this.#body.buffer, this.#body.byteOffset, this.#body.byteLength);
-					contentLength = this.#body.byteLength;
-				} else if (this.#body instanceof Blob) {
-					body = this.#body.stream();
-					contentType = this.#body.type;
-					contentLength = this.#body.size;
-				} else if (typeof this.#body.pipe === "function") body = this.#body;
-				else body = this._response.body;
-			}
+			if (this.#response) body = this.#response.body;
+			else if (this.#body != null) if (this.#body instanceof ReadableStream) body = this.#body;
+			else if (typeof this.#body === "string") {
+				body = this.#body;
+				contentType = "text/plain; charset=UTF-8";
+				contentLength = Buffer.byteLength(this.#body);
+			} else if (this.#body instanceof ArrayBuffer) {
+				body = Buffer.from(this.#body);
+				contentLength = this.#body.byteLength;
+			} else if (this.#body instanceof Uint8Array) {
+				body = this.#body;
+				contentLength = this.#body.byteLength;
+			} else if (this.#body instanceof DataView) {
+				body = Buffer.from(this.#body.buffer, this.#body.byteOffset, this.#body.byteLength);
+				contentLength = this.#body.byteLength;
+			} else if (this.#body instanceof Blob) {
+				body = this.#body.stream();
+				contentType = this.#body.type;
+				contentLength = this.#body.size;
+			} else if (typeof this.#body.pipe === "function") body = this.#body;
+			else body = this._response.body;
 			const headers = [];
 			const initHeaders = this.#init?.headers;
 			const headerEntries = this.#response?.headers || this.#headers || (initHeaders ? Array.isArray(initHeaders) ? initHeaders : initHeaders?.entries ? initHeaders.entries() : Object.entries(initHeaders) : void 0);
@@ -342,7 +293,6 @@ var NodeResponse = /* @__PURE__ */ (() => {
 			this.#init = void 0;
 			this.#headers = void 0;
 			this.#response = void 0;
-			this.#contentLength = void 0;
 			this.#body = void 0;
 			return {
 				status,
@@ -352,45 +302,21 @@ var NodeResponse = /* @__PURE__ */ (() => {
 			};
 		}
 	}
-	function validateInit(init) {
-		const status = init.status;
-		if (status !== void 0 && !(status >= 100 && status <= 599)) new NativeResponse(null, { status });
-		const statusText = init.statusText;
-		if (statusText && !(typeof statusText === "string" && isValidStatusText(statusText))) new NativeResponse(null, { statusText });
-	}
 	lazyInherit(NodeResponse.prototype, NativeResponse.prototype, "_response");
 	Object.setPrototypeOf(NodeResponse, NativeResponse);
 	Object.setPrototypeOf(NodeResponse.prototype, NativeResponse.prototype);
 	return NodeResponse;
 })();
-// node_modules/h3/node_modules/rou3/dist/index.mjs
-var NullProtoObj = /* @__PURE__ */ (() => {
-	const e = function() {};
-	return e.prototype = Object.create(null), Object.freeze(e.prototype), e;
-})();
-// node_modules/h3/dist/response.mjs
-var NEEDLESS_ESCAPE_SRC = String.raw`%(?:2[146-9A-E]|3[0-9ABD]|4[0-9A-F]|5[0-9ABDF]|6[1-9A-F]|7[0-9ACE])`;
-var NEEDLESS_ESCAPE_RE = /* @__PURE__ */ new RegExp(NEEDLESS_ESCAPE_SRC, "i");
-var NEEDLESS_ESCAPE_RE_G = /* @__PURE__ */ new RegExp(NEEDLESS_ESCAPE_SRC, "gi");
-function isNonCanonicalPathname(pathname) {
-	return NEEDLESS_ESCAPE_RE.test(pathname);
-}
-function canonicalPathname(pathname) {
-	return pathname.replace(NEEDLESS_ESCAPE_RE_G, (m) => String.fromCharCode(Number.parseInt(m.slice(1), 16)));
-}
+//#endregion
+//#region node_modules/h3/dist/h3.mjs
 function decodePathname(pathname) {
-	try {
-		return decodeURI(pathname);
-	} catch {
-		return;
-	}
+	return decodeURI(pathname.includes("%25") ? pathname.replace(/%25/g, "%2525") : pathname);
 }
 var kEventNS = "h3.internal.event.";
 var kEventRes = /* @__PURE__ */ Symbol.for(`${kEventNS}res`);
 var kEventResHeaders = /* @__PURE__ */ Symbol.for(`${kEventNS}res.headers`);
 var kEventResErrHeaders = /* @__PURE__ */ Symbol.for(`${kEventNS}res.err.headers`);
 var kMalformedURL = /* @__PURE__ */ Symbol.for(`${kEventNS}malformed`);
-var kEventDispose = /* @__PURE__ */ Symbol.for(`${kEventNS}dispose`);
 var H3Event = class {
 	app;
 	req;
@@ -403,10 +329,11 @@ var H3Event = class {
 		this.app = app;
 		const _url = req._url;
 		let url = _url && _url instanceof URL ? _url : new FastURL(req.url);
-		const pathname = url.pathname;
-		if (pathname.includes("%")) {
-			if (decodePathname(pathname) === void 0) this[kMalformedURL] = true;
-			else if (isNonCanonicalPathname(pathname)) url = new FastURL(`${url.protocol}//${url.host}${canonicalPathname(pathname)}${url.search}`);
+		if (url.pathname.includes("%")) try {
+			const pathname = decodePathname(url.pathname);
+			if (pathname !== url.pathname) url = new FastURL(`${url.protocol}//${url.host}${pathname}${url.search}`);
+		} catch {
+			this[kMalformedURL] = true;
 		}
 		this.url = url;
 	}
@@ -470,7 +397,7 @@ var HTTPError = class HTTPError extends Error {
 	body;
 	unhandled;
 	static isError(input) {
-		return input instanceof Error && input?.name === "HTTPError" && input.status > 99;
+		return input instanceof Error && input?.name === "HTTPError";
 	}
 	static status(status, statusText, details) {
 		return new HTTPError({
@@ -531,6 +458,7 @@ function isJSONSerializable(value, _type) {
 	const proto = Object.getPrototypeOf(value);
 	return proto === Object.prototype || proto === null;
 }
+var kEventDispose = /* @__PURE__ */ Symbol.for("h3.internal.event.dispose");
 var kNotFound = /* @__PURE__ */ Symbol.for("h3.notFound");
 var kHandled = /* @__PURE__ */ Symbol.for("h3.handled");
 function toResponse(val, event, config = {}) {
@@ -543,20 +471,9 @@ function toResponse(val, event, config = {}) {
 	}
 	if (typeof response?.then === "function") return toResponse(response, event, config);
 	const { onResponse } = config;
-	if (onResponse) {
-		const logError = (error) => {
-			if (!config.silent) console.error(error);
-		};
-		try {
-			const hookRes = onResponse(response, event);
-			if (typeof hookRes?.then === "function") return Promise.resolve(hookRes).catch(logError).then(() => observeDispose(event, response, val));
-		} catch (error) {
-			logError(error);
-		}
-	}
-	return observeDispose(event, response, val);
-}
-function observeDispose(event, response, val) {
+	if (onResponse) return Promise.resolve().then(() => onResponse(response, event)).catch((error) => {
+		if (!config.silent) console.error(error);
+	}).then(() => event[kEventDispose]?.observe(response, val) ?? response);
 	return event[kEventDispose]?.observe(response, val) ?? response;
 }
 function toError(value) {
@@ -569,7 +486,6 @@ function toError(value) {
 	error.cause = value;
 	return error;
 }
-var kHTTPResponse = /* @__PURE__ */ Symbol.for("h3.HTTPResponse");
 var HTTPResponse = class {
 	#headers;
 	#init;
@@ -588,19 +504,12 @@ var HTTPResponse = class {
 		return this.#headers ||= new Headers(this.#init?.headers);
 	}
 };
-HTTPResponse.prototype[kHTTPResponse] = true;
 function prepareResponse(val, event, config, nested) {
 	if (val === kHandled) return new NodeResponse(null);
-	if (val === kNotFound) {
-		const body = {
-			status: 404,
-			message: `Cannot find any route matching [${event.req.method}] ${event.url}`
-		};
-		val = config.debug || config.onError ? new HTTPError(body) : new NodeResponse(JSON.stringify(body), {
-			status: 404,
-			headers: jsonHeaders
-		});
-	}
+	if (val === kNotFound) val = new HTTPError({
+		status: 404,
+		message: `Cannot find any route matching [${event.req.method}] ${event.url}`
+	});
 	if (val && val instanceof Error) {
 		const isHTTPError = HTTPError.isError(val);
 		const error = isHTTPError ? val : new HTTPError(val);
@@ -611,32 +520,28 @@ function prepareResponse(val, event, config, nested) {
 		if (error.unhandled && !config.silent) console.error(error);
 		const { onError } = config;
 		const errHeaders = event[kEventRes]?.[kEventResErrHeaders];
-		if (onError && !nested) return Promise.resolve().then(() => onError(error, event)).catch(toError).then((newVal) => prepareResponse(newVal ?? val, event, config, true));
-		event[kEventRes] = void 0;
-		val = errorResponse(error, config.debug, errHeaders);
+		return onError && !nested ? Promise.resolve().then(() => onError(error, event)).catch((error) => error).then((newVal) => prepareResponse(newVal ?? val, event, config, true)) : errorResponse(error, config.debug, errHeaders);
 	}
 	const preparedRes = event[kEventRes];
 	let preparedHeaders = preparedRes?.[kEventResHeaders];
 	event[kEventRes] = void 0;
 	if (!(val instanceof Response)) {
 		const res = prepareResponseBody(val, event, config);
-		const rawStatus = res.status || preparedRes?.status;
-		const status = rawStatus ? sanitizeStatusCode(rawStatus) : void 0;
-		const rawStatusText = res.statusText || preparedRes?.statusText;
+		const status = res.status || preparedRes?.status;
 		return new NodeResponse(nullBody(event.req.method, status) ? null : res.body, {
 			status,
-			statusText: rawStatusText === void 0 ? void 0 : sanitizeStatusMessage(rawStatusText),
-			headers: res.headers && preparedHeaders ? mergeHeaders(res.headers, preparedHeaders) : res.headers || preparedHeaders
+			statusText: res.statusText || preparedRes?.statusText,
+			headers: res.headers && preparedHeaders ? mergeHeaders$1(res.headers, preparedHeaders) : res.headers || preparedHeaders
 		});
 	}
 	if (val.status >= 400) preparedHeaders = preparedRes?.[kEventResErrHeaders];
-	if (preparedHeaders && !nested && !preparedHeaders.keys().next().done && val.status !== 101) {
-		const stripBody = !!nullBody(event.req.method, val.status);
-		const headers = mergeHeaders(val.headers, preparedHeaders);
-		return val._withHeaders?.(headers, stripBody) || new NodeResponse(stripBody ? null : val.body, {
+	if (preparedHeaders && !nested) try {
+		mergeHeaders$1(val.headers, preparedHeaders, val.headers);
+	} catch {
+		return new NodeResponse(nullBody(event.req.method, val.status) ? null : val.body, {
 			status: val.status,
 			statusText: val.statusText,
-			headers
+			headers: mergeHeaders$1(val.headers, preparedHeaders)
 		});
 	}
 	return event.req.method === "HEAD" && val.body !== null ? new NodeResponse(null, {
@@ -645,8 +550,8 @@ function prepareResponse(val, event, config, nested) {
 		headers: val.headers
 	}) : val;
 }
-function mergeHeaders(base, overrides, target = new Headers(base)) {
-	for (const [name, value] of overrides) if (name === "set-cookie" || name === "server-timing" || name === "vary") target.append(name, value);
+function mergeHeaders$1(base, overrides, target = new Headers(base)) {
+	for (const [name, value] of overrides) if (name === "set-cookie") target.append(name, value);
 	else target.set(name, value);
 	return target;
 }
@@ -671,7 +576,7 @@ function prepareResponseBody(val, event, config) {
 		body: val,
 		headers: new Headers({ "content-length": val.byteLength.toString() })
 	};
-	if (val instanceof HTTPResponse || val[kHTTPResponse] === true) return val;
+	if (val instanceof HTTPResponse || val?.constructor?.name === "HTTPResponse") return val;
 	if (isJSONSerializable(val, valType)) return {
 		body: JSON.stringify(val, void 0, config.debug ? 2 : void 0),
 		headers: jsonHeaders
@@ -703,8 +608,8 @@ function nullBody(method, status) {
 	return method === "HEAD" || status === 100 || status === 101 || status === 102 || status === 204 || status === 205 || status === 304;
 }
 function errorResponse(error, debug, errHeaders) {
-	let headers = error.headers ? mergeHeaders(jsonHeaders, error.headers) : new Headers(jsonHeaders);
-	if (errHeaders) headers = mergeHeaders(headers, errHeaders);
+	let headers = error.headers ? mergeHeaders$1(jsonHeaders, error.headers) : new Headers(jsonHeaders);
+	if (errHeaders) headers = mergeHeaders$1(headers, errHeaders);
 	return new NodeResponse(JSON.stringify({
 		...error.toJSON(),
 		stack: debug && error.stack ? error.stack.split("\n").map((l) => l.trim()) : void 0
@@ -714,7 +619,6 @@ function errorResponse(error, debug, errHeaders) {
 		headers
 	});
 }
-// node_modules/h3/dist/middleware.mjs
 function composeMiddleware(middleware) {
 	let chain = (event, handler) => handler(event);
 	for (let i = middleware.length - 1; i >= 0; i--) {
@@ -748,26 +652,24 @@ function callLayer(fn, event, handler, inner) {
 function isUnhandledResponse(val) {
 	return val === void 0 || val === kNotFound;
 }
-// node_modules/h3/dist/cache.mjs
 function toRequest(input, options) {
 	if (typeof input === "string") {
 		let url = input;
-		if (url[0] === "/") url = `http://${safeHost((options?.headers ? new Headers(options.headers) : void 0)?.get("host"))}${url}`;
+		if (url[0] === "/") {
+			const headers = options?.headers ? new Headers(options.headers) : void 0;
+			const host = headers?.get("host") || "localhost";
+			url = `${(headers?.get("x-forwarded-proto") || "").split(",")[0].trim() === "https" ? "https" : "http"}://${host}${url}`;
+		}
 		return new Request(url, options);
 	} else if (options || input instanceof URL) return new Request(input, options);
 	return input;
-}
-function safeHost(host) {
-	return host && !/[/\\?#@\s]/.test(host) ? host : "localhost";
 }
 function defineHandler(input) {
 	if (typeof input === "function") return handlerWithFetch(input);
 	const handler = input.handler || (input.fetch ? function _fetchHandler(event) {
 		return input.fetch(event.req);
 	} : NoHandler);
-	const composed = input.middleware?.length && composeHandler(input.middleware, handler);
-	const eventHandler = handlerWithFetch(composed || handler);
-	return Object.assign(eventHandler, input, composed && { fetch: eventHandler.fetch });
+	return Object.assign(handlerWithFetch(input.middleware?.length ? composeHandler(input.middleware, handler) : handler), input);
 }
 function handlerWithFetch(handler) {
 	if ("fetch" in handler) return handler;
@@ -782,22 +684,15 @@ function handlerWithFetch(handler) {
 		}
 	} });
 }
-/* @__NO_SIDE_EFFECTS__ */
 function defineLazyEventHandler(loader) {
 	let handler;
 	let promise;
-	const load = () => promise = Promise.resolve(loader()).then(function resolveLazyHandler(r) {
-		const resolved = toEventHandler(r) || toEventHandler(r.default);
-		if (typeof resolved !== "function") throw new TypeError("Invalid lazy handler", { cause: { resolved: r } });
-		return handler = resolved;
-	});
-	const run = (p, event, retry) => p.then((h) => h(event), (error) => {
-		if (promise === p) promise = void 0;
-		if (!retry) throw error;
-		return run(promise || load(), event, false);
-	});
 	return defineHandler(function lazyHandler(event) {
-		return handler ? handler(event) : promise ? run(promise, event, true) : run(load(), event, false);
+		return handler ? handler(event) : (promise ??= Promise.resolve(loader()).then(function resolveLazyHandler(r) {
+			handler = toEventHandler(r) || toEventHandler(r.default);
+			if (typeof handler !== "function") throw new TypeError("Invalid lazy handler", { cause: { resolved: r } });
+			return handler;
+		})).then((r) => r(event));
 	});
 }
 function toEventHandler(handler) {
@@ -853,27 +748,25 @@ var H3Core = class {
 	"~addRoute"(_route) {
 		this["~routes"].push(_route);
 	}
-	"~getMiddleware"(_event, _route) {
-		return this["~middleware"];
+	"~getMiddleware"(_event, route) {
+		const routeMiddleware = route?.data.middleware;
+		const globalMiddleware = this["~middleware"];
+		return routeMiddleware ? [...globalMiddleware, ...routeMiddleware] : globalMiddleware;
 	}
 };
 function createDispatcher(app) {
-	const notFound = (event) => {
-		if (event.app === app) event[kNotFound] = true;
-		return kNotFound;
-	};
-	if (app["~getMiddleware"] !== H3Core.prototype["~getMiddleware"]) return (event, route) => callMiddleware(event, app["~getMiddleware"](event, route || void 0), routeHandler(route, notFound));
+	if (app["~getMiddleware"] !== H3Core.prototype["~getMiddleware"]) return (event, route) => callMiddleware(event, app["~getMiddleware"](event, route), route?.data.handler || NoHandler);
 	const middleware = app["~middleware"];
-	if (middleware.length === 0) return (event, route) => routeHandler(route, notFound)(event);
+	if (middleware.length === 0) return (event, route) => routeHandler(route)(event);
 	const composed = app["~composed"] ??= composeMiddleware(middleware);
-	return (event, route) => composed(event, routeHandler(route, notFound));
+	return (event, route) => composed(event, routeHandler(route));
 }
-function routeHandler(route, notFound) {
+function routeHandler(route) {
 	const data = route?.data;
-	if (!data) return notFound;
+	if (!data) return NoHandler;
 	return data.middleware?.length ? data["~composed"] ??= composeHandler(data.middleware, data.handler) : data.handler;
 }
-var MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
-var TIME = String.raw`\d{2}:\d{2}:\d{2}`;
-new RegExp(String.raw`^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (?<day>\d{2}) (?:${MONTHS}) \d{4} ${TIME} GMT$`), new RegExp(String.raw`^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (?<day>\d{2})-(?:${MONTHS})-\d{2} ${TIME} GMT$`), new RegExp(String.raw`^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?:${MONTHS}) (?<day>[ \d]\d) ${TIME} \d{4}$`);
-export { toRequest as a, toEventHandler as i, defineHandler as n, HTTPError as o, defineLazyEventHandler as r, H3Core as t };
+String.raw`(?:^|/)(?:\.|%(?:25)*2e){1,2}(?:/|$)`;
+String.raw`%(?:25)*(?:2f|5c)`;
+//#endregion
+export { toEventHandler as a, defineLazyEventHandler as i, HTTPError as n, toRequest as o, defineHandler as r, H3Core as t };

@@ -2,7 +2,7 @@ import { o as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "./@floating-ui/react-dom+[...].mjs";
 import { t as require_prop_types } from "./prop-types.mjs";
 import { t as deepEqual } from "./fast-equals.mjs";
-// node_modules/react-smooth/es6/setRafTimeout.js
+//#region node_modules/react-smooth/es6/setRafTimeout.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_prop_types = /* @__PURE__ */ __toESM(require_prop_types());
 function safeRequestAnimationFrame(callback) {
@@ -19,7 +19,8 @@ function setRafTimeout(callback) {
 		} else safeRequestAnimationFrame(shouldUpdate);
 	});
 }
-// node_modules/react-smooth/es6/AnimateManager.js
+//#endregion
+//#region node_modules/react-smooth/es6/AnimateManager.js
 function _typeof$3(o) {
 	"@babel/helpers - typeof";
 	return _typeof$3 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -96,7 +97,8 @@ function createAnimateManager() {
 		}
 	};
 }
-// node_modules/react-smooth/es6/util.js
+//#endregion
+//#region node_modules/react-smooth/es6/util.js
 function _typeof$2(o) {
 	"@babel/helpers - typeof";
 	return _typeof$2 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -180,26 +182,25 @@ var isDev = false;
 var warn = function warn(condition, format, a, b, c, d, e, f) {
 	if (isDev && typeof console !== "undefined" && console.warn) {
 		if (format === void 0) console.warn("LogUtils requires an error message argument");
-		if (!condition) {
-			if (format === void 0) console.warn("Minified exception occurred; use the non-minified dev environment for the full error message and additional helpful warnings.");
-			else {
-				var args = [
-					a,
-					b,
-					c,
-					d,
-					e,
-					f
-				];
-				var argIndex = 0;
-				console.warn(format.replace(/%s/g, function() {
-					return args[argIndex++];
-				}));
-			}
+		if (!condition) if (format === void 0) console.warn("Minified exception occurred; use the non-minified dev environment for the full error message and additional helpful warnings.");
+		else {
+			var args = [
+				a,
+				b,
+				c,
+				d,
+				e,
+				f
+			];
+			var argIndex = 0;
+			console.warn(format.replace(/%s/g, function() {
+				return args[argIndex++];
+			}));
 		}
 	}
 };
-// node_modules/react-smooth/es6/easing.js
+//#endregion
+//#region node_modules/react-smooth/es6/easing.js
 function _slicedToArray$1(arr, i) {
 	return _arrayWithHoles$1(arr) || _iterableToArrayLimit$1(arr, i) || _unsupportedIterableToArray$2(arr, i) || _nonIterableRest$1();
 }
@@ -391,7 +392,8 @@ var configEasing = function configEasing() {
 	warn(false, "[configEasing]: first argument type should be function or string, instead received %s", args);
 	return null;
 };
-// node_modules/react-smooth/es6/configUpdate.js
+//#endregion
+//#region node_modules/react-smooth/es6/configUpdate.js
 function _typeof$1(o) {
 	"@babel/helpers - typeof";
 	return _typeof$1 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -582,7 +584,8 @@ var configUpdate_default = (function(from, to, easing, duration, render) {
 		};
 	};
 });
-// node_modules/react-smooth/es6/Animate.js
+//#endregion
+//#region node_modules/react-smooth/es6/Animate.js
 function _typeof(o) {
 	"@babel/helpers - typeof";
 	return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -625,8 +628,8 @@ function _objectWithoutPropertiesLoose(source, excluded) {
 	if (source == null) return {};
 	var target = {};
 	var sourceKeys = Object.keys(source);
-	var key, i = 0;
-	for (; i < sourceKeys.length; i++) {
+	var key, i;
+	for (i = 0; i < sourceKeys.length; i++) {
 		key = sourceKeys[i];
 		if (excluded.indexOf(key) >= 0) continue;
 		target[key] = source[key];
@@ -958,7 +961,7 @@ var Animate = /*#__PURE__*/ function(_PureComponent) {
 				if (!isActive || count === 0 || duration <= 0) return children;
 				var cloneContainer = function cloneContainer(container) {
 					var _container$props = container.props, _container$props$styl = _container$props.style, style = _container$props$styl === void 0 ? {} : _container$props$styl, className = _container$props.className;
-					return /* @__PURE__ */ import_react.cloneElement(container, _objectSpread(_objectSpread({}, others), {}, {
+					return /* @__PURE__ */ (0, import_react.cloneElement)(container, _objectSpread(_objectSpread({}, others), {}, {
 						style: _objectSpread(_objectSpread({}, style), stateStyle),
 						className
 					}));
@@ -1014,6 +1017,8 @@ Animate.propTypes = {
 	onAnimationStart: import_prop_types.default.func,
 	onAnimationReStart: import_prop_types.default.func
 };
-// node_modules/react-smooth/es6/index.js
+//#endregion
+//#region node_modules/react-smooth/es6/index.js
 var es6_default = Animate;
+//#endregion
 export { es6_default as t };

@@ -1,24 +1,18 @@
-import { a as __toCommonJS, n as __esmMin, o as __toESM, r as __exportAll, t as __commonJSMin } from "../_runtime.mjs";
+import { a as __toCommonJS, i as __require, n as __esmMin, o as __toESM, r as __exportAll, t as __commonJSMin } from "../_runtime.mjs";
+import { t as require_redact } from "./pinojs__redact.mjs";
+import { t as require_atomic_sleep } from "./atomic-sleep.mjs";
+import { i as require_lib, n as require_flowed_decoder, r as require_src, t as require_mailsplit } from "./@zone-eu/mailsplit+[...].mjs";
+import { t as require_lib$1 } from "./iconv-lite.mjs";
+import { PassThrough, Transform } from "node:stream";
+import { createHash } from "node:crypto";
 import tls from "node:tls";
 import net from "node:net";
 import zlib from "node:zlib";
 import { EventEmitter } from "node:events";
-import { PassThrough, Transform } from "node:stream";
-import { t as require_redact } from "./pinojs__redact.mjs";
-import { t as require_atomic_sleep } from "./atomic-sleep.mjs";
 import dns from "node:dns";
 import { Buffer as Buffer$1 } from "node:buffer";
 import { StringDecoder } from "node:string_decoder";
-import { i as require_lib, n as require_flowed_decoder, r as require_src, t as require_mailsplit } from "./@zone-eu/mailsplit+[...].mjs";
-import { createHash } from "node:crypto";
-import { t as require_lib$1 } from "./iconv-lite.mjs";
-import { createRequire as __createRequire } from "node:module";
-function __require() {
-	const require = __createRequire(import.meta.url);
-	__require = () => require;
-	return require;
-}
-// node_modules/pino-std-serializers/lib/err-helpers.js
+//#region node_modules/pino-std-serializers/lib/err-helpers.js
 var require_err_helpers = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var isErrorLike = (err) => {
 		return err && typeof err.message === "string";
@@ -91,7 +85,8 @@ var require_err_helpers = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		messageWithCauses
 	};
 }));
-// node_modules/pino-std-serializers/lib/err-proto.js
+//#endregion
+//#region node_modules/pino-std-serializers/lib/err-proto.js
 var require_err_proto = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var seen = Symbol("circular-ref-tag");
 	var rawSymbol = Symbol("pino-raw-err-ref");
@@ -138,7 +133,8 @@ var require_err_proto = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		}
 	};
 }));
-// node_modules/pino-std-serializers/lib/err.js
+//#endregion
+//#region node_modules/pino-std-serializers/lib/err.js
 var require_err = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = errSerializer;
 	var { messageWithCauses, stackWithCauses, isErrorLike } = require_err_helpers();
@@ -164,7 +160,8 @@ var require_err = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		return _err;
 	}
 }));
-// node_modules/pino-std-serializers/lib/err-with-cause.js
+//#endregion
+//#region node_modules/pino-std-serializers/lib/err-with-cause.js
 var require_err_with_cause = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = errWithCauseSerializer;
 	var { isErrorLike } = require_err_helpers();
@@ -191,7 +188,8 @@ var require_err_with_cause = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 		return _err;
 	}
 }));
-// node_modules/pino-std-serializers/lib/req.js
+//#endregion
+//#region node_modules/pino-std-serializers/lib/req.js
 var require_req = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = {
 		mapHttpRequest,
@@ -275,7 +273,8 @@ var require_req = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		return { req: reqSerializer(req) };
 	}
 }));
-// node_modules/pino-std-serializers/lib/res.js
+//#endregion
+//#region node_modules/pino-std-serializers/lib/res.js
 var require_res = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = {
 		mapHttpResponse,
@@ -318,7 +317,8 @@ var require_res = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		return { res: resSerializer(res) };
 	}
 }));
-// node_modules/pino-std-serializers/index.js
+//#endregion
+//#region node_modules/pino-std-serializers/index.js
 var require_pino_std_serializers = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var errSerializer = require_err();
 	var errWithCauseSerializer = require_err_with_cause();
@@ -351,7 +351,8 @@ var require_pino_std_serializers = /* @__PURE__ */ __commonJSMin(((exports, modu
 		}
 	};
 }));
-// node_modules/pino/lib/caller.js
+//#endregion
+//#region node_modules/pino/lib/caller.js
 var require_caller = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	function noOpPrepareStackTrace(_, stack) {
 		return stack;
@@ -371,43 +372,75 @@ var require_caller = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		return fileNames;
 	};
 }));
-// node_modules/pino/lib/symbols.js
+//#endregion
+//#region node_modules/pino/lib/symbols.js
 var require_symbols = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+	var setLevelSym = Symbol("pino.setLevel");
+	var getLevelSym = Symbol("pino.getLevel");
+	var levelValSym = Symbol("pino.levelVal");
+	var levelCompSym = Symbol("pino.levelComp");
+	var useLevelLabelsSym = Symbol("pino.useLevelLabels");
+	var useOnlyCustomLevelsSym = Symbol("pino.useOnlyCustomLevels");
+	var mixinSym = Symbol("pino.mixin");
+	var lsCacheSym = Symbol("pino.lsCache");
+	var chindingsSym = Symbol("pino.chindings");
+	var asJsonSym = Symbol("pino.asJson");
+	var writeSym = Symbol("pino.write");
+	var redactFmtSym = Symbol("pino.redactFmt");
+	var timeSym = Symbol("pino.time");
+	var timeSliceIndexSym = Symbol("pino.timeSliceIndex");
+	var streamSym = Symbol("pino.stream");
+	var stringifySym = Symbol("pino.stringify");
+	var stringifySafeSym = Symbol("pino.stringifySafe");
+	var stringifiersSym = Symbol("pino.stringifiers");
+	var endSym = Symbol("pino.end");
+	var formatOptsSym = Symbol("pino.formatOpts");
+	var messageKeySym = Symbol("pino.messageKey");
+	var errorKeySym = Symbol("pino.errorKey");
+	var nestedKeySym = Symbol("pino.nestedKey");
+	var nestedKeyStrSym = Symbol("pino.nestedKeyStr");
+	var mixinMergeStrategySym = Symbol("pino.mixinMergeStrategy");
+	var msgPrefixSym = Symbol("pino.msgPrefix");
+	var wildcardFirstSym = Symbol("pino.wildcardFirst");
+	var serializersSym = Symbol.for("pino.serializers");
+	var formattersSym = Symbol.for("pino.formatters");
+	var hooksSym = Symbol.for("pino.hooks");
 	module.exports = {
-		setLevelSym: Symbol("pino.setLevel"),
-		getLevelSym: Symbol("pino.getLevel"),
-		levelValSym: Symbol("pino.levelVal"),
-		levelCompSym: Symbol("pino.levelComp"),
-		useLevelLabelsSym: Symbol("pino.useLevelLabels"),
-		mixinSym: Symbol("pino.mixin"),
-		lsCacheSym: Symbol("pino.lsCache"),
-		chindingsSym: Symbol("pino.chindings"),
-		asJsonSym: Symbol("pino.asJson"),
-		writeSym: Symbol("pino.write"),
-		serializersSym: Symbol.for("pino.serializers"),
-		redactFmtSym: Symbol("pino.redactFmt"),
-		timeSym: Symbol("pino.time"),
-		timeSliceIndexSym: Symbol("pino.timeSliceIndex"),
-		streamSym: Symbol("pino.stream"),
-		stringifySym: Symbol("pino.stringify"),
-		stringifySafeSym: Symbol("pino.stringifySafe"),
-		stringifiersSym: Symbol("pino.stringifiers"),
-		endSym: Symbol("pino.end"),
-		formatOptsSym: Symbol("pino.formatOpts"),
-		messageKeySym: Symbol("pino.messageKey"),
-		errorKeySym: Symbol("pino.errorKey"),
-		nestedKeySym: Symbol("pino.nestedKey"),
-		wildcardFirstSym: Symbol("pino.wildcardFirst"),
+		setLevelSym,
+		getLevelSym,
+		levelValSym,
+		levelCompSym,
+		useLevelLabelsSym,
+		mixinSym,
+		lsCacheSym,
+		chindingsSym,
+		asJsonSym,
+		writeSym,
+		serializersSym,
+		redactFmtSym,
+		timeSym,
+		timeSliceIndexSym,
+		streamSym,
+		stringifySym,
+		stringifySafeSym,
+		stringifiersSym,
+		endSym,
+		formatOptsSym,
+		messageKeySym,
+		errorKeySym,
+		nestedKeySym,
+		wildcardFirstSym,
 		needsMetadataGsym: Symbol.for("pino.metadata"),
-		useOnlyCustomLevelsSym: Symbol("pino.useOnlyCustomLevels"),
-		formattersSym: Symbol.for("pino.formatters"),
-		hooksSym: Symbol.for("pino.hooks"),
-		nestedKeyStrSym: Symbol("pino.nestedKeyStr"),
-		mixinMergeStrategySym: Symbol("pino.mixinMergeStrategy"),
-		msgPrefixSym: Symbol("pino.msgPrefix")
+		useOnlyCustomLevelsSym,
+		formattersSym,
+		hooksSym,
+		nestedKeyStrSym,
+		mixinMergeStrategySym,
+		msgPrefixSym
 	};
 }));
-// node_modules/pino/lib/redaction.js
+//#endregion
+//#region node_modules/pino/lib/redaction.js
 var require_redaction = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var Redact = require_redact();
 	var { redactFmtSym, wildcardFirstSym } = require_symbols();
@@ -483,7 +516,8 @@ var require_redaction = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	}
 	module.exports = redaction;
 }));
-// node_modules/pino/lib/time.js
+//#endregion
+//#region node_modules/pino/lib/time.js
 var require_time = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var nullTime = () => "";
 	var epochTime = () => `,"time":${Date.now()}`;
@@ -509,7 +543,8 @@ var require_time = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		isoTimeNano
 	};
 }));
-// node_modules/quick-format-unescaped/index.js
+//#endregion
+//#region node_modules/quick-format-unescaped/index.js
 var require_quick_format_unescaped = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	function tryStringify(o) {
 		try {
@@ -534,7 +569,7 @@ var require_quick_format_unescaped = /* @__PURE__ */ __commonJSMin(((exports, mo
 		var argLen = args.length;
 		if (argLen === 0) return f;
 		var str = "";
-		var a = 0;
+		var a = 1 - offset;
 		var lastPos = -1;
 		var flen = f && f.length || 0;
 		for (var i = 0; i < flen;) {
@@ -594,6 +629,7 @@ var require_quick_format_unescaped = /* @__PURE__ */ __commonJSMin(((exports, mo
 						lastPos = i + 2;
 						i++;
 						a--;
+						break;
 				}
 				++a;
 			}
@@ -604,17 +640,18 @@ var require_quick_format_unescaped = /* @__PURE__ */ __commonJSMin(((exports, mo
 		return str;
 	}
 }));
-// node_modules/sonic-boom/index.js
+//#endregion
+//#region node_modules/sonic-boom/index.js
 var require_sonic_boom = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var fs = (/* @__PURE__ */ __require())("fs");
-	var EventEmitter = (/* @__PURE__ */ __require())("events");
-	var inherits = (/* @__PURE__ */ __require())("util").inherits;
-	var path = (/* @__PURE__ */ __require())("path");
+	var fs = __require("fs");
+	var EventEmitter$4 = __require("events");
+	var inherits = __require("util").inherits;
+	var path = __require("path");
 	var sleep = require_atomic_sleep();
-	var assert = (/* @__PURE__ */ __require())("assert");
+	var assert$1 = __require("assert");
 	var BUSY_WRITE_TIMEOUT = 100;
 	var kEmptyBuffer = Buffer.allocUnsafe(0);
-	var MAX_WRITE = 16384;
+	var MAX_WRITE = 16 * 1024;
 	var kContentModeBuffer = "buffer";
 	var kContentModeUtf8 = "utf8";
 	var [major, minor] = (process.versions.node || "0.0").split(".").map(Number);
@@ -722,15 +759,14 @@ var require_sonic_boom = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		if (this.minLength >= this.maxWrite) throw new Error(`minLength should be smaller than maxWrite (${this.maxWrite})`);
 		this.release = (err, n) => {
 			if (err) {
-				if ((err.code === "EAGAIN" || err.code === "EBUSY") && this.retryEAGAIN(err, this._writingBuf.length, this._len - this._writingBuf.length)) {
-					if (this.sync) try {
-						sleep(BUSY_WRITE_TIMEOUT);
-						this.release(void 0, 0);
-					} catch (err) {
-						this.release(err);
-					}
-					else setTimeout(fsWrite, BUSY_WRITE_TIMEOUT);
-				} else {
+				if ((err.code === "EAGAIN" || err.code === "EBUSY") && this.retryEAGAIN(err, this._writingBuf.length, this._len - this._writingBuf.length)) if (this.sync) try {
+					sleep(BUSY_WRITE_TIMEOUT);
+					this.release(void 0, 0);
+				} catch (err) {
+					this.release(err);
+				}
+				else setTimeout(fsWrite, BUSY_WRITE_TIMEOUT);
+				else {
 					this._writing = false;
 					this.emit("error", err);
 				}
@@ -764,13 +800,12 @@ var require_sonic_boom = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 				this._reopening = false;
 				this.reopen();
 			} else if (len > this.minLength) this._actualWrite();
-			else if (this._ending) {
-				if (len > 0) this._actualWrite();
-				else {
-					this._writing = false;
-					actualClose(this);
-				}
-			} else {
+			else if (this._ending) if (len > 0) this._actualWrite();
+			else {
+				this._writing = false;
+				actualClose(this);
+			}
+			else {
 				this._writing = false;
 				if (this.sync) {
 					if (!this._asyncDrainScheduled) {
@@ -809,7 +844,7 @@ var require_sonic_boom = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		sonic._asyncDrainScheduled = false;
 		sonic.emit("drain");
 	}
-	inherits(SonicBoom, EventEmitter);
+	inherits(SonicBoom, EventEmitter$4);
 	function mergeBuf(bufs, len) {
 		if (bufs.length === 0) return kEmptyBuffer;
 		if (bufs.length === 1) return bufs[0];
@@ -1039,7 +1074,7 @@ var require_sonic_boom = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		sonic.destroyed = true;
 		sonic._bufs = [];
 		sonic._lens = [];
-		assert(typeof sonic.fd === "number", `sonic.fd must be a number, got ${typeof sonic.fd}`);
+		assert$1(typeof sonic.fd === "number", `sonic.fd must be a number, got ${typeof sonic.fd}`);
 		try {
 			fs.fsync(sonic.fd, closeWrapped);
 		} catch {}
@@ -1070,7 +1105,8 @@ var require_sonic_boom = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	SonicBoom.default = SonicBoom;
 	module.exports = SonicBoom;
 }));
-// node_modules/on-exit-leak-free/index.js
+//#endregion
+//#region node_modules/on-exit-leak-free/index.js
 var require_on_exit_leak_free = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var refs = {
 		exit: [],
@@ -1147,7 +1183,8 @@ var require_on_exit_leak_free = /* @__PURE__ */ __commonJSMin(((exports, module)
 		unregister
 	};
 }));
-// node_modules/thread-stream/package.json
+//#endregion
+//#region node_modules/thread-stream/package.json
 var package_exports = /* @__PURE__ */ __exportAll({
 	author: () => author,
 	bugs: () => bugs,
@@ -1231,11 +1268,12 @@ var init_package = __esmMin((() => {
 		homepage
 	};
 }));
-// node_modules/thread-stream/lib/wait.js
+//#endregion
+//#region node_modules/thread-stream/lib/wait.js
 var require_wait = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var WAIT_MS = 1e4;
 	function wait(state, index, expected, timeout, done) {
-		const max = timeout === 1e400 ? 1e400 : Date.now() + timeout;
+		const max = timeout === Infinity ? Infinity : Date.now() + timeout;
 		const check = (previous) => {
 			const current = Atomics.load(state, index);
 			if (current >= expected) {
@@ -1246,11 +1284,11 @@ var require_wait = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 				done(null, "not-equal");
 				return;
 			}
-			if (max !== 1e400 && Date.now() > max) {
+			if (max !== Infinity && Date.now() > max) {
 				done(null, "timed-out");
 				return;
 			}
-			const remaining = max === 1e400 ? WAIT_MS : Math.min(WAIT_MS, Math.max(1, max - Date.now()));
+			const remaining = max === Infinity ? WAIT_MS : Math.min(WAIT_MS, Math.max(1, max - Date.now()));
 			const result = Atomics.waitAsync(state, index, current, remaining);
 			if (result.async) result.value.then((res) => {
 				if (res === "ok") {
@@ -1264,17 +1302,17 @@ var require_wait = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		check();
 	}
 	function waitDiff(state, index, expected, timeout, done) {
-		const max = timeout === 1e400 ? 1e400 : Date.now() + timeout;
+		const max = timeout === Infinity ? Infinity : Date.now() + timeout;
 		const check = () => {
 			if (Atomics.load(state, index) !== expected) {
 				done(null, "ok");
 				return;
 			}
-			if (max !== 1e400 && Date.now() > max) {
+			if (max !== Infinity && Date.now() > max) {
 				done(null, "timed-out");
 				return;
 			}
-			const remaining = max === 1e400 ? WAIT_MS : Math.min(WAIT_MS, Math.max(1, max - Date.now()));
+			const remaining = max === Infinity ? WAIT_MS : Math.min(WAIT_MS, Math.max(1, max - Date.now()));
 			const result = Atomics.waitAsync(state, index, expected, remaining);
 			if (result.async) result.value.then((res) => {
 				if (res === "ok") {
@@ -1292,7 +1330,8 @@ var require_wait = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		waitDiff
 	};
 }));
-// node_modules/thread-stream/lib/indexes.js
+//#endregion
+//#region node_modules/thread-stream/lib/indexes.js
 var require_indexes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = {
 		WRITE_INDEX: 4,
@@ -1300,18 +1339,18 @@ var require_indexes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		SEQ_INDEX: 2
 	};
 }));
-// node_modules/thread-stream/index.js
+//#endregion
+//#region node_modules/thread-stream/index.js
 var require_thread_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var __dirname = import.meta.dirname;
 	var { version } = (init_package(), __toCommonJS(package_exports).default);
-	var { EventEmitter } = (/* @__PURE__ */ __require())("events");
-	var { Worker } = (/* @__PURE__ */ __require())("worker_threads");
-	var { join } = (/* @__PURE__ */ __require())("path");
-	var { pathToFileURL } = (/* @__PURE__ */ __require())("url");
+	var { EventEmitter: EventEmitter$3 } = __require("events");
+	var { Worker } = __require("worker_threads");
+	var { join: join$1 } = __require("path");
+	var { pathToFileURL } = __require("url");
 	var { wait } = require_wait();
 	var { WRITE_INDEX, READ_INDEX, SEQ_INDEX } = require_indexes();
-	var buffer = (/* @__PURE__ */ __require())("buffer");
-	var assert = (/* @__PURE__ */ __require())("assert");
+	var buffer = __require("buffer");
+	var assert = __require("assert");
 	var kImpl = Symbol("kImpl");
 	var MAX_STRING = buffer.constants.MAX_STRING_LENGTH;
 	function noop() {}
@@ -1348,7 +1387,7 @@ var require_thread_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => 
 	});
 	function createWorker(stream, opts) {
 		const { filename, workerData } = opts;
-		const worker = new Worker(("__bundlerPathsOverrides" in globalThis ? globalThis.__bundlerPathsOverrides : {})["thread-stream-worker"] || join(__dirname, "lib", "worker.js"), {
+		const worker = new Worker(("__bundlerPathsOverrides" in globalThis ? globalThis.__bundlerPathsOverrides : {})["thread-stream-worker"] || join$1(__dirname, "lib", "worker.js"), {
 			...opts.workerOpts,
 			name: opts.workerOpts?.name || "thread-stream",
 			trackUnmanagedFds: false,
@@ -1452,14 +1491,14 @@ var require_thread_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => 
 		stream.worker.off("exit", onWorkerExit);
 		destroy(stream, code !== 0 ? /* @__PURE__ */ new Error("the worker thread exited") : null);
 	}
-	var ThreadStream = class extends EventEmitter {
+	var ThreadStream = class extends EventEmitter$3 {
 		constructor(opts = {}) {
 			super();
 			if (opts.bufferSize < 4) throw new Error("bufferSize must at least fit a 4-byte utf-8 char");
 			this[kImpl] = {};
 			this[kImpl].stateBuf = new SharedArrayBuffer(128);
 			this[kImpl].state = new Int32Array(this[kImpl].stateBuf);
-			this[kImpl].dataBuf = new SharedArrayBuffer(opts.bufferSize || 4194304);
+			this[kImpl].dataBuf = new SharedArrayBuffer(opts.bufferSize || 4 * 1024 * 1024);
 			this[kImpl].data = Buffer.from(this[kImpl].dataBuf);
 			this[kImpl].sync = opts.sync || false;
 			this[kImpl].ending = false;
@@ -1595,7 +1634,7 @@ var require_thread_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => 
 	}
 	function waitForRead(stream, cb) {
 		const writeIndex = Atomics.load(stream[kImpl].state, WRITE_INDEX);
-		wait(stream[kImpl].state, READ_INDEX, writeIndex, 1e400, (err, res) => {
+		wait(stream[kImpl].state, READ_INDEX, writeIndex, Infinity, (err, res) => {
 			if (err) {
 				destroy(stream, err);
 				cb(err);
@@ -1777,14 +1816,14 @@ var require_thread_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => 
 	}
 	module.exports = ThreadStream;
 }));
-// node_modules/pino/lib/transport.js
+//#endregion
+//#region node_modules/pino/lib/transport.js
 var require_transport = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var __dirname = import.meta.dirname;
-	var { createRequire } = (/* @__PURE__ */ __require())("module");
-	var { existsSync } = (/* @__PURE__ */ __require())("node:fs");
+	var { createRequire } = __require("module");
+	var { existsSync } = __require("node:fs");
 	var getCallers = require_caller();
-	var { join, isAbsolute, sep } = (/* @__PURE__ */ __require())("node:path");
-	var { fileURLToPath } = (/* @__PURE__ */ __require())("node:url");
+	var { join, isAbsolute, sep } = __require("node:path");
+	var { fileURLToPath } = __require("node:url");
 	var sleep = require_atomic_sleep();
 	var onExit = require_on_exit_leak_free();
 	var ThreadStream = require_thread_stream();
@@ -1853,7 +1892,7 @@ var require_transport = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		return value;
 	}
 	function buildStream(filename, workerData, workerOpts, sync, name) {
-		if (!workerOpts.execArgv && hasPreloadFlags() && (/* @__PURE__ */ __require()).main === void 0) workerOpts = {
+		if (!workerOpts.execArgv && hasPreloadFlags() && __require.main === void 0) workerOpts = {
 			...workerOpts,
 			execArgv: []
 		};
@@ -1962,15 +2001,16 @@ var require_transport = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	}
 	module.exports = transport;
 }));
-// node_modules/pino/lib/tools.js
+//#endregion
+//#region node_modules/pino/lib/tools.js
 var require_tools = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var diagChan = (/* @__PURE__ */ __require())("node:diagnostics_channel");
+	var diagChan = __require("node:diagnostics_channel");
 	var format = require_quick_format_unescaped();
 	var { mapHttpRequest, mapHttpResponse } = require_pino_std_serializers();
 	var SonicBoom = require_sonic_boom();
 	var onExit = require_on_exit_leak_free();
 	var { lsCacheSym, chindingsSym, writeSym, serializersSym, formatOptsSym, endSym, stringifiersSym, stringifySym, stringifySafeSym, wildcardFirstSym, nestedKeySym, formattersSym, messageKeySym, errorKeySym, nestedKeyStrSym, msgPrefixSym } = require_symbols();
-	var { isMainThread } = (/* @__PURE__ */ __require())("worker_threads");
+	var { isMainThread } = __require("worker_threads");
 	var transport = require_transport();
 	var [nodeMajor] = process.versions.node.split(".").map((v) => Number(v));
 	var asJsonChan = diagChan.tracingChannel("pino_asJson");
@@ -2122,7 +2162,8 @@ var require_tools = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		const stringifiers = instance[stringifiersSym];
 		const wildcardStringifier = stringifiers[wildcardFirstSym];
 		const serializers = instance[serializersSym];
-		bindings = (0, instance[formattersSym].bindings)(bindings);
+		const formatter = instance[formattersSym].bindings;
+		bindings = formatter(bindings);
 		for (const key in bindings) {
 			value = bindings[key];
 			if (((key.length < 5 || key !== "level" && key !== "serializers" && key !== "formatters" && key !== "customLevels") && bindings.hasOwnProperty(key) && value !== void 0) === true) {
@@ -2201,10 +2242,8 @@ var require_tools = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			const { enabled, onChild } = opts;
 			if (enabled === false) opts.level = "silent";
 			if (!onChild) opts.onChild = noop;
-			if (!stream) {
-				if (!hasBeenTampered(process.stdout)) stream = buildSafeSonicBoom({ fd: process.stdout.fd || 1 });
-				else stream = process.stdout;
-			}
+			if (!stream) if (!hasBeenTampered(process.stdout)) stream = buildSafeSonicBoom({ fd: process.stdout.fd || 1 });
+			else stream = process.stdout;
 			return {
 				opts,
 				stream
@@ -2255,7 +2294,8 @@ var require_tools = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		normalizeDestFileDescriptor
 	};
 }));
-// node_modules/pino/lib/constants.js
+//#endregion
+//#region node_modules/pino/lib/constants.js
 var require_constants$3 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = {
 		DEFAULT_LEVELS: {
@@ -2272,7 +2312,8 @@ var require_constants$3 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		}
 	};
 }));
-// node_modules/pino/lib/levels.js
+//#endregion
+//#region node_modules/pino/lib/levels.js
 var require_levels = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { lsCacheSym, levelValSym, useOnlyCustomLevelsSym, streamSym, formattersSym, hooksSym, levelCompSym } = require_symbols();
 	var { noop, genLog } = require_tools();
@@ -2296,6 +2337,10 @@ var require_levels = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	};
 	var nums = Object.keys(DEFAULT_LEVELS).reduce((o, k) => {
 		o[DEFAULT_LEVELS[k]] = k;
+		return o;
+	}, {});
+	var initialLsCache = Object.keys(nums).reduce((o, k) => {
+		o[k] = "{\"level\":" + Number(k);
 		return o;
 	}, {});
 	function genLsCache(instance) {
@@ -2382,15 +2427,15 @@ var require_levels = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		}, {}) : null;
 		return {
 			labels: Object.assign(Object.create(Object.prototype, { Infinity: { value: "silent" } }), useOnlyCustomLevels ? null : nums, customNums),
-			values: Object.assign(Object.create(Object.prototype, { silent: { value: 1e400 } }), useOnlyCustomLevels ? null : DEFAULT_LEVELS, customLevels)
+			values: Object.assign(Object.create(Object.prototype, { silent: { value: Infinity } }), useOnlyCustomLevels ? null : DEFAULT_LEVELS, customLevels)
 		};
 	}
 	function assertDefaultLevelFound(defaultLevel, customLevels, useOnlyCustomLevels) {
 		if (typeof defaultLevel === "number") {
-			if (![].concat(Object.keys(customLevels || {}).map((key) => customLevels[key]), useOnlyCustomLevels ? [] : Object.keys(nums).map((level) => +level), 1e400).includes(defaultLevel)) throw Error(`default level:${defaultLevel} must be included in custom levels`);
+			if (![].concat(Object.keys(customLevels || {}).map((key) => customLevels[key]), useOnlyCustomLevels ? [] : Object.keys(nums).map((level) => +level), Infinity).includes(defaultLevel)) throw Error(`default level:${defaultLevel} must be included in custom levels`);
 			return;
 		}
-		if (!(defaultLevel in Object.assign(Object.create(Object.prototype, { silent: { value: 1e400 } }), useOnlyCustomLevels ? null : DEFAULT_LEVELS, customLevels))) throw Error(`default level:${defaultLevel} must be included in custom levels`);
+		if (!(defaultLevel in Object.assign(Object.create(Object.prototype, { silent: { value: Infinity } }), useOnlyCustomLevels ? null : DEFAULT_LEVELS, customLevels))) throw Error(`default level:${defaultLevel} must be included in custom levels`);
 	}
 	function assertNoLevelCollisions(levels, customLevels) {
 		const { labels, values } = levels;
@@ -2412,10 +2457,7 @@ var require_levels = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		throw new Error("Levels comparison should be one of \"ASC\", \"DESC\" or \"function\" type");
 	}
 	module.exports = {
-		initialLsCache: Object.keys(nums).reduce((o, k) => {
-			o[k] = "{\"level\":" + Number(k);
-			return o;
-		}, {}),
+		initialLsCache,
 		genLsCache,
 		levelMethods,
 		getLevel,
@@ -2428,13 +2470,15 @@ var require_levels = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		assertLevelComparison
 	};
 }));
-// node_modules/pino/lib/meta.js
+//#endregion
+//#region node_modules/pino/lib/meta.js
 var require_meta = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = { version: "10.3.1" };
 }));
-// node_modules/pino/lib/proto.js
+//#endregion
+//#region node_modules/pino/lib/proto.js
 var require_proto = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var { EventEmitter } = (/* @__PURE__ */ __require())("node:events");
+	var { EventEmitter: EventEmitter$2 } = __require("node:events");
 	var { lsCacheSym, levelValSym, setLevelSym, getLevelSym, chindingsSym, mixinSym, asJsonSym, writeSym, mixinMergeStrategySym, timeSym, timeSliceIndexSym, streamSym, serializersSym, formattersSym, errorKeySym, messageKeySym, useOnlyCustomLevelsSym, needsMetadataGsym, redactFmtSym, stringifySym, formatOptsSym, stringifiersSym, msgPrefixSym, hooksSym } = require_symbols();
 	var { getLevel, setLevel, isLevelEnabled, mappings, initialLsCache, genLsCache, assertNoLevelCollisions } = require_levels();
 	var { asChindings, asJson, buildFormatters, stringify, noop } = require_tools();
@@ -2472,7 +2516,7 @@ var require_proto = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		[getLevelSym]: getLevel,
 		[setLevelSym]: setLevel
 	};
-	Object.setPrototypeOf(prototype, EventEmitter.prototype);
+	Object.setPrototypeOf(prototype, EventEmitter$2.prototype);
 	module.exports = function() {
 		return Object.create(prototype);
 	};
@@ -2586,7 +2630,8 @@ var require_proto = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		else if (cb) cb();
 	}
 }));
-// node_modules/safe-stable-stringify/index.js
+//#endregion
+//#region node_modules/safe-stable-stringify/index.js
 var require_safe_stable_stringify = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { hasOwnProperty } = Object.prototype;
 	var stringify = configure();
@@ -2661,7 +2706,7 @@ var require_safe_stable_stringify = /* @__PURE__ */ __commonJSMin(((exports, mod
 			if (!Number.isInteger(value)) throw new TypeError(`The "${key}" argument must be an integer`);
 			if (value < 1) throw new RangeError(`The "${key}" argument must be >= 1`);
 		}
-		return value === void 0 ? 1e400 : value;
+		return value === void 0 ? Infinity : value;
 	}
 	function getItemCount(number) {
 		if (number === 1) return "1 item";
@@ -2996,7 +3041,8 @@ var require_safe_stable_stringify = /* @__PURE__ */ __commonJSMin(((exports, mod
 		return stringify;
 	}
 }));
-// node_modules/pino/lib/multistream.js
+//#endregion
+//#region node_modules/pino/lib/multistream.js
 var require_multistream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var metadata = Symbol.for("pino.metadata");
 	var { DEFAULT_LEVELS } = require_constants$3();
@@ -3005,7 +3051,7 @@ var require_multistream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		streamsArray = streamsArray || [];
 		opts = opts || { dedupe: false };
 		const streamLevels = Object.create(DEFAULT_LEVELS);
-		streamLevels.silent = 1e400;
+		streamLevels.silent = Infinity;
 		if (opts.levels && typeof opts.levels === "object") Object.keys(opts.levels).forEach((i) => {
 			streamLevels[i] = opts.levels[i];
 		});
@@ -3128,9 +3174,10 @@ var require_multistream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	}
 	module.exports = multistream;
 }));
-// node_modules/imapflow/dist/esm/logger.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/logger.js
 var import_pino = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var os = (/* @__PURE__ */ __require())("node:os");
+	var os = __require("node:os");
 	var stdSerializers = require_pino_std_serializers();
 	var caller = require_caller();
 	var redaction = require_redaction();
@@ -3204,10 +3251,8 @@ var import_pino = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((expor
 			[formattersSym]: allFormatters
 		});
 		let chindings = "";
-		if (base !== null) {
-			if (name === void 0) chindings = coreChindings(base);
-			else chindings = coreChindings(Object.assign({}, base, { name }));
-		}
+		if (base !== null) if (name === void 0) chindings = coreChindings(base);
+		else chindings = coreChindings(Object.assign({}, base, { name }));
 		const time = timestamp instanceof Function ? timestamp : timestamp ? epochTime : nullTime;
 		const timeSliceIndex = time().indexOf(":") + 1;
 		if (useOnlyCustomLevels && !customLevels) throw Error("customLevels is required if useOnlyCustomLevels is set true");
@@ -3304,10 +3349,12 @@ function createConnectionLogger(options) {
 	if (options.logRaw) child.level = "trace";
 	return child;
 }
-// node_modules/imapflow/dist/esm/package-info.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/package-info.js
 var name = "imapflow";
-var version = "2.15.0";
-// node_modules/imapflow/dist/esm/errors.js
+var version = "2.15.3";
+//#endregion
+//#region node_modules/imapflow/dist/esm/errors.js
 /**
 * The `code` values ImapFlow sets on the errors it raises, so they can be matched without
 * string literals: `if (err.code === ImapFlowErrorCode.NoConnection)`.
@@ -3394,12 +3441,14 @@ function createImapError(message, code, props) {
 	if (props) Object.assign(error, props);
 	return error;
 }
-// node_modules/imapflow/dist/esm/handler/limits.js
-var MAX_LITERAL_SIZE = 0x40000000;
+//#endregion
+//#region node_modules/imapflow/dist/esm/handler/limits.js
+var MAX_LITERAL_SIZE = 1024 * 1024 * 1024;
 var MAX_LINE_SIZE = MAX_LITERAL_SIZE;
 var MAX_RESPONSE_SIZE = 2 * MAX_LITERAL_SIZE;
 var MAX_RESPONSE_TOKENS = 1e6;
 var EXPANDED_RANGE_LIMIT = 16777216;
+var MAX_PAGE_SIZE = 65536;
 var ERROR_CONTEXT_LENGTH = 1024;
 /**
 * The input a parse error carries: a bounded prefix with the full length.
@@ -3421,7 +3470,7 @@ var boundedInput = (input) => ({
 * @param defaultValue - Fallback when the value is not a usable limit.
 * @returns The normalized limit.
 */
-var normalizeLimit = (value, defaultValue) => (Number.isInteger(value) || value === 1e400) && value >= 0 ? value : defaultValue;
+var normalizeLimit = (value, defaultValue) => (Number.isInteger(value) || value === Infinity) && value >= 0 ? value : defaultValue;
 /**
 * Builds the `LiteralTooLarge` error. One shape for every place a literal is refused, so callers
 * can rely on `code`, `literalSize` and `maxSize` regardless of which parser rejected it.
@@ -3435,7 +3484,10 @@ var createLiteralTooLargeError = (literalSize, maxSize, reason) => createImapErr
 	literalSize,
 	maxSize
 });
-// node_modules/imapflow/dist/esm/handler/imap-stream.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/handler/imap-stream.js
+var MAX_BLOCK_TIME = 20;
+var EMPTY_LITERAL = Buffer.alloc(0);
 var LINE = 1;
 var LITERAL = 2;
 var LF = 10;
@@ -3473,6 +3525,7 @@ var ImapStream = class extends Transform {
 		this.maxLineLength = normalizeLimit(this.options.maxLineLength, MAX_LINE_SIZE);
 		this.maxLiteralSize = normalizeLimit(this.options.maxLiteralSize, MAX_LITERAL_SIZE);
 		this.maxResponseSize = normalizeLimit(this.options.maxResponseSize, MAX_RESPONSE_SIZE);
+		this.maxResponseTokens = normalizeLimit(this.options.maxResponseTokens, MAX_RESPONSE_TOKENS);
 		this.state = LINE;
 		this.literalWaiting = 0;
 		this.inputBuffer = [];
@@ -3545,7 +3598,7 @@ var ImapStream = class extends Transform {
 			if (c === CURLY_OPEN && pos < digitsEnd) {
 				let digitsStart = pos + 1;
 				while (digitsStart < digitsEnd && line[digitsStart] === NUM_0) digitsStart++;
-				if (digitsEnd + 1 - digitsStart > 19) return this.failStream(createLiteralTooLargeError(1e400, this.maxLiteralSize, "the widest permissible literal size (19 digits)"));
+				if (digitsEnd + 1 - digitsStart > 19) return this.failStream(createLiteralTooLargeError(Infinity, this.maxLiteralSize, "the widest permissible literal size (19 digits)"));
 				const literalSize = Number(line.toString("latin1", digitsStart, digitsEnd + 1));
 				if (literalSize > this.maxLiteralSize) return this.failStream(createLiteralTooLargeError(literalSize, this.maxLiteralSize));
 				this.state = LITERAL;
@@ -3597,6 +3650,17 @@ var ImapStream = class extends Transform {
 		return this.failStream(err);
 	}
 	/**
+	* Enforces the token limit for the literals of the response being assembled, before the
+	* marker line of another one is buffered. `{0}` costs a few bytes on the wire, so the byte
+	* limits do not bound how many buffers a response is made of.
+	*
+	* @returns True if one more literal is within the limit, false if the stream was failed.
+	*/
+	checkLiteralCount() {
+		if (this.literals.length < this.maxResponseTokens) return true;
+		return this.failStream(createImapError(`Response has more than ${this.maxResponseTokens} literals`, "TooManyTokens", { maxSize: this.maxResponseTokens }));
+	}
+	/**
 	* Processes a single input chunk of raw data. In LINE state, scans for LF-terminated
 	* lines and checks for literal markers. In LITERAL state, collects the expected number
 	* of literal bytes. When a complete command (with all its literals) is assembled, it is
@@ -3629,6 +3693,7 @@ var ImapStream = class extends Transform {
 					let isLiteralMarker = this.checkLiteralMarker(line);
 					if (this.destroyed) return null;
 					if (!this.checkResponseSize(line.length + (isLiteralMarker ? this.literalWaiting : 0))) return null;
+					if (isLiteralMarker && !this.checkLiteralCount()) return null;
 					this.inputBuffer.push(line);
 					if (isLiteralMarker) return lineStart;
 					let payload = this.inputBuffer.length === 1 ? this.inputBuffer[0] : Buffer.concat(this.inputBuffer);
@@ -3674,7 +3739,7 @@ var ImapStream = class extends Transform {
 				this.literalBuffer.push(partial);
 				this.literalWaiting -= bytesToRead;
 				if (this.literalWaiting === 0) {
-					this.literals.push(Buffer.concat(this.literalBuffer));
+					this.literals.push(this.literalBuffer.some((chunk) => chunk.length) ? Buffer.concat(this.literalBuffer) : EMPTY_LITERAL);
 					this.literalBuffer = [];
 					this.state = LINE;
 					if (remainingInChunk > bytesToRead) return startPos + bytesToRead;
@@ -3686,8 +3751,9 @@ var ImapStream = class extends Transform {
 	}
 	/**
 	* Drains the input queue by processing each queued chunk sequentially.
-	* Yields to the event loop every 10 chunks to prevent CPU blocking on
-	* large bursts of incoming data.
+	* Yields to the event loop every 10 chunks, or sooner once they took MAX_BLOCK_TIME, to
+	* prevent CPU blocking on large bursts of incoming data. A chunk of small responses takes far
+	* longer than one of message content, as the consumer handles each response in between.
 	*
 	* The `processingInput` guard is cleared in the same synchronous step that finds the queue
 	* empty. Clearing it later (in a promise handler) leaves a gap of a few microtasks where a
@@ -3699,13 +3765,17 @@ var ImapStream = class extends Transform {
 		try {
 			let data;
 			let processedCount = 0;
+			let turnStarted = Date.now();
 			while (!this.destroyed && (data = this.inputQueue.shift())) {
 				this.activeInput = data;
 				await this.processInputChunk(data.chunk);
 				this.activeInput = null;
 				this.releaseInput(data);
 				processedCount++;
-				if (processedCount % 10 === 0) await new Promise((resolve) => setImmediate(resolve));
+				if (processedCount % 10 === 0 || Date.now() - turnStarted >= MAX_BLOCK_TIME) {
+					await new Promise((resolve) => setImmediate(resolve));
+					turnStarted = Date.now();
+				}
 			}
 		} finally {
 			this.processingInput = false;
@@ -3775,7 +3845,8 @@ var ImapStream = class extends Transform {
 		callback(err);
 	}
 };
-// node_modules/imapflow/dist/esm/handler/imap-formal-syntax.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/handler/imap-formal-syntax.js
 /**
 * Defines the IMAP formal syntax character classes and validation rules as specified
 * in RFC 3501 Section 9 (http://tools.ietf.org/html/rfc3501#section-9).
@@ -3847,6 +3918,12 @@ var atomSpecials = memo(() => "(){" + SP() + CTL() + listWildcards() + quotedSpe
 var atomChar = memo(() => excludeChars(CHAR(), atomSpecials()));
 /** Characters allowed in an IMAP ASTRING (ATOM-CHAR plus resp-specials). */
 var astringChar = memo(() => atomChar() + respSpecials());
+/** Characters allowed in IMAP text (CHAR minus CR and LF). */
+var textChar = memo(() => excludeChars(CHAR(), "\r\n"));
+/** Characters allowed in an IMAP tag (ASTRING-CHAR minus "+"). */
+var tag = memo(() => excludeChars(astringChar(), "+"));
+/** Characters allowed in an IMAP command name (ALPHA, DIGIT, and hyphen). */
+var command = memo(() => ALPHA() + DIGIT() + "-");
 /**
 * Verifies that every character in the given string is within the set of allowed characters.
 *
@@ -3868,16 +3945,17 @@ var imapFormalSyntax = {
 	DIGIT,
 	"ATOM-CHAR": atomChar,
 	"ASTRING-CHAR": astringChar,
-	"TEXT-CHAR": memo(() => excludeChars(CHAR(), "\r\n")),
+	"TEXT-CHAR": textChar,
 	"atom-specials": atomSpecials,
 	"list-wildcards": listWildcards,
 	"quoted-specials": quotedSpecials,
 	"resp-specials": respSpecials,
-	tag: memo(() => excludeChars(astringChar(), "+")),
-	command: memo(() => ALPHA() + DIGIT() + "-"),
+	tag,
+	command,
 	verify
 };
-// node_modules/imapflow/dist/esm/handler/token-parser.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/handler/token-parser.js
 var STATE_ATOM = 1;
 var STATE_LITERAL = 2;
 var STATE_NORMAL = 3;
@@ -3999,6 +4077,7 @@ var TokenParser = class {
 				case "PARTIAL":
 					partial = node.value.split(".").map(Number);
 					branch[branch.length - 1].partial = partial;
+					break;
 			}
 			let childNodes = node.childNodes;
 			for (let i = 0; childNodes && i < childNodes.length; i++) {
@@ -4249,7 +4328,9 @@ var TokenParser = class {
 							}
 							startAtom();
 							break;
-						default: startAtom();
+						default:
+							startAtom();
+							break;
 					}
 					break;
 				case STATE_ATOM:
@@ -4462,7 +4543,8 @@ var TokenParser = class {
 		}
 	}
 };
-// node_modules/imapflow/dist/esm/handler/parser-instance.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/handler/parser-instance.js
 /**
 * Parses a single IMAP response line into its structural components: tag, command,
 * and attributes. Handles status responses (OK, NO, BAD, PREAUTH, BYE) with their
@@ -4535,30 +4617,32 @@ var ParserInstance = class {
 			case "NO":
 			case "BAD":
 			case "PREAUTH":
-			case "BYE": {
-				let match = this.remainder.match(/^\s+\[/);
-				if (match) {
-					let nesting = 1;
-					let end = -1;
-					for (let i = match[0].length; i < this.remainder.length; i++) {
-						let c = this.remainder[i];
-						if (c === "[") nesting++;
-						else if (c === "]") nesting--;
-						if (!nesting) {
-							end = i;
-							break;
+			case "BYE":
+				{
+					let match = this.remainder.match(/^\s+\[/);
+					if (match) {
+						let nesting = 1;
+						let end = -1;
+						for (let i = match[0].length; i < this.remainder.length; i++) {
+							let c = this.remainder[i];
+							if (c === "[") nesting++;
+							else if (c === "]") nesting--;
+							if (!nesting) {
+								end = i;
+								break;
+							}
 						}
+						if (end < 0) end = this.remainder.indexOf("]", match[0].length);
+						if (end >= 0) {
+							this.humanReadable = this.remainder.substring(end + 1).trim();
+							this.remainder = this.remainder.substring(0, end + 1);
+						}
+					} else {
+						this.humanReadable = this.remainder.trim();
+						this.remainder = "";
 					}
-					if (end < 0) end = this.remainder.indexOf("]", match[0].length);
-					if (end >= 0) {
-						this.humanReadable = this.remainder.substring(end + 1).trim();
-						this.remainder = this.remainder.substring(0, end + 1);
-					}
-				} else {
-					this.humanReadable = this.remainder.trim();
-					this.remainder = "";
 				}
-			}
+				break;
 		}
 		return this.command;
 	}
@@ -4626,7 +4710,8 @@ var ParserInstance = class {
 		return attributes;
 	}
 };
-// node_modules/imapflow/dist/esm/handler/imap-parser.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/handler/imap-parser.js
 var PARSER_ERROR_CODES = /^(?:ParserError\d+|ParserErrorExchange|MAX_IMAP_NESTING_REACHED|LiteralTooLarge|TooManyTokens)$/;
 /**
 * Anything the parser throws other than one of its own coded errors - a TypeError from a parser
@@ -4777,7 +4862,8 @@ async function parser(command, options) {
 	}
 	return response;
 }
-// node_modules/imapflow/dist/esm/handler/imap-compiler.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/handler/imap-compiler.js
 var SEQ_RANGE = /^(\d+|\*)(:(\d+|\*))?$/;
 var isValidSequenceSet = (value) => value === "$" || value.split(",").every((part) => SEQ_RANGE.test(part));
 var safeNumber = (value) => {
@@ -4915,6 +5001,7 @@ function compiler(response, options) {
 					afterOpener = false;
 				}
 				if (node.partial) resp.push(emitEntry(`<${node.partial.map(safeNumber).join(".")}>`));
+				break;
 		}
 	};
 	if (response.attributes) {
@@ -4926,10 +5013,11 @@ function compiler(response, options) {
 	const compiled = respParts.map((part) => part.length === 1 ? part[0] : Buffer.concat(part));
 	return asArray ? compiled : compiled.length === 1 ? compiled[0] : Buffer.concat(compiled);
 }
-// node_modules/smart-buffer/build/utils.js
+//#endregion
+//#region node_modules/smart-buffer/build/utils.js
 var require_utils = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
-	var buffer_1 = (/* @__PURE__ */ __require())("buffer");
+	var buffer_1 = __require("buffer");
 	/**
 	* Error strings
 	*/
@@ -5021,7 +5109,8 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 	exports.bigIntAndBufferInt64Check = bigIntAndBufferInt64Check;
 }));
-// node_modules/smart-buffer/build/smartbuffer.js
+//#endregion
+//#region node_modules/smart-buffer/build/smartbuffer.js
 var require_smartbuffer = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	var utils_1 = require_utils();
@@ -5043,15 +5132,13 @@ var require_smartbuffer = /* @__PURE__ */ __commonJSMin(((exports) => {
 					utils_1.checkEncoding(options.encoding);
 					this._encoding = options.encoding;
 				}
-				if (options.size) {
-					if (utils_1.isFiniteInteger(options.size) && options.size > 0) this._buff = Buffer.allocUnsafe(options.size);
-					else throw new Error(utils_1.ERRORS.INVALID_SMARTBUFFER_SIZE);
-				} else if (options.buff) {
-					if (Buffer.isBuffer(options.buff)) {
-						this._buff = options.buff;
-						this.length = options.buff.length;
-					} else throw new Error(utils_1.ERRORS.INVALID_SMARTBUFFER_BUFFER);
-				} else this._buff = Buffer.allocUnsafe(DEFAULT_SMARTBUFFER_SIZE);
+				if (options.size) if (utils_1.isFiniteInteger(options.size) && options.size > 0) this._buff = Buffer.allocUnsafe(options.size);
+				else throw new Error(utils_1.ERRORS.INVALID_SMARTBUFFER_SIZE);
+				else if (options.buff) if (Buffer.isBuffer(options.buff)) {
+					this._buff = options.buff;
+					this.length = options.buff.length;
+				} else throw new Error(utils_1.ERRORS.INVALID_SMARTBUFFER_BUFFER);
+				else this._buff = Buffer.allocUnsafe(DEFAULT_SMARTBUFFER_SIZE);
 			} else {
 				if (typeof options !== "undefined") throw new Error(utils_1.ERRORS.INVALID_SMARTBUFFER_OBJECT);
 				this._buff = Buffer.allocUnsafe(DEFAULT_SMARTBUFFER_SIZE);
@@ -6110,7 +6197,8 @@ var require_smartbuffer = /* @__PURE__ */ __commonJSMin(((exports) => {
 		}
 	};
 }));
-// node_modules/socks/build/common/constants.js
+//#endregion
+//#region node_modules/socks/build/common/constants.js
 var require_constants$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.SOCKS5_NO_ACCEPTABLE_AUTH = exports.SOCKS5_CUSTOM_AUTH_END = exports.SOCKS5_CUSTOM_AUTH_START = exports.SOCKS_INCOMING_PACKET_SIZES = exports.SocksClientState = exports.Socks5Response = exports.Socks5HostType = exports.Socks5Auth = exports.Socks4Response = exports.SocksCommand = exports.ERRORS = exports.DEFAULT_TIMEOUT = void 0;
@@ -6210,7 +6298,8 @@ var require_constants$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
 		SocksClientState[SocksClientState["Error"] = 99] = "Error";
 	})(SocksClientState || (exports.SocksClientState = SocksClientState = {}));
 }));
-// node_modules/socks/build/common/util.js
+//#endregion
+//#region node_modules/socks/build/common/util.js
 var require_util = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.SocksClientError = void 0;
@@ -6236,7 +6325,8 @@ var require_util = /* @__PURE__ */ __commonJSMin(((exports) => {
 		}
 	}
 }));
-// node_modules/ip-address/dist/address-error.js
+//#endregion
+//#region node_modules/ip-address/dist/address-error.js
 var require_address_error = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.AddressError = void 0;
@@ -6249,7 +6339,8 @@ var require_address_error = /* @__PURE__ */ __commonJSMin(((exports) => {
 	};
 	exports.AddressError = AddressError;
 }));
-// node_modules/ip-address/dist/common.js
+//#endregion
+//#region node_modules/ip-address/dist/common.js
 var require_common = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.isInSubnet = isInSubnet;
@@ -6368,7 +6459,8 @@ var require_common = /* @__PURE__ */ __commonJSMin(((exports) => {
 		return binaryValue.substring(positionInString, positionInString + 1) === "1";
 	}
 }));
-// node_modules/ip-address/dist/v4/constants.js
+//#endregion
+//#region node_modules/ip-address/dist/v4/constants.js
 var require_constants$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.SPECIAL_PURPOSE = exports.RE_SUBNET_STRING = exports.RE_ADDRESS = exports.GROUPS = exports.BITS = void 0;
@@ -6520,9 +6612,10 @@ var require_constants$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 		]
 	];
 }));
-// node_modules/ip-address/dist/ipv4.js
-var require_ipv4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$6) => {
-	var __createBinding = this$6 && this$6.__createBinding || (Object.create ? (function(o, m, k, k2) {
+//#endregion
+//#region node_modules/ip-address/dist/ipv4.js
+var require_ipv4 = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -6536,7 +6629,7 @@ var require_ipv4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$6) => {
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$6 && this$6.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -6544,7 +6637,7 @@ var require_ipv4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$6) => {
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$6 && this$6.__importStar || function(mod) {
+	var __importStar = exports && exports.__importStar || function(mod) {
 		if (mod && mod.__esModule) return mod;
 		var result = {};
 		if (mod != null) {
@@ -6718,7 +6811,7 @@ var require_ipv4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$6) => {
 		* @returns {Address4}
 		*/
 		static fromInteger(integer) {
-			if (!Number.isInteger(integer) || integer < 0 || integer > 0xffffffff) throw new address_error_1.AddressError("IPv4 integer must be in the range 0 to 2**32 - 1");
+			if (!Number.isInteger(integer) || integer < 0 || integer > 4294967295) throw new address_error_1.AddressError("IPv4 integer must be in the range 0 to 2**32 - 1");
 			return Address4.fromHex(integer.toString(16).padStart(8, "0"));
 		}
 		/**
@@ -6760,8 +6853,8 @@ var require_ipv4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$6) => {
 		*/
 		toGroup6() {
 			const output = [];
-			let i = 0;
-			for (; i < constants.GROUPS; i += 2) output.push(`${common.stringToPaddedHex(this.parsedAddress[i])}${common.stringToPaddedHex(this.parsedAddress[i + 1])}`);
+			let i;
+			for (i = 0; i < constants.GROUPS; i += 2) output.push(`${common.stringToPaddedHex(this.parsedAddress[i])}${common.stringToPaddedHex(this.parsedAddress[i + 1])}`);
 			return output.join(":");
 		}
 		/**
@@ -6879,7 +6972,7 @@ var require_ipv4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$6) => {
 		* @returns {Address4}
 		*/
 		static fromBigInt(bigInt) {
-			if (bigInt < BigInt(0) || bigInt > BigInt(0xffffffff)) throw new address_error_1.AddressError("IPv4 BigInt must be in the range 0 to 2**32 - 1");
+			if (bigInt < BigInt(0) || bigInt > BigInt(4294967295)) throw new address_error_1.AddressError("IPv4 BigInt must be in the range 0 to 2**32 - 1");
 			return Address4.fromHex(bigInt.toString(16).padStart(8, "0"));
 		}
 		/**
@@ -7072,7 +7165,8 @@ var require_ipv4 = /* @__PURE__ */ __commonJSMin(((exports, module, this$6) => {
 		reachable
 	}));
 }));
-// node_modules/ip-address/dist/v6/constants.js
+//#endregion
+//#region node_modules/ip-address/dist/v6/constants.js
 var require_constants = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.SPECIAL_PURPOSE = exports.RE_URL_WITH_PORT = exports.RE_URL = exports.RE_ZONE_STRING = exports.RE_SUBNET_STRING = exports.RE_BAD_ADDRESS = exports.RE_BAD_CHARACTERS = exports.TYPES = exports.SCOPES = exports.GROUPS = exports.BITS = void 0;
@@ -7305,7 +7399,8 @@ var require_constants = /* @__PURE__ */ __commonJSMin(((exports) => {
 		]
 	];
 }));
-// node_modules/ip-address/dist/v6/helpers.js
+//#endregion
+//#region node_modules/ip-address/dist/v6/helpers.js
 var require_helpers$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.escapeHtml = escapeHtml;
@@ -7348,9 +7443,10 @@ var require_helpers$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
 		});
 	}
 }));
-// node_modules/ip-address/dist/v6/regular-expressions.js
-var require_regular_expressions = /* @__PURE__ */ __commonJSMin(((exports, module, this$5) => {
-	var __createBinding = this$5 && this$5.__createBinding || (Object.create ? (function(o, m, k, k2) {
+//#endregion
+//#region node_modules/ip-address/dist/v6/regular-expressions.js
+var require_regular_expressions = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -7364,7 +7460,7 @@ var require_regular_expressions = /* @__PURE__ */ __commonJSMin(((exports, modul
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$5 && this$5.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -7372,7 +7468,7 @@ var require_regular_expressions = /* @__PURE__ */ __commonJSMin(((exports, modul
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$5 && this$5.__importStar || function(mod) {
+	var __importStar = exports && exports.__importStar || function(mod) {
 		if (mod && mod.__esModule) return mod;
 		var result = {};
 		if (mod != null) {
@@ -7425,9 +7521,10 @@ var require_regular_expressions = /* @__PURE__ */ __commonJSMin(((exports, modul
 		return groupPossibilities(possibilities);
 	}
 }));
-// node_modules/ip-address/dist/ipv6.js
-var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4) => {
-	var __createBinding = this$4 && this$4.__createBinding || (Object.create ? (function(o, m, k, k2) {
+//#endregion
+//#region node_modules/ip-address/dist/ipv6.js
+var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -7441,7 +7538,7 @@ var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4) => {
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$4 && this$4.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -7449,7 +7546,7 @@ var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4) => {
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$4 && this$4.__importStar || function(mod) {
+	var __importStar = exports && exports.__importStar || function(mod) {
 		if (mod && mod.__esModule) return mod;
 		var result = {};
 		if (mod != null) {
@@ -7485,8 +7582,8 @@ var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4) => {
 	function compact(address, slice) {
 		const s1 = [];
 		const s2 = [];
-		let i = 0;
-		for (; i < address.length; i++) if (i < slice[0]) s1.push(address[i]);
+		let i;
+		for (i = 0; i < address.length; i++) if (i < slice[0]) s1.push(address[i]);
 		else if (i > slice[1]) s2.push(address[i]);
 		return s1.concat(["compact"]).concat(s2);
 	}
@@ -8351,7 +8448,8 @@ var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4) => {
 		* embedded address as an {@link Address4}; otherwise return null.
 		*
 		* The special-property checks (`isLoopback`, `isLinkLocal`, `isMulticast`,
-		* `isUnspecified`, `isPrivate`, `isCGNAT`, `isBroadcast`) call this first and
+		* `isUnspecified`, `isPrivate`, `isCGNAT`, `isBroadcast`, `isDocumentation`,
+		* `isBenchmarking`, `isGlobal`) call this first and
 		* delegate to the embedded {@link Address4} when present, so a literal such as
 		* `::ffff:127.0.0.1` is classified by what it actually reaches (loopback)
 		* rather than by its IPv6 wrapper (which `getType()` reports as IPv4-mapped).
@@ -8454,10 +8552,15 @@ var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4) => {
 			return this.getType() === "Unspecified";
 		}
 		/**
-		* Returns true if the address is in the documentation prefix `2001:db8::/32` ([RFC 3849](https://datatracker.ietf.org/doc/html/rfc3849)).
+		* Returns true for the IPv6 documentation prefixes `2001:db8::/32`
+		* ([RFC 3849](https://datatracker.ietf.org/doc/html/rfc3849)) and `3fff::/20`
+		* ([RFC 9637](https://datatracker.ietf.org/doc/html/rfc9637)). IPv4-mapped
+		* and NAT64 well-known addresses are checked against the IPv4 TEST-NET ranges.
 		* @returns {boolean}
 		*/
 		isDocumentation() {
+			const embedded = this.embeddedIPv4();
+			if (embedded) return embedded.isDocumentation();
 			return DOCUMENTATION_SUBNETS.some((subnet) => this.isHostInSubnet(subnet));
 		}
 		/**
@@ -8500,12 +8603,18 @@ var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4) => {
 		/**
 		* Returns the address as an HTTP URL with the host bracketed, e.g.
 		* `http://[2001:db8::1]/`. If `optionalPort` is provided it is appended,
-		* e.g. `http://[2001:db8::1]:8080/`.
+		* e.g. `http://[2001:db8::1]:8080/`. Throws `AddressError` unless the
+		* supplied port is an integer from 0 to 65535 or a string of ASCII decimal
+		* digits representing a value in that range.
 		*/
 		href(optionalPort) {
-			if (optionalPort === void 0) optionalPort = "";
-			else optionalPort = `:${optionalPort}`;
-			return `http://[${this.correctForm()}]${optionalPort}/`;
+			let suffix = "";
+			if (optionalPort !== void 0) {
+				const port = typeof optionalPort === "number" ? String(optionalPort) : optionalPort;
+				if (typeof port !== "string" || !/^[0-9]+$/.test(port) || Number(port) > 65535) throw new address_error_1.AddressError("Port must be a decimal integer from 0 to 65535.");
+				suffix = `:${port}`;
+			}
+			return `http://[${this.correctForm()}]${suffix}/`;
 		}
 		/**
 		* Returns an HTML `<a>` element whose `href` encodes the address in a URL
@@ -8614,9 +8723,10 @@ var require_ipv6 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4) => {
 	var NAT64_WELL_KNOWN_SUBNET = new Address6("64:ff9b::/96");
 	var NAT64_LOCAL_USE_SUBNET = new Address6("64:ff9b:1::/48");
 }));
-// node_modules/ip-address/dist/ip-address.js
-var require_ip_address = /* @__PURE__ */ __commonJSMin(((exports, module, this$3) => {
-	var __createBinding = this$3 && this$3.__createBinding || (Object.create ? (function(o, m, k, k2) {
+//#endregion
+//#region node_modules/ip-address/dist/ip-address.js
+var require_ip_address = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -8630,7 +8740,7 @@ var require_ip_address = /* @__PURE__ */ __commonJSMin(((exports, module, this$3
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __setModuleDefault = this$3 && this$3.__setModuleDefault || (Object.create ? (function(o, v) {
+	var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
 		Object.defineProperty(o, "default", {
 			enumerable: true,
 			value: v
@@ -8638,7 +8748,7 @@ var require_ip_address = /* @__PURE__ */ __commonJSMin(((exports, module, this$3
 	}) : function(o, v) {
 		o["default"] = v;
 	});
-	var __importStar = this$3 && this$3.__importStar || function(mod) {
+	var __importStar = exports && exports.__importStar || function(mod) {
 		if (mod && mod.__esModule) return mod;
 		var result = {};
 		if (mod != null) {
@@ -8672,7 +8782,8 @@ var require_ip_address = /* @__PURE__ */ __commonJSMin(((exports, module, this$3
 	});
 	exports.v6 = { helpers: __importStar(require_helpers$1()) };
 }));
-// node_modules/socks/build/common/helpers.js
+//#endregion
+//#region node_modules/socks/build/common/helpers.js
 var require_helpers = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.validateSocksClientOptions = validateSocksClientOptions;
@@ -8682,9 +8793,9 @@ var require_helpers = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.ipToBuffer = ipToBuffer;
 	var util_1 = require_util();
 	var constants_1 = require_constants$2();
-	var stream = (/* @__PURE__ */ __require())("stream");
+	var stream = __require("stream");
 	var ip_address_1 = require_ip_address();
-	var net = (/* @__PURE__ */ __require())("net");
+	var net$2 = __require("net");
 	/**
 	* Validates the provided SocksClientOptions
 	* @param options { SocksClientOptions }
@@ -8758,16 +8869,17 @@ var require_helpers = /* @__PURE__ */ __commonJSMin(((exports) => {
 		].join(".");
 	}
 	function ipToBuffer(ip) {
-		if (net.isIPv4(ip)) {
+		if (net$2.isIPv4(ip)) {
 			const address = new ip_address_1.Address4(ip);
 			return Buffer.from(address.toArray());
-		} else if (net.isIPv6(ip)) {
+		} else if (net$2.isIPv6(ip)) {
 			const address = new ip_address_1.Address6(ip);
 			return Buffer.from(address.canonicalForm().split(":").map((segment) => segment.padStart(4, "0")).join(""), "hex");
 		} else throw new Error("Invalid IP address format");
 	}
 }));
-// node_modules/socks/build/common/receivebuffer.js
+//#endregion
+//#region node_modules/socks/build/common/receivebuffer.js
 var require_receivebuffer = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.ReceiveBuffer = void 0;
@@ -8805,9 +8917,10 @@ var require_receivebuffer = /* @__PURE__ */ __commonJSMin(((exports) => {
 	};
 	exports.ReceiveBuffer = ReceiveBuffer;
 }));
-// node_modules/socks/build/client/socksclient.js
-var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports, module, this$2) => {
-	var __awaiter = this$2 && this$2.__awaiter || function(thisArg, _arguments, P, generator) {
+//#endregion
+//#region node_modules/socks/build/client/socksclient.js
+var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
 		function adopt(value) {
 			return value instanceof P ? value : new P(function(resolve) {
 				resolve(value);
@@ -8836,8 +8949,8 @@ var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports, module, this$
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.SocksClientError = exports.SocksClient = void 0;
-	var events_1 = (/* @__PURE__ */ __require())("events");
-	var net = (/* @__PURE__ */ __require())("net");
+	var events_1 = __require("events");
+	var net$1 = __require("net");
 	var smart_buffer_1 = require_smartbuffer();
 	var constants_1 = require_constants$2();
 	var helpers_1 = require_helpers();
@@ -8949,10 +9062,10 @@ var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports, module, this$
 			const buff = new smart_buffer_1.SmartBuffer();
 			buff.writeUInt16BE(0);
 			buff.writeUInt8(options.frameNumber || 0);
-			if (net.isIPv4(options.remoteHost.host)) {
+			if (net$1.isIPv4(options.remoteHost.host)) {
 				buff.writeUInt8(constants_1.Socks5HostType.IPv4);
 				buff.writeUInt32BE((0, helpers_1.ipv4ToInt32)(options.remoteHost.host));
-			} else if (net.isIPv6(options.remoteHost.host)) {
+			} else if (net$1.isIPv6(options.remoteHost.host)) {
 				buff.writeUInt8(constants_1.Socks5HostType.IPv6);
 				buff.writeBuffer((0, helpers_1.ipToBuffer)(options.remoteHost.host));
 			} else {
@@ -9005,7 +9118,7 @@ var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports, module, this$
 			const timer = setTimeout(() => this.onEstablishedTimeout(), this.options.timeout || constants_1.DEFAULT_TIMEOUT);
 			if (timer.unref && typeof timer.unref === "function") timer.unref();
 			if (existingSocket) this.socket = existingSocket;
-			else this.socket = new net.Socket();
+			else this.socket = new net$1.Socket();
 			this.socket.once("close", this.onClose);
 			this.socket.once("error", this.onError);
 			this.socket.once("connect", this.onConnect);
@@ -9061,15 +9174,13 @@ var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports, module, this$
 		* Handles processing of the data we have received.
 		*/
 		processData() {
-			while (this.state !== constants_1.SocksClientState.Established && this.state !== constants_1.SocksClientState.Error && this.receiveBuffer.length >= this.nextRequiredPacketBufferSize) if (this.state === constants_1.SocksClientState.SentInitialHandshake) {
-				if (this.options.proxy.type === 4) this.handleSocks4FinalHandshakeResponse();
-				else this.handleInitialSocks5HandshakeResponse();
-			} else if (this.state === constants_1.SocksClientState.SentAuthentication) this.handleInitialSocks5AuthenticationHandshakeResponse();
+			while (this.state !== constants_1.SocksClientState.Established && this.state !== constants_1.SocksClientState.Error && this.receiveBuffer.length >= this.nextRequiredPacketBufferSize) if (this.state === constants_1.SocksClientState.SentInitialHandshake) if (this.options.proxy.type === 4) this.handleSocks4FinalHandshakeResponse();
+			else this.handleInitialSocks5HandshakeResponse();
+			else if (this.state === constants_1.SocksClientState.SentAuthentication) this.handleInitialSocks5AuthenticationHandshakeResponse();
 			else if (this.state === constants_1.SocksClientState.SentFinalHandshake) this.handleSocks5FinalHandshakeResponse();
-			else if (this.state === constants_1.SocksClientState.BoundWaitingForConnection) {
-				if (this.options.proxy.type === 4) this.handleSocks4IncomingConnectionResponse();
-				else this.handleSocks5IncomingConnectionResponse();
-			} else {
+			else if (this.state === constants_1.SocksClientState.BoundWaitingForConnection) if (this.options.proxy.type === 4) this.handleSocks4IncomingConnectionResponse();
+			else this.handleSocks5IncomingConnectionResponse();
+			else {
 				this.closeSocket(constants_1.ERRORS.InternalError);
 				break;
 			}
@@ -9119,7 +9230,7 @@ var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports, module, this$
 			buff.writeUInt8(4);
 			buff.writeUInt8(constants_1.SocksCommand[this.options.command]);
 			buff.writeUInt16BE(this.options.destination.port);
-			if (net.isIPv4(this.options.destination.host)) {
+			if (net$1.isIPv4(this.options.destination.host)) {
 				buff.writeBuffer((0, helpers_1.ipToBuffer)(this.options.destination.host));
 				buff.writeStringNT(userId);
 			} else {
@@ -9278,10 +9389,10 @@ var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports, module, this$
 			buff.writeUInt8(5);
 			buff.writeUInt8(constants_1.SocksCommand[this.options.command]);
 			buff.writeUInt8(0);
-			if (net.isIPv4(this.options.destination.host)) {
+			if (net$1.isIPv4(this.options.destination.host)) {
 				buff.writeUInt8(constants_1.Socks5HostType.IPv4);
 				buff.writeBuffer((0, helpers_1.ipToBuffer)(this.options.destination.host));
-			} else if (net.isIPv6(this.options.destination.host)) {
+			} else if (net$1.isIPv6(this.options.destination.host)) {
 				buff.writeUInt8(constants_1.Socks5HostType.IPv6);
 				buff.writeBuffer((0, helpers_1.ipToBuffer)(this.options.destination.host));
 			} else {
@@ -9425,9 +9536,10 @@ var require_socksclient = /* @__PURE__ */ __commonJSMin(((exports, module, this$
 		}
 	};
 }));
-// node_modules/libbase64/dist/esm/libbase64.js
-var import_build = (/* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
-	var __createBinding = this$1 && this$1.__createBinding || (Object.create ? (function(o, m, k, k2) {
+//#endregion
+//#region node_modules/libbase64/dist/esm/libbase64.js
+var import_build = (/* @__PURE__ */ __commonJSMin(((exports) => {
+	var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
 		if (k2 === void 0) k2 = k;
 		var desc = Object.getOwnPropertyDescriptor(m, k);
 		if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) desc = {
@@ -9441,8 +9553,8 @@ var import_build = (/* @__PURE__ */ __commonJSMin(((exports, module, this$1) => 
 		if (k2 === void 0) k2 = k;
 		o[k2] = m[k];
 	}));
-	var __exportStar = this$1 && this$1.__exportStar || function(m, exports) {
-		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+	var __exportStar = exports && exports.__exportStar || function(m, exports$1) {
+		for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports$1, p)) __createBinding(exports$1, m, p);
 	};
 	Object.defineProperty(exports, "__esModule", { value: true });
 	__exportStar(require_socksclient(), exports);
@@ -9686,7 +9798,8 @@ var libbase64 = {
 	Encoder: Encoder$1,
 	Decoder: Decoder$1
 };
-// node_modules/libqp/dist/esm/libqp.js
+//#endregion
+//#region node_modules/libqp/dist/esm/libqp.js
 var MIN_LINE_LENGTH = 4;
 var QP_LITERAL = /* @__PURE__ */ new Uint8Array(256);
 for (let i = 0; i < 256; i++) QP_LITERAL[i] = i === 9 || i === 10 || i === 13 || i >= 32 && i <= 126 && i !== 61 ? 1 : 0;
@@ -9844,7 +9957,7 @@ function trimUtf8Sequence(line) {
 	return end > (line.startsWith("=2D") ? 3 : 0) ? line.substr(0, end) : line;
 }
 var toBuffer = (chunk, encoding) => typeof chunk === "string" ? Buffer.from(chunk, encoding) : chunk;
-var ENCODE_SLICE_SIZE = 65536;
+var ENCODE_SLICE_SIZE = 64 * 1024;
 /**
 * Creates a transform stream for encoding data to Quoted-Printable encoding
 */
@@ -9927,7 +10040,7 @@ var Encoder = class extends Transform {
 /** The size the Decoder's buffer for a pending whitespace run starts at */
 var BLANKS_START = 64;
 /** A whitespace run buffer up to this size is kept for the next run, a larger one is dropped */
-var BLANKS_KEEP = 65536;
+var BLANKS_KEEP = 64 * 1024;
 /**
 * Creates a transform stream for decoding Quoted-Printable encoded strings.
 *
@@ -10099,7 +10212,8 @@ var libqp = {
 	Encoder,
 	Decoder
 };
-// node_modules/libmime/dist/esm/charsets.js
+//#endregion
+//#region node_modules/libmime/dist/esm/charsets.js
 var import_lib$1 = /* @__PURE__ */ __toESM(require_lib(), 1);
 var import_src = /* @__PURE__ */ __toESM(require_src(), 1);
 var charsets = {
@@ -10313,7 +10427,8 @@ var charsets = {
 	"utf-16": "UTF-16",
 	"utf-16le": "UTF-16LE"
 };
-// node_modules/libmime/dist/esm/charset.js
+//#endregion
+//#region node_modules/libmime/dist/esm/charset.js
 /**
 * Character set encoding and decoding functions
 */
@@ -10522,7 +10637,8 @@ var DecodeStream = class extends Transform {
 function createDecodeStream(charset) {
 	return new DecodeStream(charset);
 }
-// node_modules/libmime/dist/esm/mimetypes.js
+//#endregion
+//#region node_modules/libmime/dist/esm/mimetypes.js
 var list$1 = {
 	"application/acad": "dwg",
 	"application/applixware": "aw",
@@ -13026,7 +13142,8 @@ var extensions = {
 	zoo: "application/octet-stream",
 	zsh: "text/x-script.zsh"
 };
-// node_modules/libmime/dist/esm/libmime.js
+//#endregion
+//#region node_modules/libmime/dist/esm/libmime.js
 var STAGE_KEY = 4097;
 var STAGE_VALUE = 4098;
 /**
@@ -13117,14 +13234,13 @@ var Libmime = class {
 			let prefixLength = lineDepth && line.charCodeAt(lineDepth) === 32 ? lineDepth + 1 : lineDepth;
 			let content = line.slice(prefixLength);
 			let last = parts.length ? parts[parts.length - 1] : "";
-			if (lineDepth === depth && last.endsWith(" ") && !(partsLength === 3 && parts.join("") === "-- ")) {
-				if (delSp) {
-					parts.pop();
-					partsLength -= last.length;
-					pushPart(last.slice(0, -1));
-					pushPart(content);
-				} else pushPart(lineDepth ? content : content.replace(/^ /, ""));
-			} else {
+			if (lineDepth === depth && last.endsWith(" ") && !(partsLength === 3 && parts.join("") === "-- ")) if (delSp) {
+				parts.pop();
+				partsLength -= last.length;
+				pushPart(last.slice(0, -1));
+				pushPart(content);
+			} else pushPart(lineDepth ? content : content.replace(/^ /, ""));
+			else {
 				if (i > 0) result.push(prefix + parts.join(""));
 				parts = [];
 				partsLength = 0;
@@ -13178,21 +13294,20 @@ var Libmime = class {
 			encodedStr = typeof data === "string" ? data : data.toString("utf-8");
 			maxLength = maxLength ? Math.max(3, (maxLength - maxLength % 4) / 4 * 3) : 0;
 		}
-		if (maxLength && (mimeWordEncoding !== "B" ? encodedStr : libbase64.encode(data)).length > maxLength) {
-			if (mimeWordEncoding === "Q") encodedStr = this.splitMimeEncodedString(encodedStr, maxLength).join("?= =?UTF-8?" + mimeWordEncoding + "?");
+		if (maxLength && (mimeWordEncoding !== "B" ? encodedStr : libbase64.encode(data)).length > maxLength) if (mimeWordEncoding === "Q") encodedStr = this.splitMimeEncodedString(encodedStr, maxLength).join("?= =?UTF-8?" + mimeWordEncoding + "?");
+		else {
+			let parts = [];
+			let lpart = "";
+			for (let chr of encodedStr) if (Buffer$1.byteLength(lpart + chr) <= maxLength || !lpart) lpart += chr;
 			else {
-				let parts = [];
-				let lpart = "";
-				for (let chr of encodedStr) if (Buffer$1.byteLength(lpart + chr) <= maxLength || !lpart) lpart += chr;
-				else {
-					parts.push(libbase64.encode(lpart));
-					lpart = chr;
-				}
-				if (lpart) parts.push(libbase64.encode(lpart));
-				if (parts.length > 1) encodedStr = parts.join("?= =?UTF-8?" + mimeWordEncoding + "?");
-				else encodedStr = parts.join("");
+				parts.push(libbase64.encode(lpart));
+				lpart = chr;
 			}
-		} else if (mimeWordEncoding === "B") encodedStr = libbase64.encode(data);
+			if (lpart) parts.push(libbase64.encode(lpart));
+			if (parts.length > 1) encodedStr = parts.join("?= =?UTF-8?" + mimeWordEncoding + "?");
+			else encodedStr = parts.join("");
+		}
+		else if (mimeWordEncoding === "B") encodedStr = libbase64.encode(data);
 		return "=?UTF-8?" + mimeWordEncoding + "?" + encodedStr + (encodedStr.slice(-2) === "?=" ? "" : "?=");
 	}
 	/**
@@ -13475,6 +13590,7 @@ var Libmime = class {
 						tokenOpen = key !== false && !quote;
 					}
 					escaped = false;
+					break;
 			}
 		}
 		commit();
@@ -13565,20 +13681,18 @@ var Libmime = class {
 				if (isEncoded) chr = this.safeEncodeURIComponent(chr);
 				else {
 					chr = chr === " " ? chr : this.safeEncodeURIComponent(chr);
-					if (chr !== encodedStr[i]) {
-						if ((this.safeEncodeURIComponent(line) + chr).length >= maxLength) {
-							list.push({
-								line,
-								encoded: isEncoded
-							});
-							line = "";
-							isEncoded = true;
-						} else {
-							isEncoded = true;
-							i = startPos;
-							line = "";
-							continue;
-						}
+					if (chr !== encodedStr[i]) if ((this.safeEncodeURIComponent(line) + chr).length >= maxLength) {
+						list.push({
+							line,
+							encoded: isEncoded
+						});
+						line = "";
+						isEncoded = true;
+					} else {
+						isEncoded = true;
+						i = startPos;
+						line = "";
+						continue;
 					}
 				}
 				if ((line + chr).length >= maxLength) {
@@ -13724,7 +13838,8 @@ var Libmime = class {
 */
 var libmime = new Libmime();
 libmime.Libmime = Libmime;
-// node_modules/imapflow/dist/esm/charsets.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/charsets.js
 var CHARACTER_SETS = [
 	"US-ASCII",
 	"ISO-8859-1",
@@ -13995,7 +14110,8 @@ var resolveCharset = (charset) => {
 	let key = charset.replace(/[_-\s]/g, "").toLowerCase();
 	return CHARSET_MAP.get(key) ?? null;
 };
-// node_modules/imapflow/dist/esm/limited-passthrough.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/limited-passthrough.js
 /**
 * Normalizes a byte budget for the download pipeline. Any finite positive number is honored and
 * floored, because byte counts are integers: with a fractional bound a counter can only ever
@@ -14009,7 +14125,7 @@ var resolveCharset = (charset) => {
 */
 var normalizeByteLimit = (value) => {
 	let bytes = Number(value);
-	return Number.isFinite(bytes) && bytes > 0 ? Math.max(Math.floor(bytes), 1) : 1e400;
+	return Number.isFinite(bytes) && bytes > 0 ? Math.max(Math.floor(bytes), 1) : Infinity;
 };
 var LimitedPassthrough = class extends Transform {
 	constructor(options) {
@@ -14030,7 +14146,8 @@ var LimitedPassthrough = class extends Transform {
 		done();
 	}
 };
-// node_modules/imapflow/dist/esm/jp-decoder.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/jp-decoder.js
 var ENCODING_NAMES = /* @__PURE__ */ new Set([
 	"UTF32",
 	"UTF16",
@@ -14101,7 +14218,8 @@ var JPDecoder = class extends Transform {
 		callback(err);
 	}
 };
-// node_modules/imapflow/dist/esm/tools.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/tools.js
 var import_lib = /* @__PURE__ */ __toESM(require_lib$1(), 1);
 var FLAG_COLORS = [
 	"red",
@@ -14375,10 +14493,12 @@ function buildStatusQueryAttributes(connection, statusQuery) {
 					value: key.toUpperCase()
 				});
 				break;
-			case "DELETED": if (isRev2Active(connection) || connection.capabilities.has("QUOTA=RES-MESSAGE")) attributes.push({
-				type: "ATOM",
-				value: key.toUpperCase()
-			});
+			case "DELETED":
+				if (isRev2Active(connection) || connection.capabilities.has("QUOTA=RES-MESSAGE")) attributes.push({
+					type: "ATOM",
+					value: key.toUpperCase()
+				});
+				break;
 		}
 	});
 	return attributes;
@@ -15071,11 +15191,9 @@ function parseBodystructure(entry) {
 				if (node[i]) curNode.lineCount = Number(node[i].value || 0) || 0;
 				i++;
 			}
-			if (/^text\//.test(curNode.type)) {
-				if (node.length === 11 && Array.isArray(node[i + 1]) && !Array.isArray(node[i + 2])) {} else {
-					if (node[i]) curNode.lineCount = Number(node[i].value || 0) || 0;
-					i++;
-				}
+			if (/^text\//.test(curNode.type)) if (node.length === 11 && Array.isArray(node[i + 1]) && !Array.isArray(node[i + 2])) {} else {
+				if (node[i]) curNode.lineCount = Number(node[i].value || 0) || 0;
+				i++;
 			}
 			if (i < node.length) {
 				if (node[i]) curNode.md5 = (node[i].value || "").toString().toLowerCase();
@@ -15201,7 +15319,7 @@ function canUseFlag(mailbox, flag) {
 * @returns True if the value is a valid sequence number/UID
 */
 function isValidSequenceValue(value) {
-	return Number.isSafeInteger(value) && value > 0 && value <= 0xffffffff;
+	return Number.isSafeInteger(value) && value > 0 && value <= 4294967295;
 }
 /**
 * Checks that an untrusted response value is a pure decimal digit run no longer than
@@ -15287,6 +15405,21 @@ function parseUintValue(value, maxDigits) {
 	return Number.isSafeInteger(num) ? num : false;
 }
 /**
+* Walks the comma separated elements of a sequence set, the way split(',') lists them. A server
+* can send megabytes of "1,1,1,...", so the elements are not collected into an array first.
+*
+* @param set - IMAP sequence set string
+* @yields The elements as written
+*/
+function* setElements(set) {
+	let start = 0;
+	for (let end = set.indexOf(","); end >= 0; end = set.indexOf(",", start)) {
+		yield set.slice(start, end);
+		start = end + 1;
+	}
+	yield set.slice(start);
+}
+/**
 * Parses an IMAP sequence set string (e.g. "1:3,5,9:7") into its entries, each as the pair of
 * endpoints in the order written: a reversed "9:7" stays reversed, and iterateRange() walks it
 * downwards. Entries with an endpoint that is not a valid nz-number are skipped - the input may
@@ -15294,24 +15427,22 @@ function parseUintValue(value, maxDigits) {
 * bound.
 *
 * @param range - IMAP sequence set string, or whatever the response parser produced for it
-* @returns The validated entries
+* @yields The validated entries, one at a time: a set can be megabytes of "1,1,1,..."
 */
-function parseRangeEntries(range) {
-	let entries = [];
-	if (typeof range !== "string") return entries;
-	for (let entry of range.split(",")) {
+function* parseRangeEntries(range) {
+	if (typeof range !== "string") return;
+	for (let entry of setElements(range)) {
 		entry = entry.trim();
 		let colon = entry.indexOf(":");
 		if (colon < 0) {
 			let value = Number(entry);
-			if (isValidSequenceValue(value)) entries.push([value, value]);
+			if (isValidSequenceValue(value)) yield [value, value];
 			continue;
 		}
 		let first = Number(entry.substring(0, colon));
 		let second = Number(entry.slice(colon + 1));
-		if (isValidSequenceValue(first) && isValidSequenceValue(second)) entries.push([first, second]);
+		if (isValidSequenceValue(first) && isValidSequenceValue(second)) yield [first, second];
 	}
-	return entries;
 }
 /**
 * Walks an IMAP sequence range string (e.g. "1:3,5,7:9") one number at a time, without
@@ -15386,6 +15517,23 @@ function getDecoder(charset, maxBytes) {
 	return import_lib.default.decodeStream(charset);
 }
 /**
+* Whether the numbers never decrease.
+*
+* @param list - Numbers to check
+* @returns True when sorting the list would not change it
+*/
+function isAscending(list) {
+	for (let i = 1; i < list.length; i++) if (list[i] < list[i - 1]) return false;
+	return true;
+}
+/**
+* Lets timers, sockets and the other connections of the process run. For loops whose length the
+* server chooses: awaiting a settled promise only reaches the microtask queue.
+*
+* @returns Resolves on a later turn of the event loop
+*/
+var yieldToEventLoop = () => new Promise((resolve) => setImmediate(resolve));
+/**
 * Packs an array of message sequence numbers into a compact IMAP range string
 * (e.g. [1,2,3,5,7,8] becomes "1:3,5,7:8").
 *
@@ -15397,13 +15545,13 @@ function packMessageRange(list) {
 	if (!Array.isArray(list)) items = [].concat(list || []);
 	else items = list;
 	if (!items.length) return "";
-	items = Array.from(new Set(items)).sort((a, b) => a - b);
+	if (!isAscending(items)) items = items.slice().sort((a, b) => a - b);
 	let parts = [];
 	let start = items[0];
 	let prev = start;
 	for (let i = 1; i <= items.length; i++) {
 		let value = items[i];
-		if (i < items.length && value === prev + 1) {
+		if (i < items.length && (value === prev || value === prev + 1)) {
 			prev = value;
 			continue;
 		}
@@ -15482,8 +15630,9 @@ var ConnectionDeadline = class {
 		}
 	}
 };
-// node_modules/imapflow/dist/esm/proxy-connection.js
-var MAX_RESPONSE_HEADER_BYTES = 65536;
+//#endregion
+//#region node_modules/imapflow/dist/esm/proxy-connection.js
+var MAX_RESPONSE_HEADER_BYTES = 64 * 1024;
 var DEFAULT_SOCKS_PORT = 1080;
 var unbracketAddress = (host) => typeof host === "string" && host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
 var formatAuthority = (host, port) => {
@@ -15762,9 +15911,10 @@ var proxyConnection = async (logger, connectionUrl, host, port, options) => {
 		});
 	}
 };
-// node_modules/imapflow/dist/esm/session-expiry.js
-var DEFAULT_SESSION_EXPIRY_LEAD = 3e5;
-var SESSION_CLOSE_MARGIN = 3e4;
+//#endregion
+//#region node_modules/imapflow/dist/esm/session-expiry.js
+var DEFAULT_SESSION_EXPIRY_LEAD = 300 * 1e3;
+var SESSION_CLOSE_MARGIN = 30 * 1e3;
 /**
 * Turns the `sessionExpires` and `sessionExpiryLead` options into timer delays.
 *
@@ -15784,7 +15934,8 @@ function planSessionExpiry(sessionExpires, sessionExpiryLead, now) {
 		closeIn: Math.max(0, expiresAt - margin - now)
 	};
 }
-// node_modules/imapflow/dist/esm/download.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/download.js
 var import_mailsplit = /* @__PURE__ */ __toESM(require_mailsplit(), 1);
 var import_flowed_decoder = /* @__PURE__ */ __toESM(require_flowed_decoder(), 1);
 var DRAIN_WAIT_EVENTS = [
@@ -15920,12 +16071,12 @@ function normalizeTransferEncoding(value) {
 async function downloadMessage(client, range, part, options) {
 	if (!client.mailbox) return {};
 	let downloadOptions = Object.assign({
-		chunkSize: 65536,
-		maxBytes: 1e400
+		chunkSize: 64 * 1024,
+		maxBytes: Infinity
 	}, options || {});
 	let hasMore = true;
 	let processed = 0;
-	let chunkSize = Number(downloadOptions.chunkSize) || 65536;
+	let chunkSize = Number(downloadOptions.chunkSize) || 64 * 1024;
 	let maxBytes = normalizeByteLimit(downloadOptions.maxBytes);
 	let uid = false;
 	if (part === "1") {
@@ -16012,10 +16163,8 @@ async function downloadMessage(client, range, part, options) {
 		});
 		let result = { chunk };
 		if (query.size) result.response = response;
-		if (query.bodyParts) {
-			if (mimeKey === "header") result.mime = response.headers;
-			else result.mime = response.bodyParts && mimeKey ? response.bodyParts.get(mimeKey) : void 0;
-		}
+		if (query.bodyParts) if (mimeKey === "header") result.mime = response.headers;
+		else result.mime = response.bodyParts && mimeKey ? response.bodyParts.get(mimeKey) : void 0;
 		return result;
 	};
 	let { response, chunk, mime } = await getNextPart({
@@ -16193,7 +16342,7 @@ async function downloadMessageParts(client, range, parts, options) {
 	let contentRequests = /* @__PURE__ */ new Map();
 	for (let part of parts) {
 		query.bodyParts.push(part + ".mime");
-		let contentRequest = maxBytes > 0xffffffff ? part : {
+		let contentRequest = maxBytes > 4294967295 ? part : {
 			key: part,
 			start: 0,
 			maxLength: maxBytes
@@ -16272,12 +16421,16 @@ async function downloadMessageParts(client, range, parts, options) {
 			case "base64":
 				entry.content = entry.content ? libbase64.decode(entry.content.toString()) : null;
 				break;
-			case "quoted-printable": entry.content = entry.content ? libqp.decode(entry.content.toString()) : null;
+			case "quoted-printable":
+				entry.content = entry.content ? libqp.decode(entry.content.toString()) : null;
+				break;
+			default:
 		}
 	}
 	return data;
 }
-// node_modules/imapflow/dist/esm/commands/id.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/id.js
 /**
 * Sends ID info to the server and updates server info data based on the response.
 *
@@ -16328,7 +16481,8 @@ function formatValue(key, value) {
 		default: return (value || "").toString().replace(/\s+/g, " ");
 	}
 }
-// node_modules/imapflow/dist/esm/commands/capability.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/capability.js
 /**
 * Refreshes capabilities from server.
 *
@@ -16350,7 +16504,8 @@ async function capability(connection) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/namespace.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/namespace.js
 /**
 * Requests NAMESPACE info from the server.
 *
@@ -16457,7 +16612,8 @@ function getNamsepaceInfo(attribute) {
 	}
 	return entries;
 }
-// node_modules/imapflow/dist/esm/commands/login.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/login.js
 /**
 * Authenticates user using the IMAP LOGIN command.
 *
@@ -16488,8 +16644,9 @@ async function login(connection, username, password) {
 		throw err;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/logout.js
-var LOGOUT_TIMEOUT = 1e4;
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/logout.js
+var LOGOUT_TIMEOUT = 10 * 1e3;
 /**
 * Logs out the user and closes the connection.
 *
@@ -16522,7 +16679,8 @@ async function logout(connection) {
 		connection.close();
 	}
 }
-// node_modules/imapflow/dist/esm/commands/starttls.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/starttls.js
 /**
 * Initiates STARTTLS connection upgrade.
 *
@@ -16545,7 +16703,8 @@ async function starttls(connection) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/status-fields.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/status-fields.js
 var uint32 = (value) => parseUintValue(value, 10);
 var STATUS_FIELDS = {
 	MESSAGES: {
@@ -16604,7 +16763,8 @@ var parseStatusList = (list, onField) => {
 		onField(field.key, value);
 	});
 };
-// node_modules/imapflow/dist/esm/special-use.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/special-use.js
 var GENERIC_TOKENS = new Set([
 	"e",
 	"mail",
@@ -17477,7 +17637,8 @@ var specialUse = (hasSpecialUseExtension, folder) => {
 	}
 	return { flag: null };
 };
-// node_modules/imapflow/dist/esm/commands/list.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/list.js
 /**
 * Lists mailboxes from the server, including subscription status and special-use flags.
 *
@@ -17798,7 +17959,8 @@ async function list(connection, reference, mailbox, options) {
 		throw err;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/enable.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/enable.js
 /**
 * Enables IMAP extensions on the server.
 *
@@ -17842,7 +18004,8 @@ async function enable(connection, extensionList) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/select.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/select.js
 var VALUED_RESPONSE_CODES = Object.assign(Object.create(null), {
 	highestmodseq: {
 		key: "highestModseq",
@@ -18007,7 +18170,18 @@ async function select(connection, pathInput, options) {
 		throw err;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/fetch.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/fetch.js
+/**
+* Whether a row belongs to another message than the only one asked for. Servers send unsolicited
+* rows during any command, and the caller of a single-message FETCH has no use for them.
+*
+* @param message - The formatted row
+* @param requested - The message number of the command, false when it was not a single one
+* @param uid - Whether the number is a UID
+* @returns True when the row can be dropped. A row without a UID may be a part of the answer
+*/
+var isOtherMessage = (message, requested, uid) => requested !== false && (uid ? !!message.uid && message.uid !== requested : message.seq !== requested);
 /**
 * Fetches emails from the server.
 *
@@ -18024,8 +18198,10 @@ async function fetch(connection, range, query, options) {
 	if (!range) return;
 	options = options || {};
 	const commandKey = (connection.capabilities.has("BINARY") || isRev2Active(connection)) && options.binary && !connection.disableBinary ? "BINARY" : "BODY";
+	const maxRetries = 4;
 	const baseDelay = 1e3;
 	let maxDelivered = 0;
+	const requested = parseUintValue(range.toString(), 10);
 	for (let retryCount = 0;; retryCount++) {
 		let messages = {
 			count: 0,
@@ -18119,19 +18295,17 @@ async function fetch(connection, range, query, options) {
 				type: "ATOM",
 				value: "UID"
 			});
-			if (query.headers) {
-				if (Array.isArray(query.headers)) setBodyPeek([{
-					type: "ATOM",
-					value: "HEADER.FIELDS"
-				}, query.headers.map((header) => ({
-					type: "ATOM",
-					value: header
-				}))]);
-				else setBodyPeek({
-					type: "ATOM",
-					value: "HEADER"
-				});
-			}
+			if (query.headers) if (Array.isArray(query.headers)) setBodyPeek([{
+				type: "ATOM",
+				value: "HEADER.FIELDS"
+			}, query.headers.map((header) => ({
+				type: "ATOM",
+				value: header
+			}))]);
+			else setBodyPeek({
+				type: "ATOM",
+				value: "HEADER"
+			});
 			if (query.bodyParts && query.bodyParts.length) query.bodyParts.forEach((part) => {
 				if (!part) return;
 				let key;
@@ -18194,7 +18368,8 @@ async function fetch(connection, range, query, options) {
 					} catch (err) {
 						consumerError = err;
 					}
-				} else if (messages.list.length >= 1e6) consumerError = createImapError(`FETCH returned more than ${MAX_COLLECTED_RESPONSES} messages`, "TooManyResponses");
+				} else if (isOtherMessage(formatted, requested, options.uid)) return;
+				else if (messages.list.length >= 1e6) consumerError = createImapError(`FETCH returned more than ${MAX_COLLECTED_RESPONSES} messages`, "TooManyResponses");
 				else messages.list.push(formatted);
 			} } });
 			let messageLimit = getMessageLimit(response.response);
@@ -18203,7 +18378,7 @@ async function fetch(connection, range, query, options) {
 			if (consumerError) throw consumerError;
 			return messages;
 		} catch (err) {
-			if (err.code === "ETHROTTLE" && retryCount < 3) {
+			if (err.code === "ETHROTTLE" && retryCount < maxRetries - 1) {
 				const backoffDelay = Math.min(baseDelay * Math.pow(2, retryCount), 3e4);
 				const delay = Math.max(err.throttleReset || 0, backoffDelay) - (err.throttleWaited || 0);
 				connection.log.warn({
@@ -18226,7 +18401,8 @@ async function fetch(connection, range, query, options) {
 		}
 	}
 }
-// node_modules/imapflow/dist/esm/commands/create.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/create.js
 /**
 * Creates a new mailbox and subscribes to it.
 *
@@ -18259,6 +18435,7 @@ async function create(connection, path) {
 					case "mailboxid":
 						key = "mailboxId";
 						value = Array.isArray(attribute) && attribute[0] && typeof attribute[0].value === "string" ? attribute[0].value : false;
+						break;
 				}
 				if (key && value) map[key] = value;
 			});
@@ -18276,7 +18453,8 @@ async function create(connection, path) {
 		throw err;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/delete.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/delete.js
 /**
 * Deletes an existing mailbox.
 *
@@ -18304,7 +18482,8 @@ async function deleteMailbox(connection, path) {
 		throw err;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/rename.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/rename.js
 /**
 * Renames an existing mailbox.
 *
@@ -18340,7 +18519,8 @@ async function rename(connection, path, newPath) {
 		throw err;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/close.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/close.js
 /**
 * Closes the currently selected mailbox.
 *
@@ -18368,7 +18548,8 @@ async function close(connection, options) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/subscription.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/subscription.js
 /**
 * Runs SUBSCRIBE or UNSUBSCRIBE for a mailbox, the shared body of the two commands.
 *
@@ -18393,7 +18574,8 @@ async function setSubscription(connection, command, path) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/subscribe.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/subscribe.js
 /**
 * Subscribes to a mailbox.
 *
@@ -18404,7 +18586,8 @@ async function setSubscription(connection, command, path) {
 async function subscribe(connection, path) {
 	return await setSubscription(connection, "SUBSCRIBE", path);
 }
-// node_modules/imapflow/dist/esm/commands/unsubscribe.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/unsubscribe.js
 /**
 * Unsubscribes from a mailbox.
 *
@@ -18415,7 +18598,8 @@ async function subscribe(connection, path) {
 async function unsubscribe(connection, path) {
 	return await setSubscription(connection, "UNSUBSCRIBE", path);
 }
-// node_modules/imapflow/dist/esm/commands/store.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/store.js
 /**
 * Updates flags or labels for messages in the selected mailbox.
 *
@@ -18438,7 +18622,9 @@ async function store(connection, range, flags, options) {
 		case "remove":
 			operation = `-${operation}`;
 			break;
-		default: operation = `+${operation}`;
+		default:
+			operation = `+${operation}`;
+			break;
 	}
 	const clearAll = operationName === "set" && Array.isArray(flags) && !flags.length;
 	const flagSource = options.useLabels ? false : mailbox;
@@ -18487,7 +18673,8 @@ async function store(connection, range, flags, options) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/search-compiler.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/search-compiler.js
 var UNICODE_PATTERN = /[^\x00-\x7F]/;
 /**
 * Sets a boolean flag in the IMAP search attributes.
@@ -18501,10 +18688,8 @@ var UNICODE_PATTERN = /[^\x00-\x7F]/;
 * setBoolOpt(attributes, 'UNSEEN', false) // Adds 'SEEN' (removes UN prefix)
 */
 var setBoolOpt = (attributes, term, value) => {
-	if (!value) {
-		if (/^un/i.test(term)) term = term.slice(2);
-		else term = "UN" + term;
-	}
+	if (!value) if (/^un/i.test(term)) term = term.slice(2);
+	else term = "UN" + term;
 	attributes.push({
 		type: "ATOM",
 		value: term.toUpperCase()
@@ -18563,7 +18748,7 @@ var setOpt = (attributes, term, value) => {
 var processDateField = (attributes, term, value) => {
 	let date = toValidDate(value);
 	if (!date) return;
-	if (["BEFORE", "SENTBEFORE"].includes(term.toUpperCase()) && date.toISOString().substring(11) !== "00:00:00.000Z") date = new Date(date.getTime() + 864e5);
+	if (["BEFORE", "SENTBEFORE"].includes(term.toUpperCase()) && date.toISOString().substring(11) !== "00:00:00.000Z") date = new Date(date.getTime() + 24 * 3600 * 1e3);
 	let formatted = formatDate(date);
 	if (!formatted) return;
 	setOpt(attributes, term, formatted);
@@ -18827,7 +19012,8 @@ var searchCompiler = (connection, query) => {
 	}
 	return attributes;
 };
-// node_modules/imapflow/dist/esm/commands/esearch-parser.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/esearch-parser.js
 /**
 * Parses the key-value attributes from an ESEARCH untagged response.
 *
@@ -18895,7 +19081,9 @@ function parseEsearchResponse(attrs) {
 				};
 				break;
 			}
-			default: i++;
+			default:
+				i++;
+				break;
 		}
 		i++;
 	}
@@ -18958,7 +19146,9 @@ function checkEsearchAnswer(attrs, uid, problems) {
 	}
 	return correlator;
 }
-// node_modules/imapflow/dist/esm/commands/search.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/search.js
+var EXPAND_YIELD_INTERVAL = 65536;
 /**
 * Tells the caller that walks a mailbox where the server stopped, if it did.
 *
@@ -19140,12 +19330,12 @@ async function search(connection, query, options) {
 						let overBudget = () => esearchAdded >= existsCount() || results.length >= 16777216;
 						let add = (value) => {
 							results.push(value);
-							esearchAdded++;
+							return ++esearchAdded % EXPAND_YIELD_INTERVAL ? true : yieldToEventLoop().then(() => !connection.isClosed);
 						};
 						let resolveId = (part) => part === "*" ? options.uid ? 0 : existsCount() : Number(part);
 						let truncated = false;
 						let discarded = false;
-						sequenceSetLoop: for (let part of parsed.all.split(",")) {
+						sequenceSetLoop: for (let part of setElements(parsed.all)) {
 							part = part.trim();
 							let colon = part.indexOf(":");
 							if (colon < 0) {
@@ -19158,7 +19348,8 @@ async function search(connection, query, options) {
 									truncated = true;
 									break;
 								}
-								add(value);
+								let added = add(value);
+								if (added !== true && !await added) return;
 								continue;
 							}
 							let first = resolveId(part.substring(0, colon));
@@ -19172,7 +19363,8 @@ async function search(connection, query, options) {
 									truncated = true;
 									break sequenceSetLoop;
 								}
-								add(id);
+								let added = add(id);
+								if (added !== true && !await added) return;
 							}
 						}
 						if (truncated || discarded) {
@@ -19190,7 +19382,7 @@ async function search(connection, query, options) {
 		});
 		reportLimit(options, response.response);
 		response.next();
-		results.sort((a, b) => a - b);
+		if (!isAscending(results)) results.sort((a, b) => a - b);
 		let unique = 0;
 		for (let i = 0; i < results.length; i++) if (!unique || results[i] !== results[unique - 1]) results[unique++] = results[i];
 		results.length = unique;
@@ -19223,7 +19415,8 @@ function noteDropped(problems, truncated, discarded) {
 	if (truncated) problems.add("result truncated");
 	if (discarded) problems.add("entries discarded");
 }
-// node_modules/imapflow/dist/esm/commands/noop.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/noop.js
 /**
 * Sends a NOOP command to the server.
 *
@@ -19242,7 +19435,8 @@ async function noop(connection) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/expunge.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/expunge.js
 /**
 * Deletes specified messages by flagging them as Deleted and expunging.
 *
@@ -19279,7 +19473,8 @@ async function expunge(connection, range, options) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/append.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/append.js
 /**
 * Appends a message to a mailbox.
 *
@@ -19421,7 +19616,8 @@ function markRejectedKeywords(err, flags) {
 		err.details = Object.assign({}, err.details, { keywords });
 	}
 }
-// node_modules/imapflow/dist/esm/commands/status.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/status.js
 var MAILBOX_UPDATERS = {
 	messages: (value, mailbox, connection, path) => {
 		let prevCount = mailbox.exists;
@@ -19507,7 +19703,8 @@ async function status(connection, path, query) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/copyuid-parser.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/copyuid-parser.js
 /**
 * Whether a value is a complete uid-set (RFC 4315): comma separated UIDs and UID ranges. The UID
 * map pairs the source and destination sets by position, so a set with a malformed element must
@@ -19516,11 +19713,22 @@ async function status(connection, path, query) {
 * repeat can overflow the regex engine on very long sets.
 */
 var UID_SET_ELEMENT = /^\d+(:\d+)?$/;
-var isUidSet = (value) => typeof value === "string" && value.split(",").every((part) => UID_SET_ELEMENT.test(part));
+var isUidSet = (value) => {
+	if (typeof value !== "string") return false;
+	for (const part of setElements(value)) if (!UID_SET_ELEMENT.test(part)) return false;
+	return true;
+};
 var uidSetValues = (attribute) => {
 	const value = attribute && attribute.value;
-	return isUidSet(value) ? expandRange(value) : false;
+	return isUidSet(value) && countRange(value) <= 1048576 ? expandRange(value) : false;
 };
+/**
+* The response code section of a COPYUID response.
+*
+* @param response - IMAP response object with attributes
+* @returns The section, undefined when the response carries no COPYUID code
+*/
+var copyUidSection = (response) => getStatusCode(response) === "COPYUID" ? response.attributes?.[0]?.section : void 0;
 /**
 * Parses COPYUID response code from an IMAP response (RFC 4315).
 * Used by both COPY and MOVE commands to extract the UID mapping
@@ -19530,16 +19738,20 @@ var uidSetValues = (attribute) => {
 * @param map - Result map to populate with uidValidity and uidMap
 */
 function parseCopyUid(response, map) {
-	let section = response.attributes && response.attributes[0] && response.attributes[0].section;
-	if ((section && section.length && section[0] && typeof section[0].value === "string" ? section[0].value : "") !== "COPYUID") return;
-	let codeSection = section;
+	let codeSection = copyUidSection(response);
+	if (!codeSection) return;
 	let uidValidity = parseBigIntValue(codeSection[1] && codeSection[1].value);
 	if (uidValidity !== false) map.uidValidity = uidValidity;
 	const sourceUids = uidSetValues(codeSection[2]);
 	const destinationUids = uidSetValues(codeSection[3]);
-	if (sourceUids && destinationUids && sourceUids.length === destinationUids.length) map.uidMap = new Map(sourceUids.map((uid, i) => [uid, destinationUids[i]]));
+	if (sourceUids && destinationUids && sourceUids.length === destinationUids.length) {
+		const uidMap = /* @__PURE__ */ new Map();
+		for (let i = 0; i < sourceUids.length; i++) uidMap.set(sourceUids[i], destinationUids[i]);
+		map.uidMap = uidMap;
+	}
 }
-// node_modules/imapflow/dist/esm/commands/copy.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/copy.js
 /**
 * Copies messages from the current mailbox to another mailbox.
 *
@@ -19577,7 +19789,8 @@ async function copy(connection, range, destination, options) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/move.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/move.js
 /**
 * Moves messages from the current mailbox to another mailbox.
 *
@@ -19610,11 +19823,13 @@ async function move(connection, range, destination, options) {
 		return await connection.messageDelete(range, Object.assign({ silent: true }, options)) ? result : false;
 	}
 	let response;
+	let untaggedCopyUid;
 	try {
 		response = await connection.exec(options.uid ? "UID MOVE" : "MOVE", attributes, { untagged: { OK: async (untagged) => {
-			parseCopyUid(untagged, map);
+			if (copyUidSection(untagged)) untaggedCopyUid = untagged;
 		} } });
 		response.next();
+		if (untaggedCopyUid) parseCopyUid(untaggedCopyUid, map);
 		parseCopyUid(response.response, map);
 		return map;
 	} catch (err) {
@@ -19622,7 +19837,8 @@ async function move(connection, range, destination, options) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/compress.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/compress.js
 /**
 * Requests DEFLATE compression from the server.
 *
@@ -19657,7 +19873,8 @@ async function compress(connection) {
 	response.next();
 	return true;
 }
-// node_modules/imapflow/dist/esm/commands/quota.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/quota.js
 /**
 * Requests quota information for a mailbox.
 *
@@ -19729,8 +19946,9 @@ async function quota(connection, path) {
 		return false;
 	}
 }
-// node_modules/imapflow/dist/esm/commands/idle.js
-var NOOP_INTERVAL = 12e4;
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/idle.js
+var NOOP_INTERVAL = 120 * 1e3;
 /**
 * Marks the connection as idling on behalf of one session and returns a release function.
 *
@@ -19915,7 +20133,9 @@ async function pollOnce(connection, session) {
 			}
 			break;
 		}
-		default: (await connection.exec("NOOP", false, { comment: "IDLE not supported" })).next();
+		default:
+			(await connection.exec("NOOP", false, { comment: "IDLE not supported" })).next();
+			break;
 	}
 }
 /**
@@ -20023,7 +20243,8 @@ async function idle(connection, maxIdleTime) {
 	}
 	return runPollingFallback(connection, maxIdleTime);
 }
-// node_modules/imapflow/dist/esm/commands/authenticate.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/commands/authenticate.js
 var RE_CONTROL_CHARS = /[\x00-\x1f\x7f]/;
 /**
 * Refuses a username or token that could not be framed as one SASL field.
@@ -20272,7 +20493,8 @@ async function authenticate(connection, username, { accessToken, password, login
 	}
 	throw new Error("Unsupported authentication mechanism");
 }
-// node_modules/imapflow/dist/esm/imap-commands.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/imap-commands.js
 /**
 * IMAP command registry. Maps IMAP command names (uppercase strings) to their
 * corresponding implementation modules from the `commands/` directory.
@@ -20311,7 +20533,8 @@ var imapCommands = /* @__PURE__ */ new Map([
 	["IDLE", idle],
 	["AUTHENTICATE", authenticate]
 ]);
-// node_modules/imapflow/dist/esm/uid-paging.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/uid-paging.js
 var PART = /^(\d+|\*)(?::(\d+|\*))?$/;
 /** A set entry as its lowest and highest UID, false when it is not a number or a range */
 var parsePart = (part) => {
@@ -20357,7 +20580,7 @@ function splitUidSet(set, limit) {
 			currentSpan++;
 			continue;
 		}
-		const span = to === "*" ? 1e400 : to - from + 1;
+		const span = to === "*" ? Infinity : to - from + 1;
 		if (span > limit) {
 			flush();
 			pieces.push({
@@ -20464,6 +20687,7 @@ async function* uidPages(client, window, limit) {
 * @param query - Search query
 * @param options - Search options
 * @returns The matching UIDs in ascending order, false when the server refused the search
+* @throws TooManyResponses when the pages add up to more than EXPANDED_RANGE_LIMIT UIDs
 */
 async function searchPaged(client, query, options) {
 	const limit = client.pagingLimit();
@@ -20472,6 +20696,7 @@ async function searchPaged(client, query, options) {
 	const hasKeys = Object.keys(keys).length > 0;
 	const results = [];
 	const add = (uids) => {
+		if (results.length + uids.length > 16777216) throw createImapError(`SEARCH returned more than ${EXPANDED_RANGE_LIMIT} messages`, "TooManyResponses", { command: "SEARCH" });
 		for (const uid of uids) results.push(uid);
 	};
 	const searchIn = async (set) => {
@@ -20591,12 +20816,12 @@ async function* fetchPaged(client, resolved, query, options, limit) {
 	for (const piece of splitUidSet(resolved, limit)) if (piece.paged) yield* fetchPages(client, piece.paged, limit, query, options);
 	else yield* client.fetchResolved(piece.set, query, options);
 }
-// node_modules/imapflow/dist/esm/imap-flow.js
+//#endregion
+//#region node_modules/imapflow/dist/esm/imap-flow.js
 /**
 * @module imapflow
 */
-var imap_flow_exports = /* @__PURE__ */ __exportAll({ ImapFlow: () => ImapFlow });
-var GREETING_TIMEOUT = 16e3;
+var GREETING_TIMEOUT = 16 * 1e3;
 var ALERT_RESPONSES = /* @__PURE__ */ new Set([
 	"OK",
 	"NO",
@@ -20604,15 +20829,16 @@ var ALERT_RESPONSES = /* @__PURE__ */ new Set([
 	"BYE",
 	"PREAUTH"
 ]);
-var UPGRADE_TIMEOUT = 1e4;
-var SOCKET_TIMEOUT = 3e5;
-var MAX_THROTTLE_DELAY = 3e5;
-var HELD_LOCK_WARN_MS = 18e5;
-var AUTO_IDLE_DELAY = 15e3;
+var UPGRADE_TIMEOUT = 10 * 1e3;
+var VANISHED_YIELD_INTERVAL = 1e3;
+var SOCKET_TIMEOUT = 300 * 1e3;
+var MAX_THROTTLE_DELAY = 300 * 1e3;
+var HELD_LOCK_WARN_MS = 1800 * 1e3;
+var AUTO_IDLE_DELAY = 15 * 1e3;
 var AUTO_IDLE_SOCKET_MARGIN = 1e3;
 var RAW_SENSITIVE_COMMANDS = /* @__PURE__ */ new Set(["LOGIN", "AUTHENTICATE"]);
 var RAW_HIDDEN_PLACEHOLDER = Buffer.from("(* value hidden *)\r\n").toString("base64");
-var SEPARATE_LINE_BREAK_SIZE = 65536;
+var SEPARATE_LINE_BREAK_SIZE = 64 * 1024;
 var CRLF = Buffer.from("\r\n");
 var BROKEN_REV2_SERVERS = /* @__PURE__ */ new Set(["rzimapd"]);
 function hasSensitiveAttribute(attributes) {
@@ -20707,6 +20933,8 @@ var ImapFlow = class extends EventEmitter {
 	*/
 	constructor(options) {
 		super({ captureRejections: true });
+		/** @internal */
+		this._vanishedReported = 0;
 		this.options = options || {};
 		this.id = this.options.id || this.getRandomId();
 		let platform = globalThis.process && globalThis.process.platform;
@@ -20733,7 +20961,8 @@ var ImapFlow = class extends EventEmitter {
 			secureConnection: this.secureConnection,
 			maxLineLength: this.options.maxLineLength,
 			maxLiteralSize: this.options.maxLiteralSize,
-			maxResponseSize: this.options.maxResponseSize
+			maxResponseSize: this.options.maxResponseSize,
+			maxResponseTokens: this.options.maxResponseTokens
 		});
 		this.reading = false;
 		this.socket = false;
@@ -20883,10 +21112,9 @@ var ImapFlow = class extends EventEmitter {
 		if (typeof chunk === "string") {
 			if (addLineBreak) chunk += "\r\n";
 			frames = [Buffer.from(chunk, "binary")];
-		} else if (Buffer.isBuffer(chunk)) {
-			if (!addLineBreak) frames = [chunk];
-			else frames = chunk.length >= SEPARATE_LINE_BREAK_SIZE ? [chunk, CRLF] : [Buffer.concat([chunk, CRLF])];
-		} else return false;
+		} else if (Buffer.isBuffer(chunk)) if (!addLineBreak) frames = [chunk];
+		else frames = chunk.length >= SEPARATE_LINE_BREAK_SIZE ? [chunk, CRLF] : [Buffer.concat([chunk, CRLF])];
+		else return false;
 		this.lastClientWrite = Date.now();
 		for (let data of frames) {
 			if (this.logRaw) this.log.trace({
@@ -21140,7 +21368,7 @@ var ImapFlow = class extends EventEmitter {
 			}
 			if (!keepReading) return;
 			processedCount++;
-			if (processedCount % 10 === 0) await new Promise((resolve) => setImmediate(resolve));
+			if (processedCount % 10 === 0) await yieldToEventLoop();
 		}
 	}
 	/**
@@ -21489,7 +21717,7 @@ var ImapFlow = class extends EventEmitter {
 	*/
 	configureSocket(socket) {
 		/* c8 ignore next 3 */ if (!socket) return;
-		if (typeof socket.setKeepAlive === "function") socket.setKeepAlive(true, 5e3);
+		if (typeof socket.setKeepAlive === "function") socket.setKeepAlive(true, 5 * 1e3);
 		this.armSocketTimeout(socket);
 	}
 	/**
@@ -21662,7 +21890,8 @@ var ImapFlow = class extends EventEmitter {
 	}
 	/** @internal */
 	pagingLimit() {
-		return this.uidOnly ? this.messageLimit : false;
+		let limit = this.uidOnly && this.messageLimit;
+		return limit ? Math.min(limit, MAX_PAGE_SIZE) : false;
 	}
 	/** @internal */
 	noteMessageLimit(request, parsed) {
@@ -21693,7 +21922,9 @@ var ImapFlow = class extends EventEmitter {
 	async copyChunked(command, resolved, destination, options) {
 		return await runChunked(uidChunks(this, resolved, options), command, (set) => this.run(command, set, destination, options), (first, next) => {
 			let merged = first;
-			for (let [source, target] of next.uidMap || []) {
+			let { uidMap } = next;
+			if (!uidMap || uidMap.size > (this.pagingLimit() || 0)) return;
+			for (let [source, target] of uidMap) {
 				merged.uidMap = merged.uidMap || /* @__PURE__ */ new Map();
 				merged.uidMap.set(source, target);
 			}
@@ -21725,9 +21956,9 @@ var ImapFlow = class extends EventEmitter {
 			level: zlib.constants.Z_DEFAULT_COMPRESSION,
 			memLevel: 8,
 			strategy: zlib.constants.Z_DEFAULT_STRATEGY,
-			chunkSize: 16384
+			chunkSize: 16 * 1024
 		});
-		this._inflate = zlib.createInflateRaw({ chunkSize: 16384 });
+		this._inflate = zlib.createInflateRaw({ chunkSize: 16 * 1024 });
 		const socket = this.socket;
 		socket.unpipe(this.streamer);
 		this.streamer.compress = true;
@@ -21736,7 +21967,7 @@ var ImapFlow = class extends EventEmitter {
 			if (!this.streamer.destroyed && this.streamer.listenerCount("error")) this.streamer.emit("error", err);
 		});
 		const writeSocket = new PassThrough({
-			highWaterMark: 65536,
+			highWaterMark: 64 * 1024,
 			readableObjectMode: true
 		});
 		this.writeSocket = writeSocket;
@@ -21770,7 +22001,7 @@ var ImapFlow = class extends EventEmitter {
 					}
 					processedChunks++;
 					/* c8 ignore next 6 */ if (processedChunks % 100 === 0) {
-						await new Promise((resolve) => setImmediate(resolve));
+						await yieldToEventLoop();
 						if (!this.writeSocket) break;
 					}
 				}
@@ -21933,17 +22164,16 @@ var ImapFlow = class extends EventEmitter {
 		let loginMethod = (this.options.auth.loginMethod || "").toString().trim().toUpperCase();
 		if (!loginMethod && /\\|\//.test(this.options.auth.user)) loginMethod = "LOGIN";
 		if (this.options.auth.accessToken) this.authenticated = await this.run("AUTHENTICATE", this.options.auth.user, { accessToken: this.options.auth.accessToken });
-		else if (this.options.auth.pass) {
-			if ((this.capabilities.has("AUTH=LOGIN") || this.capabilities.has("AUTH=PLAIN")) && loginMethod !== "LOGIN") this.authenticated = await this.run("AUTHENTICATE", this.options.auth.user, {
-				password: this.options.auth.pass,
-				loginMethod,
-				authzid: this.options.auth.authzid
-			});
-			else {
-				if (this.capabilities.has("LOGINDISABLED")) throw new AuthenticationFailure("Login is disabled");
-				this.authenticated = await this.run("LOGIN", this.options.auth.user, this.options.auth.pass);
-			}
-		} else throw new AuthenticationFailure("No password configured");
+		else if (this.options.auth.pass) if ((this.capabilities.has("AUTH=LOGIN") || this.capabilities.has("AUTH=PLAIN")) && loginMethod !== "LOGIN") this.authenticated = await this.run("AUTHENTICATE", this.options.auth.user, {
+			password: this.options.auth.pass,
+			loginMethod,
+			authzid: this.options.auth.authzid
+		});
+		else {
+			if (this.capabilities.has("LOGINDISABLED")) throw new AuthenticationFailure("Login is disabled");
+			this.authenticated = await this.run("LOGIN", this.options.auth.user, this.options.auth.pass);
+		}
+		else throw new AuthenticationFailure("No password configured");
 		if (this.authenticated) {
 			this.log.info({
 				src: "auth",
@@ -22099,6 +22329,10 @@ var ImapFlow = class extends EventEmitter {
 				earlier
 			};
 			await this.notifyExpunge(payload);
+			if (++this._vanishedReported % VANISHED_YIELD_INTERVAL === 0) {
+				await yieldToEventLoop();
+				if (this.isClosed) return;
+			}
 		}
 	}
 	/** @internal */
@@ -22151,16 +22385,14 @@ var ImapFlow = class extends EventEmitter {
 		let value = range;
 		if (typeof value === "number" || typeof value === "bigint") value = value.toString();
 		if (value === "*") value = this.resolveStar(options);
-		if (value && typeof value === "object" && !Array.isArray(value)) {
-			if (value.all && Object.keys(value).length === 1) value = "1:*";
-			else if (value.uid && Object.keys(value).length === 1) {
-				value = value.uid;
-				options.uid = true;
-			} else {
-				options.uid = true;
-				value = await searchPaged(this, value, options);
-				if (value && value.length) value = packMessageRange(value);
-			}
+		if (value && typeof value === "object" && !Array.isArray(value)) if (value.all && Object.keys(value).length === 1) value = "1:*";
+		else if (value.uid && Object.keys(value).length === 1) {
+			value = value.uid;
+			options.uid = true;
+		} else {
+			options.uid = true;
+			value = await searchPaged(this, value, options);
+			if (value && value.length) value = packMessageRange(value);
 		}
 		if (Array.isArray(value)) value = value.join(",");
 		if (!value) return false;
@@ -22338,15 +22570,14 @@ var ImapFlow = class extends EventEmitter {
 					reject(ex);
 				}
 			};
-			if (socket) {
-				if (this.secureConnection) {
-					opts.socket = socket;
-					this.socket = connector.connect(opts, onConnect);
-				} else {
-					this.socket = socket;
-					setImmediate(onConnect);
-				}
-			} else if (transport) try {
+			if (socket) if (this.secureConnection) {
+				opts.socket = socket;
+				this.socket = connector.connect(opts, onConnect);
+			} else {
+				this.socket = socket;
+				setImmediate(onConnect);
+			}
+			else if (transport) try {
 				this.socket = transport.connect({
 					...this.transportOptions(),
 					secure: this.secureConnection
@@ -22856,6 +23087,11 @@ var ImapFlow = class extends EventEmitter {
 	* holder may idle inside its own lock, and idle() can not tell it from another caller. Code that
 	* holds no lock passes `{ whenFree: true }` to wait for the connection to be free first.
 	*
+	* Any other command breaks IDLE and the returned promise settles. That includes the NOOP
+	* keepalive sent when the connection stays quiet for `socketTimeout`. With `disableAutoIdle`
+	* set, nothing starts IDLE again after that, so call `idle()` again once it settles to keep
+	* listening.
+	*
 	* @param options IDLE options
 	* @returns `false` if IDLE failed, `undefined` otherwise
 	*
@@ -23358,7 +23594,7 @@ var ImapFlow = class extends EventEmitter {
 			while (this.locks.length > 0) {
 				if (this.currentLock) break;
 				processedCount++;
-				if (processedCount % 5 === 0) await new Promise((resolve) => setImmediate(resolve));
+				if (processedCount % 5 === 0) await yieldToEventLoop();
 				const lock = this.locks.shift();
 				unsettled = lock;
 				const { resolve, reject, path, options, lockId } = lock;
@@ -23720,4 +23956,5 @@ if (typeof Symbol.asyncDispose === "symbol") ImapFlow.prototype[Symbol.asyncDisp
 	}
 	this.close();
 };
-export { libmime as n, imap_flow_exports as t };
+//#endregion
+export { libmime as n, ImapFlow as t };

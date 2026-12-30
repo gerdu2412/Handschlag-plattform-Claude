@@ -35,6 +35,10 @@ export type Anfrage = {
   antwortEntwurf: string;
   status: AnfrageStatus;
   erstelltAm: string;
+  mailId: string | null;
+  mailAbsender: string | null;
+  mailBetreff: string | null;
+  versendetAm: string | null;
 };
 
 export type Angebot = {
@@ -70,6 +74,10 @@ function anfrageAus(r: AnfrageRow): Anfrage {
     antwortEntwurf: r.antwort_entwurf,
     status: r.status as AnfrageStatus,
     erstelltAm: r.erstellt_am,
+    mailId: r.mail_id,
+    mailAbsender: r.mail_absender,
+    mailBetreff: r.mail_betreff,
+    versendetAm: r.versendet_am,
   };
 }
 
@@ -148,6 +156,31 @@ export async function anfrageAktualisieren(
         : {}),
       ...(aenderung.status !== undefined ? { status: aenderung.status } : {}),
       ...(aenderung.kundeId !== undefined ? { kunde_id: aenderung.kundeId } : {}),
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) throw error;
+  return anfrageAus(data);
+}
+
+/** Speichert die strukturierte KI-Einordnung einer neu importierten E-Mail. */
+export async function anfrageEinordnen(
+  id: string,
+  einordnung: Einordnung,
+  aiRunId: string | null,
+): Promise<Anfrage> {
+  const { data, error } = await supabase
+    .from("anfragen")
+    .update({
+      kunde_name: einordnung.kunde_name,
+      kontakt: einordnung.kontakt,
+      anliegen: einordnung.anliegen,
+      kategorie: einordnung.kategorie,
+      prioritaet: einordnung.prioritaet,
+      zusammenfassung: einordnung.zusammenfassung,
+      erkannte_daten: einordnung.erkannte_daten as Json,
+      ai_run_id: aiRunId,
     })
     .eq("id", id)
     .select("*")

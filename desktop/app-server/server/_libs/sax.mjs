@@ -1,12 +1,6 @@
-import { t as __commonJSMin } from "../_runtime.mjs";
-import { createRequire as __createRequire } from "node:module";
-function __require() {
-	const require = __createRequire(import.meta.url);
-	__require = () => require;
-	return require;
-}
-// node_modules/sax/lib/sax.js
-var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
+import { i as __require, t as __commonJSMin } from "../_runtime.mjs";
+//#region node_modules/sax/lib/sax.js
+var require_sax = /* @__PURE__ */ __commonJSMin(((exports) => {
 	(function(sax) {
 		sax.parser = function(strict, opt) {
 			return new SAXParser(strict, opt);
@@ -14,7 +8,7 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 		sax.SAXParser = SAXParser;
 		sax.SAXStream = SAXStream;
 		sax.createStream = createStream;
-		sax.MAX_BUFFER_LENGTH = 65536;
+		sax.MAX_BUFFER_LENGTH = 64 * 1024;
 		var buffers = [
 			"comment",
 			"sgmlDecl",
@@ -144,7 +138,7 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 		};
 		var Stream;
 		try {
-			Stream = (/* @__PURE__ */ __require())("stream").Stream;
+			Stream = __require("stream").Stream;
 		} catch (ex) {
 			Stream = function() {};
 		}
@@ -701,15 +695,13 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 				var qn = qname(parser.attribName, true);
 				var prefix = qn.prefix;
 				var local = qn.local;
-				if (prefix === "xmlns") {
-					if (local === "xml" && parser.attribValue !== XML_NAMESPACE) strictFail(parser, "xml: prefix must be bound to " + XML_NAMESPACE + "\nActual: " + parser.attribValue);
-					else if (local === "xmlns" && parser.attribValue !== XMLNS_NAMESPACE) strictFail(parser, "xmlns: prefix must be bound to " + XMLNS_NAMESPACE + "\nActual: " + parser.attribValue);
-					else {
-						var tag = parser.tag;
-						var parent = parser.tags[parser.tags.length - 1] || parser;
-						if (tag.ns === parent.ns) tag.ns = Object.create(parent.ns);
-						tag.ns[local] = parser.attribValue;
-					}
+				if (prefix === "xmlns") if (local === "xml" && parser.attribValue !== XML_NAMESPACE) strictFail(parser, "xml: prefix must be bound to " + XML_NAMESPACE + "\nActual: " + parser.attribValue);
+				else if (local === "xmlns" && parser.attribValue !== XMLNS_NAMESPACE) strictFail(parser, "xmlns: prefix must be bound to " + XMLNS_NAMESPACE + "\nActual: " + parser.attribValue);
+				else {
+					var tag = parser.tag;
+					var parent = parser.tags[parser.tags.length - 1] || parser;
+					if (tag.ns === parent.ns) tag.ns = Object.create(parent.ns);
+					tag.ns[local] = parser.attribValue;
 				}
 				parser.attribList.push([parser.attribName, parser.attribValue]);
 				setAttribute(parser.tag, parser.attribName, parser.attribValue);
@@ -821,9 +813,10 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 				emitNode(parser, "onclosetag", parser.tagName);
 				var parent = parser.tags[parser.tags.length - 1] || parser;
 				if (parser.opt.xmlns && tag.ns !== parent.ns) Object.keys(tag.ns).forEach(function(p) {
+					var n = tag.ns[p];
 					emitNode(parser, "onclosenamespace", {
 						prefix: p,
-						uri: tag.ns[p]
+						uri: n
 					});
 				});
 			}
@@ -840,16 +833,14 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 			if (parser.ENTITIES[entity]) return parser.ENTITIES[entity];
 			if (parser.ENTITIES[entityLC]) return parser.ENTITIES[entityLC];
 			entity = entityLC;
-			if (entity.charAt(0) === "#") {
-				if (entity.charAt(1) === "x") {
-					entity = entity.slice(2);
-					num = parseInt(entity, 16);
-					numStr = num.toString(16);
-				} else {
-					entity = entity.slice(1);
-					num = parseInt(entity, 10);
-					numStr = num.toString(10);
-				}
+			if (entity.charAt(0) === "#") if (entity.charAt(1) === "x") {
+				entity = entity.slice(2);
+				num = parseInt(entity, 16);
+				numStr = num.toString(16);
+			} else {
+				entity = entity.slice(1);
+				num = parseInt(entity, 10);
+				numStr = num.toString(10);
 			}
 			entity = entity.replace(/^0+/, "");
 			if (isNaN(num) || numStr.toLowerCase() !== entity || num < 0 || num > 1114111 || !isXmlChar(num)) {
@@ -1235,15 +1226,13 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 						else parser.state = S.ATTRIB;
 						continue;
 					case S.CLOSE_TAG:
-						if (!parser.tagName) {
-							if (isWhitespace(c)) continue;
-							else if (notMatch(nameStart, c)) {
-								if (parser.script) {
-									parser.script += "</" + c;
-									parser.state = S.SCRIPT;
-								} else strictFail(parser, "Invalid tagname in closing tag.");
-							} else parser.tagName = c;
-						} else if (c === ">") closeTag(parser);
+						if (!parser.tagName) if (isWhitespace(c)) continue;
+						else if (notMatch(nameStart, c)) if (parser.script) {
+							parser.script += "</" + c;
+							parser.state = S.SCRIPT;
+						} else strictFail(parser, "Invalid tagname in closing tag.");
+						else parser.tagName = c;
+						else if (c === ">") closeTag(parser);
 						else if (isMatch(nameBody, c)) parser.tagName += c;
 						else if (parser.script) {
 							parser.script += "</" + parser.tagName + c;
@@ -1276,6 +1265,7 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 							case S.ATTRIB_VALUE_ENTITY_U:
 								returnState = S.ATTRIB_VALUE_UNQUOTED;
 								buffer = "attribValue";
+								break;
 						}
 						if (c === ";") {
 							var parsedEntity = parseEntity(parser);
@@ -1355,6 +1345,7 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 			});
 			else String.fromCodePoint = fromCodePoint;
 		})();
-	})(typeof exports === "undefined" ? this$1.sax = {} : exports);
+	})(typeof exports === "undefined" ? exports.sax = {} : exports);
 }));
+//#endregion
 export { require_sax as t };

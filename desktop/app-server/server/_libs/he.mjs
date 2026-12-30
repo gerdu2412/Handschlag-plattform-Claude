@@ -1,7 +1,6 @@
 import { t as __commonJSMin } from "../_runtime.mjs";
-// node_modules/he/he.js
-var require_he = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
-	var define;
+//#region node_modules/he/he.js
+var require_he = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/*! https://mths.be/he v1.2.0 by @mathias | MIT license */
 	(function(root) {
 		var freeExports = typeof exports == "object" && exports;
@@ -3926,8 +3925,8 @@ var require_he = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 			917503,
 			983038,
 			983039,
-			0xffffe,
-			0xfffff,
+			1048574,
+			1048575,
 			1114110,
 			1114111
 		];
@@ -4081,10 +4080,10 @@ var require_he = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 		if (typeof define == "function" && typeof define.amd == "object" && define.amd) define(function() {
 			return he;
 		});
-		else if (freeExports && !freeExports.nodeType) {
-			if (freeModule) freeModule.exports = he;
-			else for (var key in he) has(he, key) && (freeExports[key] = he[key]);
-		} else root.he = he;
-	})(this$1);
+		else if (freeExports && !freeExports.nodeType) if (freeModule) freeModule.exports = he;
+		else for (var key in he) has(he, key) && (freeExports[key] = he[key]);
+		else root.he = he;
+	})(exports);
 }));
+//#endregion
 export { require_he as t };

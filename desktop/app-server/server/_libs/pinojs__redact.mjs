@@ -1,5 +1,5 @@
 import { t as __commonJSMin } from "../_runtime.mjs";
-// node_modules/@pinojs/redact/index.js
+//#region node_modules/@pinojs/redact/index.js
 var require_redact = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	function deepClone(obj) {
 		if (obj === null || typeof obj !== "object") return obj;
@@ -40,15 +40,14 @@ var require_redact = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 				current = "";
 				inBrackets = false;
 				inQuotes = false;
-			} else if ((char === "\"" || char === "'") && inBrackets) {
-				if (!inQuotes) {
-					inQuotes = true;
-					quoteChar = char;
-				} else if (char === quoteChar) {
-					inQuotes = false;
-					quoteChar = "";
-				} else current += char;
+			} else if ((char === "\"" || char === "'") && inBrackets) if (!inQuotes) {
+				inQuotes = true;
+				quoteChar = char;
+			} else if (char === quoteChar) {
+				inQuotes = false;
+				quoteChar = "";
 			} else current += char;
+			else current += char;
 		}
 		if (current) parts.push(current);
 		return parts;
@@ -129,23 +128,20 @@ var require_redact = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 				if (typeof current !== "object" || current === null) return;
 				current = current[part];
 			}
-			if (Array.isArray(current)) {
-				if (remove) for (let i = 0; i < current.length; i++) current[i] = void 0;
-				else for (let i = 0; i < current.length; i++) {
-					const indexPath = [...parentParts, i.toString()];
-					const actualCensor = typeof censor === "function" ? censor(current[i], indexPath) : censor;
-					current[i] = actualCensor;
-				}
-			} else if (typeof current === "object" && current !== null) {
-				if (remove) {
-					const keysToDelete = [];
-					for (const key in current) if (Object.prototype.hasOwnProperty.call(current, key)) keysToDelete.push(key);
-					for (const key of keysToDelete) delete current[key];
-				} else for (const key in current) {
-					const keyPath = [...parentParts, key];
-					const actualCensor = typeof censor === "function" ? censor(current[key], keyPath) : censor;
-					current[key] = actualCensor;
-				}
+			if (Array.isArray(current)) if (remove) for (let i = 0; i < current.length; i++) current[i] = void 0;
+			else for (let i = 0; i < current.length; i++) {
+				const indexPath = [...parentParts, i.toString()];
+				const actualCensor = typeof censor === "function" ? censor(current[i], indexPath) : censor;
+				current[i] = actualCensor;
+			}
+			else if (typeof current === "object" && current !== null) if (remove) {
+				const keysToDelete = [];
+				for (const key in current) if (Object.prototype.hasOwnProperty.call(current, key)) keysToDelete.push(key);
+				for (const key of keysToDelete) delete current[key];
+			} else for (const key in current) {
+				const keyPath = [...parentParts, key];
+				const actualCensor = typeof censor === "function" ? censor(current[key], keyPath) : censor;
+				current[key] = actualCensor;
 			}
 		} else redactIntermediateWildcard(obj, parts, censor, wildcardIndex, originalPath, remove);
 	}
@@ -221,10 +217,8 @@ var require_redact = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 				return cloned;
 			}
 			const cloned = Object.create(Object.getPrototypeOf(source));
-			for (const key in source) if (Object.prototype.hasOwnProperty.call(source, key)) {
-				if (pathMap.has(key) || pathMap.has("*")) cloned[key] = cloneSelectively(source[key], pathMap.get(key) || pathMap.get("*"));
-				else cloned[key] = source[key];
-			}
+			for (const key in source) if (Object.prototype.hasOwnProperty.call(source, key)) if (pathMap.has(key) || pathMap.has("*")) cloned[key] = cloneSelectively(source[key], pathMap.get(key) || pathMap.get("*"));
+			else cloned[key] = source[key];
 			return cloned;
 		}
 		return cloneSelectively(obj, pathStructure);
@@ -285,4 +279,5 @@ var require_redact = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	}
 	module.exports = slowRedact;
 }));
+//#endregion
 export { require_redact as t };

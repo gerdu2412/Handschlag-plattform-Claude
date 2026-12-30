@@ -1,4 +1,4 @@
-// node_modules/nitro/dist/node_modules/ufo/dist/index.mjs
+String.fromCharCode;
 var ENC_SLASH_RE = /%2f/gi;
 function decode(text = "") {
 	try {
@@ -60,4 +60,5 @@ function joinURL(base, ...input) {
 	} else url = segment;
 	return url;
 }
+//#endregion
 export { withoutTrailingSlash as i, joinURL as n, withLeadingSlash as r, decodePath as t };

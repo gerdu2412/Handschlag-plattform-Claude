@@ -51,3 +51,15 @@ nur auf PCs eintragen, denen Sie voll vertrauen, denn er umgeht die Zugriffsrege
 der Datenbank.
 
 Server-Protokoll: Hilfe → Protokoll öffnen.
+
+## E-Mail- und Kalenderanbindung
+
+Für IMAP/SMTP-Postfach und CalDAV-Kalender müssen die SQL-Migrationen
+`supabase/migrations/20261230010000_postfach.sql` und danach
+`supabase/migrations/20261230020000_postfach_kalender.sql` im verbundenen
+Supabase-Projekt ausgeführt werden. Erst danach unter **Büro → Einstellungen**
+die Postfachdaten eintragen und die Verbindung testen. Das Passwort wird nur
+über rollenbeschränkte Datenbankfunktionen an berechtigte Büro- und Leitungsrollen
+ausgegeben; es wird nicht im Einstellungsformular zurückgeladen. Neue E-Mails
+werden abgerufen, solange die Anfragenseite geöffnet ist. Antworten werden erst
+nach manueller Freigabe versendet.

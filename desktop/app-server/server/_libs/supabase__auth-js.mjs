@@ -1,9 +1,10 @@
 import { __rest } from "tslib";
-// node_modules/@supabase/auth-js/dist/module/lib/version.js
-var version = "2.120.1";
-// node_modules/@supabase/auth-js/dist/module/lib/constants.js
+//#region node_modules/@supabase/auth-js/dist/module/lib/version.js
+var version = "2.111.0";
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/constants.js
 /** Current session will be checked for refresh at this interval. */
-var AUTO_REFRESH_TICK_DURATION_MS = 3e4;
+var AUTO_REFRESH_TICK_DURATION_MS = 30 * 1e3;
 var EXPIRY_MARGIN_MS = 3 * AUTO_REFRESH_TICK_DURATION_MS;
 /**
 * After a refresh fails, serial callers (including the next auto-refresh
@@ -30,7 +31,8 @@ var BASE64URL_REGEX = /^([a-z0-9_-]{4})*($|[a-z0-9_-]{3}$|[a-z0-9_-]{2}$)$/i;
 * verifier itself never appears in a URL.
 */
 var PKCE_FLOW_ID_PARAM = "sb_flow_id";
-// node_modules/@supabase/auth-js/dist/module/lib/errors.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/errors.js
 /**
 * Base error thrown by Supabase Auth helpers.
 *
@@ -316,7 +318,8 @@ var AuthInvalidJwtError = class extends CustomAuthError {
 		super(message, "AuthInvalidJwtError", 400, "invalid_jwt");
 	}
 };
-// node_modules/@supabase/auth-js/dist/module/lib/base64url.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/base64url.js
 /**
 * Avoid modifying this file. It's part of
 * https://github.com/supabase-community/base64url-js.  Submit all fixes on
@@ -519,7 +522,8 @@ function bytesToBase64URL(bytes) {
 	byteToBase64URL(null, state, onChar);
 	return result.join("");
 }
-// node_modules/@supabase/auth-js/dist/module/lib/helpers.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/helpers.js
 function expiresAt(expiresIn) {
 	return Math.round(Date.now() / 1e3) + expiresIn;
 }
@@ -623,17 +627,9 @@ function decodeJWT(token) {
 	const parts = token.split(".");
 	if (parts.length !== 3) throw new AuthInvalidJwtError("Invalid JWT structure");
 	for (let i = 0; i < parts.length; i++) if (!BASE64URL_REGEX.test(parts[i])) throw new AuthInvalidJwtError("JWT not in base64url format");
-	let header;
-	let payload;
-	try {
-		header = JSON.parse(stringFromBase64URL(parts[0]));
-		payload = JSON.parse(stringFromBase64URL(parts[1]));
-	} catch (_a) {
-		throw new AuthInvalidJwtError("JWT header or payload is not valid JSON");
-	}
 	return {
-		header,
-		payload,
+		header: JSON.parse(stringFromBase64URL(parts[0])),
+		payload: JSON.parse(stringFromBase64URL(parts[1])),
 		signature: base64UrlToUint8Array(parts[2]),
 		raw: {
 			header: parts[0],
@@ -657,7 +653,7 @@ async function sleep(time) {
 function retryable(fn, isRetryable) {
 	return new Promise((accept, reject) => {
 		(async () => {
-			for (let attempt = 0; attempt < 1e400; attempt++) try {
+			for (let attempt = 0; attempt < Infinity; attempt++) try {
 				const result = await fn(attempt);
 				if (!isRetryable(attempt, null, result)) {
 					accept(result);
@@ -791,10 +787,8 @@ async function removePKCEVerifier(storage, storageKey, flowId) {
 	await removeItemAsync(storage, slotKey);
 	const index = await getPKCEFlowIndex(storage, storageKey);
 	const remaining = index.filter((id) => id !== flowId);
-	if (remaining.length !== index.length) {
-		if (remaining.length > 0) await setItemAsync(storage, pkceFlowIndexKey(storageKey), remaining);
-		else await removeItemAsync(storage, pkceFlowIndexKey(storageKey));
-	}
+	if (remaining.length !== index.length) if (remaining.length > 0) await setItemAsync(storage, pkceFlowIndexKey(storageKey), remaining);
+	else await removeItemAsync(storage, pkceFlowIndexKey(storageKey));
 	if (slotValue != null && slotValue === await getItemAsync(storage, legacyKey)) await removeItemAsync(storage, legacyKey);
 }
 /**
@@ -871,12 +865,12 @@ function getAlgorithm(alg) {
 		default: throw new Error("Invalid alg claim");
 	}
 }
-var UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function validateUUID(str) {
 	if (!UUID_REGEX.test(str)) throw new Error("@supabase/auth-js: Expected parameter to be UUID but is not");
 }
-function assertRecoveryCodesExperimentalEnabled(experimental) {
-	if (!experimental.recoveryCodes) throw new Error("@supabase/auth-js: the MFA recovery codes API is experimental and disabled by default. Enable it by passing `auth: { experimental: { recoveryCodes: true } }` to createClient (or to the GoTrueClient constructor).");
+function assertPasskeyExperimentalEnabled(experimental) {
+	if (!experimental.passkey) throw new Error("@supabase/auth-js: the passkey API is experimental and disabled by default. Enable it by passing `auth: { experimental: { passkey: true } }` to createClient (or to the GoTrueClient constructor).");
 }
 function userNotAvailableProxy() {
 	return new Proxy({}, {
@@ -925,7 +919,8 @@ function insecureUserWarningProxy(user, suppressWarningRef) {
 function deepClone(obj) {
 	return JSON.parse(JSON.stringify(obj));
 }
-// node_modules/@supabase/auth-js/dist/module/lib/fetch.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/fetch.js
 var _getErrorMessage = (err) => {
 	if (typeof err === "object" && err !== null) {
 		const e = err;
@@ -957,14 +952,13 @@ var NETWORK_ERROR_CODES = [
 async function handleError(error) {
 	var _a;
 	if (!looksLikeFetchResponse(error)) throw new AuthRetryableFetchError(_getErrorMessage(error), 0);
+	if (NETWORK_ERROR_CODES.includes(error.status)) throw new AuthRetryableFetchError(_getErrorMessage(error), error.status);
 	let data;
 	try {
 		data = await error.json();
 	} catch (e) {
-		if (NETWORK_ERROR_CODES.includes(error.status)) throw new AuthRetryableFetchError(error.statusText || `HTTP ${error.status}`, error.status);
 		throw new AuthUnknownError(_getErrorMessage(e), e);
 	}
-	if (NETWORK_ERROR_CODES.includes(error.status)) throw new AuthRetryableFetchError(_getErrorMessage(data), error.status);
 	let errorCode = void 0;
 	const responseAPIVersion = parseResponseAPIVersion(error);
 	if (responseAPIVersion && responseAPIVersion.getTime() >= API_VERSIONS["2024-01-01"].timestamp && typeof data === "object" && data && typeof data.code === "string") errorCode = data.code;
@@ -1084,13 +1078,15 @@ function _noResolveJsonResponse(data) {
 function hasSession(data) {
 	return !!data.access_token && !!data.refresh_token && !!data.expires_in;
 }
-// node_modules/@supabase/auth-js/dist/module/lib/types.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/types.js
 var SIGN_OUT_SCOPES = [
 	"global",
 	"local",
 	"others"
 ];
-// node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.js
 var GoTrueAdminApi = class {
 	/**
 	* Creates an admin API client that can be used to manage users and OAuth clients.
@@ -1640,7 +1636,7 @@ var GoTrueAdminApi = class {
 	*
 	* @remarks
 	* **Important:** This is a server-side operation and does **not** trigger client-side
-	* [`onAuthStateChange`](/docs/reference/javascript/auth-onauthstatechange) listeners. The admin API has no connection to client state.
+	* `onAuthStateChange` listeners. The admin API has no connection to client state.
 	*
 	* To sync changes to the client after calling this method:
 	* 1. On the client, call `supabase.auth.refreshSession()` to fetch the updated user data
@@ -1792,8 +1788,6 @@ var GoTrueAdminApi = class {
 	}
 	/**
 	* Delete a user. Requires a `service_role` key.
-	* Returns the user that was deleted. In cases of concurrent updates, the user object returned
-	* might not accurately reflect the user information at the time of deletion.
 	*
 	* @param id The user id you want to remove.
 	* @param shouldSoftDelete If true, then the user will be soft-deleted from the auth schema. Soft deletion allows user identification from the hashed user ID but is not reversible.
@@ -1818,14 +1812,7 @@ var GoTrueAdminApi = class {
 	* ```json
 	* {
 	*   "data": {
-	*     "user": {
-	*       "id": "715ed5db-f090-4b8c-a067-640ecee36aa0",
-	*       "aud": "authenticated",
-	*       "role": "authenticated",
-	*       "email": "example@email.com",
-	*       "created_at": "2024-01-01T00:00:00Z",
-	*       "updated_at": "2024-01-01T00:00:00Z"
-	*     }
+	*     "user": {}
 	*   },
 	*   "error": null
 	* }
@@ -1834,20 +1821,11 @@ var GoTrueAdminApi = class {
 	async deleteUser(id, shouldSoftDelete = false) {
 		validateUUID(id);
 		try {
-			const { data, error } = await this.getUserById(id);
-			if (error) return {
-				data: { user: null },
-				error
-			};
-			await _request(this.fetch, "DELETE", `${this.url}/admin/users/${id}`, {
+			return await _request(this.fetch, "DELETE", `${this.url}/admin/users/${id}`, {
 				headers: this.headers,
 				body: { should_soft_delete: shouldSoftDelete },
-				noResolveJson: true
+				xform: _userResponse
 			});
-			return {
-				data,
-				error: null
-			};
 		} catch (error) {
 			if (isAuthError(error)) return {
 				data: { user: null },
@@ -1898,7 +1876,7 @@ var GoTrueAdminApi = class {
 	}
 	/**
 	* Lists all OAuth clients with optional pagination.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*
 	* This function should only be called on a server. Never expose your `service_role` key in the browser.
 	*/
@@ -1945,7 +1923,7 @@ var GoTrueAdminApi = class {
 	}
 	/**
 	* Creates a new OAuth client.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*
 	* This function should only be called on a server. Never expose your `service_role` key in the browser.
 	*/
@@ -1971,7 +1949,7 @@ var GoTrueAdminApi = class {
 	}
 	/**
 	* Gets details of a specific OAuth client.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*
 	* This function should only be called on a server. Never expose your `service_role` key in the browser.
 	*/
@@ -1996,7 +1974,7 @@ var GoTrueAdminApi = class {
 	}
 	/**
 	* Updates an existing OAuth client.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*
 	* This function should only be called on a server. Never expose your `service_role` key in the browser.
 	*/
@@ -2022,7 +2000,7 @@ var GoTrueAdminApi = class {
 	}
 	/**
 	* Deletes an OAuth client.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*
 	* This function should only be called on a server. Never expose your `service_role` key in the browser.
 	*/
@@ -2046,7 +2024,7 @@ var GoTrueAdminApi = class {
 	}
 	/**
 	* Regenerates the secret for an OAuth client.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*
 	* This function should only be called on a server. Never expose your `service_role` key in the browser.
 	*/
@@ -2209,8 +2187,11 @@ var GoTrueAdminApi = class {
 	* Lists all passkeys for a user.
 	*
 	* This function should only be called on a server. Never expose your secret key in the browser.
+	*
+	* Requires `auth.experimental.passkey: true`.
 	*/
 	async _adminListPasskeys(params) {
+		assertPasskeyExperimentalEnabled(this.experimental);
 		validateUUID(params.userId);
 		try {
 			return await _request(this.fetch, "GET", `${this.url}/admin/users/${params.userId}/passkeys`, {
@@ -2232,8 +2213,11 @@ var GoTrueAdminApi = class {
 	* Deletes a user's passkey.
 	*
 	* This function should only be called on a server. Never expose your secret key in the browser.
+	*
+	* Requires `auth.experimental.passkey: true`.
 	*/
 	async _adminDeletePasskey(params) {
+		assertPasskeyExperimentalEnabled(this.experimental);
 		validateUUID(params.userId);
 		validateUUID(params.passkeyId);
 		try {
@@ -2254,7 +2238,8 @@ var GoTrueAdminApi = class {
 		}
 	}
 };
-// node_modules/@supabase/auth-js/dist/module/lib/local-storage.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/local-storage.js
 /**
 * Returns a localStorage-like object that stores the key-value pairs in
 * memory.
@@ -2286,7 +2271,8 @@ var LockAcquireTimeoutError = class extends Error {
 		this.isAcquireTimeout = true;
 	}
 };
-// node_modules/@supabase/auth-js/dist/module/lib/polyfills.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/polyfills.js
 /**
 * https://mathiasbynens.be/notes/globalthis
 */
@@ -2305,7 +2291,8 @@ function polyfillGlobalThis() {
 		if (typeof self !== "undefined") self.globalThis = self;
 	}
 }
-// node_modules/@supabase/auth-js/dist/module/lib/web3/ethereum.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/web3/ethereum.js
 function getAddress(address) {
 	if (!/^0x[a-fA-F0-9]{40}$/.test(address)) throw new Error(`@supabase/auth-js: Address "${address}" is invalid.`);
 	return address.toLowerCase();
@@ -2345,7 +2332,8 @@ function createSiweMessage(parameters) {
 	}
 	return `${prefix}\n${suffix}`;
 }
-// node_modules/@supabase/auth-js/dist/module/lib/webauthn.errors.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/webauthn.errors.js
 /**
 * A custom Error used to return a more nuanced error detailing _why_ one of the eight documented
 * errors in the spec was raised after calling `navigator.credentials.create()` or
@@ -2535,7 +2523,8 @@ function identifyAuthenticationError({ error, options }) {
 		cause: error
 	});
 }
-// node_modules/@supabase/auth-js/dist/module/lib/webauthn.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/lib/webauthn.js
 /**
 * WebAuthn abort service to manage ceremony cancellation.
 * Ensures only one WebAuthn ceremony is active at a time to prevent "operation already in progress" errors.
@@ -3099,7 +3088,7 @@ var WebAuthnApi = class {
 			if (!factor) {
 				await this.client.mfa.listFactors().then((factors) => {
 					var _a;
-					return (_a = factors.data) === null || _a === void 0 ? void 0 : _a.all.find((v) => v.factor_type === "webauthn" && v.friendly_name === friendlyName && v.status === "unverified");
+					return (_a = factors.data) === null || _a === void 0 ? void 0 : _a.all.find((v) => v.factor_type === "webauthn" && v.friendly_name === friendlyName && v.status !== "unverified");
 				}).then((factor) => factor ? this.client.mfa.unenroll({ factorId: factor === null || factor === void 0 ? void 0 : factor.id }) : void 0);
 				return {
 					data: null,
@@ -3141,7 +3130,8 @@ var WebAuthnApi = class {
 		}
 	}
 };
-// node_modules/@supabase/auth-js/dist/module/GoTrueClient.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/GoTrueClient.js
 polyfillGlobalThis();
 var DEFAULT_OPTIONS = {
 	url: GOTRUE_URL,
@@ -3167,7 +3157,6 @@ var DEFAULT_OPTIONS = {
 * JWTs.
 */
 var GLOBAL_JWKS = {};
-var deprecatedLockWarned = false;
 var GoTrueClient = class GoTrueClient {
 	/**
 	* The JWKS used for verifying asymmetric JWTs
@@ -3308,13 +3297,7 @@ var GoTrueClient = class GoTrueClient {
 		this.hasCustomAuthorizationHeader = settings.hasCustomAuthorizationHeader;
 		this.throwOnError = settings.throwOnError;
 		this.lockAcquireTimeout = settings.lockAcquireTimeout;
-		if (settings.lock != null) {
-			this.lock = settings.lock;
-			if (!deprecatedLockWarned) {
-				deprecatedLockWarned = true;
-				console.warn(`${this._logPrefix()} The "lock" option is deprecated and will be removed in v3. The client now coordinates session refreshes without a lock, so most apps can drop the option. See https://github.com/supabase/supabase-js/blob/master/packages/core/auth-js/migrations/lockless-coordination.md`);
-			}
-		}
+		if (settings.lock != null) this.lock = settings.lock;
 		if (!this.jwks) {
 			this.jwks = { keys: [] };
 			this.jwks_cached_at = Number.MIN_SAFE_INTEGER;
@@ -3327,14 +3310,7 @@ var GoTrueClient = class GoTrueClient {
 			listFactors: this._listFactors.bind(this),
 			challengeAndVerify: this._challengeAndVerify.bind(this),
 			getAuthenticatorAssuranceLevel: this._getAuthenticatorAssuranceLevel.bind(this),
-			webauthn: new WebAuthnApi(this),
-			recoveryCodes: {
-				getStatus: this._getRecoveryCodesStatus.bind(this),
-				generate: this._generateRecoveryCodes.bind(this),
-				verify: this._verifyRecoveryCode.bind(this),
-				regenerate: this._regenerateRecoveryCodes.bind(this),
-				unenroll: this._unenrollRecoveryCodes.bind(this)
-			}
+			webauthn: new WebAuthnApi(this)
 		};
 		this.oauth = {
 			getAuthorizationDetails: this._getAuthorizationDetails.bind(this),
@@ -3413,7 +3389,7 @@ var GoTrueClient = class GoTrueClient {
 	*
 	* **Most callers do not need to invoke this directly.** The client calls it
 	* automatically during construction, and to react to sign-in events (including
-	* post-redirect events) you should subscribe to [`onAuthStateChange`](/docs/reference/javascript/auth-onauthstatechange) rather
+	* post-redirect events) you should subscribe to `onAuthStateChange` rather
 	* than awaiting `initialize()`.
 	*
 	* You only need to call it manually when you have opted out of the automatic
@@ -3611,7 +3587,7 @@ var GoTrueClient = class GoTrueClient {
 	*
 	* Be aware that if a user account exists in the system you may get back an
 	* error message that attempts to hide this information from the user.
-	* This method has support for [PKCE](/docs/guides/auth/sessions/pkce-flow) via email signups. The PKCE flow cannot be used when autoconfirm is enabled.
+	* This method has support for PKCE via email signups. The PKCE flow cannot be used when autoconfirm is enabled.
 	*
 	* @returns A logged-in session if the server has "autoconfirm" ON
 	* @returns A user if the server has "autoconfirm" OFF
@@ -3862,7 +3838,7 @@ var GoTrueClient = class GoTrueClient {
 	* Be aware that you may get back an error message that will not distinguish
 	* between the cases where the account does not exist or that the
 	* email/phone and password combination is wrong or that the account can only
-	* be accessed via social sign-in.
+	* be accessed via social login.
 	*
 	* @category Auth
 	*
@@ -4056,12 +4032,12 @@ var GoTrueClient = class GoTrueClient {
 	}
 	/**
 	* Log in an existing user via a third-party provider.
-	* This method supports the [PKCE flow](/docs/guides/auth/sessions/pkce-flow).
+	* This method supports the PKCE flow.
 	*
 	* @category Auth
 	*
 	* @remarks
-	* - This method is used for signing in using [social sign-in (OAuth) providers](/docs/guides/auth/social-sign-in).
+	* - This method is used for signing in using [Social Login (OAuth) providers](/docs/guides/auth#configure-third-party-providers).
 	* - It works by redirecting your application to the provider's authorization screen, before bringing back the user to your app.
 	*
 	* @example Sign in using a third-party provider
@@ -4100,7 +4076,7 @@ var GoTrueClient = class GoTrueClient {
 	* @exampleDescription Sign in with scopes and access provider tokens
 	* If you need additional access from an OAuth provider, in order to access provider specific APIs in the name of the user, you can do this by passing in the scopes the user should authorize for your application. Note that the `scopes` option takes in **a space-separated list** of scopes.
 	*
-	* Because OAuth sign-in often includes redirects, you should register an [`onAuthStateChange`](/docs/reference/javascript/auth-onauthstatechange) callback immediately after you create the Supabase client. This callback will listen for the presence of `provider_token` and `provider_refresh_token` properties on the `session` object and store them in local storage. The client library will emit these values **only once** immediately after the user signs in. You can then access them by looking them up in local storage, or send them to your backend servers for further processing.
+	* Because OAuth sign-in often includes redirects, you should register an `onAuthStateChange` callback immediately after you create the Supabase client. This callback will listen for the presence of `provider_token` and `provider_refresh_token` properties on the `session` object and store them in local storage. The client library will emit these values **only once** immediately after the user signs in. You can then access them by looking them up in local storage, or send them to your backend servers for further processing.
 	*
 	* Finally, make sure you remove them from local storage on the `SIGNED_OUT` event. If the OAuth provider supports token revocation, make sure you call those APIs either from the frontend or schedule them to be called on the backend.
 	*
@@ -4144,7 +4120,7 @@ var GoTrueClient = class GoTrueClient {
 		});
 	}
 	/**
-	* Log in an existing user by exchanging an Auth Code issued during the [PKCE flow](/docs/guides/auth/sessions/pkce-flow).
+	* Log in an existing user by exchanging an Auth Code issued during the PKCE flow.
 	*
 	* @category Auth
 	*
@@ -4571,7 +4547,7 @@ var GoTrueClient = class GoTrueClient {
 					...((_g = options === null || options === void 0 ? void 0 : options.signInWithSolana) === null || _g === void 0 ? void 0 : _g.chainId) ? [`Chain ID: ${options.signInWithSolana.chainId}`] : [],
 					...((_h = options === null || options === void 0 ? void 0 : options.signInWithSolana) === null || _h === void 0 ? void 0 : _h.nonce) ? [`Nonce: ${options.signInWithSolana.nonce}`] : [],
 					...((_j = options === null || options === void 0 ? void 0 : options.signInWithSolana) === null || _j === void 0 ? void 0 : _j.requestId) ? [`Request ID: ${options.signInWithSolana.requestId}`] : [],
-					...((_l = (_k = options === null || options === void 0 ? void 0 : options.signInWithSolana) === null || _k === void 0 ? void 0 : _k.resources) === null || _l === void 0 ? void 0 : _l.length) ? ["Resources:", ...options.signInWithSolana.resources.map((resource) => `- ${resource}`)] : []
+					...((_l = (_k = options === null || options === void 0 ? void 0 : options.signInWithSolana) === null || _k === void 0 ? void 0 : _k.resources) === null || _l === void 0 ? void 0 : _l.length) ? ["Resources", ...options.signInWithSolana.resources.map((resource) => `- ${resource}`)] : []
 				].join("\n");
 				const maybeSignature = await resolvedWallet.signMessage(new TextEncoder().encode(message), "utf8");
 				if (!maybeSignature || !(maybeSignature instanceof Uint8Array)) throw new Error("@supabase/auth-js: Wallet signMessage() API returned an recognized value");
@@ -4805,7 +4781,7 @@ var GoTrueClient = class GoTrueClient {
 	*
 	* Be aware that you may get back an error message that will not distinguish
 	* between the cases where the account does not exist or, that the account
-	* can only be accessed via social sign-in.
+	* can only be accessed via social login.
 	*
 	* Do note that you will need to configure a Whatsapp sender on Twilio
 	* if you are using phone sign in with the 'whatsapp' channel. The whatsapp
@@ -5540,12 +5516,10 @@ var GoTrueClient = class GoTrueClient {
 			let currentSession = null;
 			const maybeSession = await getItemAsync(this.storage, this.storageKey);
 			this._debug("#getSession()", "session from storage", maybeSession);
-			if (maybeSession !== null) {
-				if (this._isValidSession(maybeSession)) currentSession = maybeSession;
-				else {
-					this._debug("#getSession()", "session from storage is not valid");
-					await this._removeSession();
-				}
+			if (maybeSession !== null) if (this._isValidSession(maybeSession)) currentSession = maybeSession;
+			else {
+				this._debug("#getSession()", "session from storage is not valid");
+				await this._removeSession();
 			}
 			if (!currentSession) return {
 				data: { session: null },
@@ -5553,17 +5527,31 @@ var GoTrueClient = class GoTrueClient {
 			};
 			const hasExpired = currentSession.expires_at ? currentSession.expires_at * 1e3 - Date.now() < EXPIRY_MARGIN_MS : false;
 			this._debug("#__loadSession()", `session has${hasExpired ? "" : " not"} expired`, "expires_at", currentSession.expires_at);
-			if (!hasExpired) return {
-				data: { session: await this._hydrateSessionUser(currentSession) },
-				error: null
-			};
+			if (!hasExpired) {
+				if (this.userStorage) {
+					const maybeUser = await getItemAsync(this.userStorage, this.storageKey + "-user");
+					if (maybeUser === null || maybeUser === void 0 ? void 0 : maybeUser.user) currentSession.user = maybeUser.user;
+					else currentSession.user = userNotAvailableProxy();
+				}
+				if (this.storage.isServer && currentSession.user && !currentSession.user.__isUserNotAvailableProxy) {
+					const suppressWarningRef = { value: this.suppressGetSessionWarning };
+					currentSession.user = insecureUserWarningProxy(currentSession.user, suppressWarningRef);
+					if (suppressWarningRef.value) this.suppressGetSessionWarning = true;
+				}
+				return {
+					data: { session: currentSession },
+					error: null
+				};
+			}
 			const { data: session, error } = await this._callRefreshToken(currentSession.refresh_token);
 			if (error) {
-				const stored = await getItemAsync(this.storage, this.storageKey);
-				if (stored && this._isValidSession(stored) && stored.expires_at && stored.expires_at * 1e3 > Date.now()) return this._returnResult({
-					data: { session: await this._hydrateSessionUser(stored) },
-					error: null
-				});
+				if (!!(currentSession.expires_at && currentSession.expires_at * 1e3 > Date.now())) {
+					const stillStored = await getItemAsync(this.storage, this.storageKey);
+					if (stillStored && stillStored.refresh_token === currentSession.refresh_token) return this._returnResult({
+						data: { session: currentSession },
+						error: null
+					});
+				}
 				return this._returnResult({
 					data: { session: null },
 					error
@@ -5576,24 +5564,6 @@ var GoTrueClient = class GoTrueClient {
 		} finally {
 			this._debug("#__loadSession()", "end");
 		}
-	}
-	/**
-	* Completes a session read back from storage so it matches what callers of
-	* `getSession()` expect: fills in `session.user` from `userStorage` when the
-	* client keeps the user in split storage, and wraps the user in the
-	* insecure-access warning proxy on the server.
-	*/
-	async _hydrateSessionUser(session) {
-		if (this.userStorage) {
-			const maybeUser = await getItemAsync(this.userStorage, this.storageKey + "-user");
-			session.user = (maybeUser === null || maybeUser === void 0 ? void 0 : maybeUser.user) ? maybeUser.user : userNotAvailableProxy();
-		}
-		if (this.storage.isServer && session.user && !session.user.__isUserNotAvailableProxy) {
-			const suppressWarningRef = { value: this.suppressGetSessionWarning };
-			session.user = insecureUserWarningProxy(session.user, suppressWarningRef);
-			if (suppressWarningRef.value) this.suppressGetSessionWarning = true;
-		}
-		return session;
 	}
 	/**
 	* Gets the current user details if there is an existing session. This method
@@ -6263,7 +6233,10 @@ var GoTrueClient = class GoTrueClient {
 				case "implicit":
 					if (this.flowType === "pkce") throw new AuthPKCEGrantCodeExchangeError("Not a valid PKCE flow url.");
 					break;
-				case "pkce": if (this.flowType === "implicit") throw new AuthImplicitGrantRedirectError("Not a valid implicit grant flow url.");
+				case "pkce":
+					if (this.flowType === "implicit") throw new AuthImplicitGrantRedirectError("Not a valid implicit grant flow url.");
+					break;
+				default:
 			}
 			if (callbackUrlType === "pkce") {
 				this._debug("#_initialize()", "begin", "is PKCE flow", true);
@@ -6346,31 +6319,12 @@ var GoTrueClient = class GoTrueClient {
 		return !!await getItemAsync(this.storage, `${this.storageKey}-code-verifier`);
 	}
 	/**
-	* Inside a browser context, `signOut()` will remove the logged in user from the browser session
-	* and log them out - removing all items from localstorage and then trigger a `"SIGNED_OUT"`
-	* event.
+	* Inside a browser context, `signOut()` will remove the logged in user from the browser session and log them out - removing all items from localstorage and then trigger a `"SIGNED_OUT"` event.
 	*
-	* For server-side management, you can revoke all refresh tokens for a user by passing a user's
-	* JWT through to `auth.api.signOut(JWT: string)`.
+	* For server-side management, you can revoke all refresh tokens for a user by passing a user's JWT through to `auth.api.signOut(JWT: string)`.
+	* There is no way to revoke a user's access token jwt until it expires. It is recommended to set a shorter expiry on the jwt for this reason.
 	*
-	* There is no way to revoke a user's access token jwt until it expires. It is recommended to set
-	* a shorter expiry on the jwt for this reason.
-	*
-	* `signOut` behavior depends on the selected scope:
-	*
-	* - `local`: The local session is removed first and a `SIGNED_OUT` event is fired, then the client
-	*   makes a best-effort request to revoke the refresh token on the server. If the request fails,
-	*   the client is still signed out locally and the error is returned, but the server may retain
-	*   the refresh token until it expires.
-	*
-	* - `global`: All of the user's sessions are first invalidated on the server. Once the server
-	*   acknowledges the request, the local session is cleared. If server logout fails, the local
-	*   session is retained, no `SIGNED_OUT` event is triggered, and the server or network error is
-	*   returned. A 401, 403, or 404 response counts as a successful sign-out.
-	*
-	* - `others`: All other sessions are invalidated when the server accepts the request; the
-	*   current local session remains unchanged. In case of server or network failures, the error is
-	*   returned. A `SIGNED_OUT` event is never triggered, regardless of the outcome.
+	* If using `others` scope, no `SIGNED_OUT` event is fired!
 	*
 	* **Warning:** the default `scope` is `'global'`. This signs the user out of
 	* **every device they are currently signed in on**, not just the current
@@ -6388,13 +6342,7 @@ var GoTrueClient = class GoTrueClient {
 	*   usually what apps want on a "Sign out" button, especially when users
 	*   sign in from multiple devices and do not expect signing out of one to
 	*   terminate the others.
-	* - With the default `global` scope, `signOut()` while offline returns an error and keeps the user
-	*   signed in. To sign out regardless, fall back to `signOut({ scope: 'local' })` when the call
-	*   returns an error.
-	* - Since Supabase Auth uses JWTs for authentication, the access token JWT will be valid until
-	*   it's expired. When the user signs out, Supabase revokes the refresh token and deletes the
-	*   JWT from the client-side. This does not revoke the JWT and it will still be valid until it
-	*   expires.
+	* - Since Supabase Auth uses JWTs for authentication, the access token JWT will be valid until it's expired. When the user signs out, Supabase revokes the refresh token and deletes the JWT from the client-side. This does not revoke the JWT and it will still be valid until it expires.
 	*
 	* @example Sign out of every device (global – default)
 	* ```js
@@ -6418,34 +6366,26 @@ var GoTrueClient = class GoTrueClient {
 		});
 		return await this._signOut(options);
 	}
-	async _signOut({ scope = "global" } = {}) {
+	async _signOut({ scope } = { scope: "global" }) {
 		return await this._useSession(async (result) => {
 			var _a;
 			const removeCurrentSession = async () => {
 				await this._removeSession();
 			};
 			const { data, error: sessionError } = result;
-			if (sessionError && !isAuthSessionMissingError(sessionError)) {
-				if (scope === "local" && isAuthRetryableFetchError(sessionError)) await removeCurrentSession();
-				return this._returnResult({ error: sessionError });
-			}
+			if (sessionError && !isAuthSessionMissingError(sessionError)) return this._returnResult({ error: sessionError });
 			const accessToken = (_a = data.session) === null || _a === void 0 ? void 0 : _a.access_token;
-			let removeError = null;
-			const finish = (value) => {
-				if (removeError) throw removeError.thrown;
-				return value;
-			};
-			if (scope === "local") try {
-				await removeCurrentSession();
-			} catch (thrown) {
-				removeError = { thrown };
-			}
 			if (accessToken) {
 				const { error } = await this.admin.signOut(accessToken, scope);
-				if (error && !(isAuthApiError(error) && (error.status === 404 || error.status === 401 || error.status === 403) || isAuthSessionMissingError(error))) return finish(this._returnResult({ error }));
+				if (error) {
+					if (!(isAuthApiError(error) && (error.status === 404 || error.status === 401 || error.status === 403) || isAuthSessionMissingError(error))) {
+						if (scope !== "others") await removeCurrentSession();
+						return this._returnResult({ error });
+					}
+				}
 			}
-			if (scope === "global") await removeCurrentSession();
-			return finish(this._returnResult({ error: null }));
+			if (scope !== "others") await removeCurrentSession();
+			return this._returnResult({ error: null });
 		});
 	}
 	/**  *
@@ -6533,9 +6473,9 @@ var GoTrueClient = class GoTrueClient {
 	* ```
 	*
 	* @exampleDescription Store OAuth provider tokens on sign in
-	* When using [OAuth (social sign-in)](/docs/guides/auth/social-sign-in) you sometimes wish to get access to the provider's access token and refresh token, in order to call provider APIs in the name of the user.
+	* When using [OAuth (Social Login)](/docs/guides/auth/social-login) you sometimes wish to get access to the provider's access token and refresh token, in order to call provider APIs in the name of the user.
 	*
-	* For example, if you are using [Sign in with Google](/docs/guides/auth/social-sign-in/auth-google) you may want to use the provider token to call Google APIs on behalf of the user. Supabase Auth does not keep track of the provider access and refresh token, but does return them for you once, immediately after sign in. You can use the `onAuthStateChange` method to listen for the presence of the provider tokens and store them in local storage. You can further send them to your server's APIs for use on the backend.
+	* For example, if you are using [Sign in with Google](/docs/guides/auth/social-login/auth-google) you may want to use the provider token to call Google APIs on behalf of the user. Supabase Auth does not keep track of the provider access and refresh token, but does return them for you once, immediately after sign in. You can use the `onAuthStateChange` method to listen for the presence of the provider tokens and store them in local storage. You can further send them to your server's APIs for use on the backend.
 	*
 	* Finally, make sure you remove them from local storage on the `SIGNED_OUT` event. If the OAuth provider supports token revocation, make sure you call those APIs either from the frontend or schedule them to be called on the backend.
 	*
@@ -6657,14 +6597,13 @@ var GoTrueClient = class GoTrueClient {
 			} catch (err) {
 				await ((_b = this.stateChangeEmitters.get(id)) === null || _b === void 0 ? void 0 : _b.callback("INITIAL_SESSION", null));
 				this._debug("INITIAL_SESSION", "callback id", id, "error", err);
-				if (isAuthRefreshDiscardedError(err)) return;
 				if (isAuthSessionMissingError(err) || isAuthRetryableFetchError(err) || isAuthApiError(err) && (err.code === "refresh_token_not_found" || err.code === "refresh_token_already_used" || err.code === "session_expired")) console.warn(err);
 				else console.error(err);
 			}
 		});
 	}
 	/**
-	* Sends a password reset request to an email address. This method supports the [PKCE flow](/docs/guides/auth/sessions/pkce-flow).
+	* Sends a password reset request to an email address. This method supports the PKCE flow.
 	*
 	* @param email The email address of the user.
 	* @param options.redirectTo The URL to send the user to after they click the password reset link.
@@ -7073,15 +7012,13 @@ var GoTrueClient = class GoTrueClient {
 				if (currentSession !== null) await this._removeSession();
 				return;
 			}
-			const expiresWithMargin = ((_b = currentSession.expires_at) !== null && _b !== void 0 ? _b : 1e400) * 1e3 - Date.now() < EXPIRY_MARGIN_MS;
+			const expiresWithMargin = ((_b = currentSession.expires_at) !== null && _b !== void 0 ? _b : Infinity) * 1e3 - Date.now() < EXPIRY_MARGIN_MS;
 			this._debug(debugName, `session has${expiresWithMargin ? "" : " not"} expired with margin of ${EXPIRY_MARGIN_MS}s`);
 			if (expiresWithMargin) {
 				if (this.autoRefreshToken && currentSession.refresh_token) {
 					const { error } = await this._callRefreshToken(currentSession.refresh_token);
-					if (error) {
-						if (isAuthRefreshDiscardedError(error)) this._debug(debugName, "refresh discarded by commit guard", error);
-						else this._debug(debugName, "refresh failed", error);
-					}
+					if (error) if (isAuthRefreshDiscardedError(error)) this._debug(debugName, "refresh discarded by commit guard", error);
+					else this._debug(debugName, "refresh failed", error);
 				}
 			} else if (currentSession.user && currentSession.user.__isUserNotAvailableProxy === true) try {
 				const { data, error: userError } = await this._getUser(currentSession.access_token);
@@ -7116,7 +7053,6 @@ var GoTrueClient = class GoTrueClient {
 		this._debug(debugName, "begin");
 		try {
 			this.refreshingDeferred = new Deferred();
-			this.refreshingDeferred.promise.then(void 0, () => {});
 			const storedAtStart = await getItemAsync(this.storage, this.storageKey);
 			const { data, error } = await this._refreshAccessToken(refreshToken);
 			if (error) throw error;
@@ -7226,6 +7162,7 @@ var GoTrueClient = class GoTrueClient {
 		const userIsProxy = sessionToProcess.user && sessionToProcess.user.__isUserNotAvailableProxy === true;
 		if (this.userStorage) {
 			if (!userIsProxy && sessionToProcess.user) await setItemAsync(this.userStorage, this.storageKey + "-user", { user: sessionToProcess.user });
+			else if (userIsProxy) {}
 			const mainSessionData = Object.assign({}, sessionToProcess);
 			delete mainSessionData.user;
 			const clonedMainSessionData = deepClone(mainSessionData);
@@ -7747,12 +7684,11 @@ var GoTrueClient = class GoTrueClient {
 			all: [],
 			phone: [],
 			totp: [],
-			webauthn: [],
-			recovery_code: []
+			webauthn: []
 		};
 		for (const factor of (_a = user === null || user === void 0 ? void 0 : user.factors) !== null && _a !== void 0 ? _a : []) {
 			data.all.push(factor);
-			if (factor.status === "verified" && factor.factor_type in data && Array.isArray(data[factor.factor_type])) data[factor.factor_type].push(factor);
+			if (factor.status === "verified") data[factor.factor_type].push(factor);
 		}
 		return {
 			data,
@@ -7820,187 +7756,8 @@ var GoTrueClient = class GoTrueClient {
 		};
 	}
 	/**
-	* {@link AuthMFARecoveryCodesApi#getStatus}
-	*/
-	async _getRecoveryCodesStatus() {
-		assertRecoveryCodesExperimentalEnabled(this.experimental);
-		try {
-			return await this._useSession(async (result) => {
-				var _a;
-				const { data: sessionData, error: sessionError } = result;
-				if (sessionError) return this._returnResult({
-					data: null,
-					error: sessionError
-				});
-				const { data, error } = await _request(this.fetch, "GET", `${this.url}/factors/recovery-codes`, {
-					headers: this.headers,
-					jwt: (_a = sessionData === null || sessionData === void 0 ? void 0 : sessionData.session) === null || _a === void 0 ? void 0 : _a.access_token
-				});
-				if (error) return this._returnResult({
-					data: null,
-					error
-				});
-				return this._returnResult({
-					data,
-					error: null
-				});
-			});
-		} catch (error) {
-			if (isAuthError(error)) return this._returnResult({
-				data: null,
-				error
-			});
-			throw error;
-		}
-	}
-	/**
-	* {@link AuthMFARecoveryCodesApi#generate}
-	*/
-	async _generateRecoveryCodes(params) {
-		assertRecoveryCodesExperimentalEnabled(this.experimental);
-		try {
-			return await this._useSession(async (result) => {
-				var _a;
-				const { data: sessionData, error: sessionError } = result;
-				if (sessionError) return this._returnResult({
-					data: null,
-					error: sessionError
-				});
-				const { data, error } = await _request(this.fetch, "POST", `${this.url}/factors/recovery-codes`, {
-					body: (params === null || params === void 0 ? void 0 : params.friendlyName) ? { friendly_name: params.friendlyName } : void 0,
-					headers: this.headers,
-					jwt: (_a = sessionData === null || sessionData === void 0 ? void 0 : sessionData.session) === null || _a === void 0 ? void 0 : _a.access_token
-				});
-				if (error) return this._returnResult({
-					data: null,
-					error
-				});
-				return this._returnResult({
-					data,
-					error: null
-				});
-			});
-		} catch (error) {
-			if (isAuthError(error)) return this._returnResult({
-				data: null,
-				error
-			});
-			throw error;
-		}
-	}
-	/**
-	* {@link AuthMFARecoveryCodesApi#verify}
-	*/
-	async _verifyRecoveryCode(params) {
-		assertRecoveryCodesExperimentalEnabled(this.experimental);
-		const run = async () => {
-			try {
-				return await this._useSession(async (result) => {
-					var _a;
-					const { data: sessionData, error: sessionError } = result;
-					if (sessionError) return this._returnResult({
-						data: null,
-						error: sessionError
-					});
-					const { data, error } = await _request(this.fetch, "POST", `${this.url}/factors/recovery-codes/verify`, {
-						body: { code: params.code },
-						headers: this.headers,
-						jwt: (_a = sessionData === null || sessionData === void 0 ? void 0 : sessionData.session) === null || _a === void 0 ? void 0 : _a.access_token
-					});
-					if (error) return this._returnResult({
-						data: null,
-						error
-					});
-					const session = Object.assign({ expires_at: expiresAt(data.expires_in) }, data);
-					await this._saveSession(session);
-					await this._notifyAllSubscribers("MFA_CHALLENGE_VERIFIED", session);
-					return this._returnResult({
-						data,
-						error: null
-					});
-				});
-			} catch (error) {
-				if (isAuthError(error)) return this._returnResult({
-					data: null,
-					error
-				});
-				throw error;
-			}
-		};
-		if (this.lock != null) return this._acquireLock(this.lockAcquireTimeout, run);
-		return run();
-	}
-	/**
-	* {@link AuthMFARecoveryCodesApi#regenerate}
-	*/
-	async _regenerateRecoveryCodes() {
-		assertRecoveryCodesExperimentalEnabled(this.experimental);
-		try {
-			return await this._useSession(async (result) => {
-				var _a;
-				const { data: sessionData, error: sessionError } = result;
-				if (sessionError) return this._returnResult({
-					data: null,
-					error: sessionError
-				});
-				const { data, error } = await _request(this.fetch, "POST", `${this.url}/factors/recovery-codes/regenerate`, {
-					headers: this.headers,
-					jwt: (_a = sessionData === null || sessionData === void 0 ? void 0 : sessionData.session) === null || _a === void 0 ? void 0 : _a.access_token
-				});
-				if (error) return this._returnResult({
-					data: null,
-					error
-				});
-				return this._returnResult({
-					data,
-					error: null
-				});
-			});
-		} catch (error) {
-			if (isAuthError(error)) return this._returnResult({
-				data: null,
-				error
-			});
-			throw error;
-		}
-	}
-	/**
-	* {@link AuthMFARecoveryCodesApi#unenroll}
-	*/
-	async _unenrollRecoveryCodes() {
-		assertRecoveryCodesExperimentalEnabled(this.experimental);
-		try {
-			return await this._useSession(async (result) => {
-				var _a;
-				const { data: sessionData, error: sessionError } = result;
-				if (sessionError) return this._returnResult({
-					data: null,
-					error: sessionError
-				});
-				const { data, error } = await _request(this.fetch, "DELETE", `${this.url}/factors/recovery-codes`, {
-					headers: this.headers,
-					jwt: (_a = sessionData === null || sessionData === void 0 ? void 0 : sessionData.session) === null || _a === void 0 ? void 0 : _a.access_token
-				});
-				if (error) return this._returnResult({
-					data: null,
-					error
-				});
-				return this._returnResult({
-					data,
-					error: null
-				});
-			});
-		} catch (error) {
-			if (isAuthError(error)) return this._returnResult({
-				data: null,
-				error
-			});
-			throw error;
-		}
-	}
-	/**
 	* Retrieves details about an OAuth authorization request.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*
 	* Returns authorization details including client info, scopes, and user information.
 	* If the response includes only a redirect_url field, it means consent was already given - the caller
@@ -8037,7 +7794,7 @@ var GoTrueClient = class GoTrueClient {
 	}
 	/**
 	* Approves an OAuth authorization request.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*/
 	async _approveAuthorization(authorizationId, options) {
 		try {
@@ -8075,7 +7832,7 @@ var GoTrueClient = class GoTrueClient {
 	}
 	/**
 	* Denies an OAuth authorization request.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*/
 	async _denyAuthorization(authorizationId, options) {
 		try {
@@ -8113,7 +7870,7 @@ var GoTrueClient = class GoTrueClient {
 	}
 	/**
 	* Lists all OAuth grants that the authenticated user has authorized.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*/
 	async _listOAuthGrants() {
 		try {
@@ -8146,7 +7903,7 @@ var GoTrueClient = class GoTrueClient {
 	}
 	/**
 	* Revokes a user's OAuth grant for a specific client.
-	* Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+	* Only relevant when the OAuth 2.1 server is enabled in Supabase Auth.
 	*/
 	async _revokeOAuthGrant(options) {
 		try {
@@ -8314,35 +8071,13 @@ var GoTrueClient = class GoTrueClient {
 	* 2. Prompts user via navigator.credentials.get()
 	* 3. Verifies credential with server and creates session
 	*
-	* Pass `options.mediation: 'conditional'` to use WebAuthn Conditional UI
-	* (passkey autofill) instead of the modal picker; the value is forwarded to
-	* `navigator.credentials.get()` unchanged.
-	*
-	* The challenge fetched in step 1 expires after the server's
-	* GOTRUE_WEBAUTHN_CHALLENGE_EXPIRY_DURATION (5 minutes by default). With
-	* `mediation: 'conditional'` the autofill prompt can stay pending for longer
-	* than that: the browser ceremony then still succeeds, but verification fails
-	* with `error_code: "webauthn_challenge_expired"`. Recover by calling
-	* `signInWithPasskey()` again. It fetches a fresh challenge and, unless you
-	* passed your own `options.signal`, cancels the pending ceremony first, so
-	* the browser never sees two concurrent WebAuthn requests; the earlier call
-	* resolves with a `WebAuthnError` whose code is `ERROR_CEREMONY_ABORTED`. If
-	* you pass your own `signal`, abort it before retrying.
+	* Requires `auth.experimental.passkey: true`.
 	*
 	* @category Auth
-	*
-	* @example Sign in with Conditional UI (passkey autofill)
-	* ```js
-	* // <input autocomplete="username webauthn" /> somewhere on the page
-	* const { data, error } = await supabase.auth.signInWithPasskey({
-	*   options: {
-	*     mediation: 'conditional'
-	*   }
-	* });
-	* ```
 	*/
 	async signInWithPasskey(credentials) {
-		var _a, _b, _c, _d;
+		var _a, _b, _c;
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			if (!browserSupportsWebAuthn()) return this._returnResult({
 				data: null,
@@ -8355,8 +8090,7 @@ var GoTrueClient = class GoTrueClient {
 			});
 			const { data: credential, error: credentialError } = await getCredential({
 				publicKey: deserializeCredentialRequestOptions(options.options),
-				signal: (_c = (_b = credentials === null || credentials === void 0 ? void 0 : credentials.options) === null || _b === void 0 ? void 0 : _b.signal) !== null && _c !== void 0 ? _c : webAuthnAbortService.createNewAbortSignal(),
-				mediation: (_d = credentials === null || credentials === void 0 ? void 0 : credentials.options) === null || _d === void 0 ? void 0 : _d.mediation
+				signal: (_c = (_b = credentials === null || credentials === void 0 ? void 0 : credentials.options) === null || _b === void 0 ? void 0 : _b.signal) !== null && _c !== void 0 ? _c : webAuthnAbortService.createNewAbortSignal()
 			});
 			if (credentialError || !credential) return this._returnResult({
 				data: null,
@@ -8381,12 +8115,13 @@ var GoTrueClient = class GoTrueClient {
 	* 2. Prompts user via navigator.credentials.create()
 	* 3. Verifies credential with server
 	*
-	* Requires an active session.
+	* Requires an active session. Requires `auth.experimental.passkey: true`.
 	*
 	* @category Auth
 	*/
 	async registerPasskey(credentials) {
 		var _a, _b;
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			if (!browserSupportsWebAuthn()) return this._returnResult({
 				data: null,
@@ -8423,6 +8158,7 @@ var GoTrueClient = class GoTrueClient {
 	* Returns WebAuthn credential creation options to pass to navigator.credentials.create().
 	*/
 	async _startPasskeyRegistration() {
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			return await this._useSession(async (result) => {
 				const { data: { session }, error: sessionError } = result;
@@ -8461,6 +8197,7 @@ var GoTrueClient = class GoTrueClient {
 	* The credentialResponse should be the serialized output of navigator.credentials.create().
 	*/
 	async _verifyPasskeyRegistration(params) {
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			return await this._useSession(async (result) => {
 				const { data: { session }, error: sessionError } = result;
@@ -8503,6 +8240,7 @@ var GoTrueClient = class GoTrueClient {
 	*/
 	async _startPasskeyAuthentication(params) {
 		var _a;
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			const { data, error } = await _request(this.fetch, "POST", `${this.url}/passkeys/authentication/options`, {
 				headers: this.headers,
@@ -8529,6 +8267,7 @@ var GoTrueClient = class GoTrueClient {
 	* The credential should be the serialized output of navigator.credentials.get().
 	*/
 	async _verifyPasskeyAuthentication(params) {
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			const { data, error } = await _request(this.fetch, "POST", `${this.url}/passkeys/authentication/verify`, {
 				headers: this.headers,
@@ -8562,6 +8301,7 @@ var GoTrueClient = class GoTrueClient {
 	* List all passkeys for the current user.
 	*/
 	async _listPasskeys() {
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			return await this._useSession(async (result) => {
 				const { data: { session }, error: sessionError } = result;
@@ -8602,6 +8342,7 @@ var GoTrueClient = class GoTrueClient {
 	* Update a passkey.
 	*/
 	async _updatePasskey(params) {
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			return await this._useSession(async (result) => {
 				const { data: { session }, error: sessionError } = result;
@@ -8639,6 +8380,7 @@ var GoTrueClient = class GoTrueClient {
 	* Delete a passkey.
 	*/
 	async _deletePasskey(params) {
+		assertPasskeyExperimentalEnabled(this.experimental);
 		try {
 			return await this._useSession(async (result) => {
 				const { data: { session }, error: sessionError } = result;
@@ -8674,6 +8416,8 @@ var GoTrueClient = class GoTrueClient {
 	}
 };
 GoTrueClient.nextInstanceID = {};
-// node_modules/@supabase/auth-js/dist/module/AuthClient.js
+//#endregion
+//#region node_modules/@supabase/auth-js/dist/module/AuthClient.js
 var AuthClient = GoTrueClient;
+//#endregion
 export { AuthClient as t };

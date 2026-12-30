@@ -1,10 +1,11 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "./@floating-ui/react-dom+[...].mjs";
-import { c as require_jsx_runtime, n as useLayoutEffect2, o as createSlottable, r as createContextScope, s as useComposedRefs } from "./@radix-ui/react-collection+[...].mjs";
-import { _ as useControllableState, b as Primitive, d as Presence, f as Portal, h as DismissableLayer, m as useFocusScopeBranch, v as useId, y as composeEventHandlers } from "./@radix-ui/react-dialog+[...].mjs";
-import { i as createPopperScope, n as PopperAnchor, r as PopperContent, t as Popper } from "./@radix-ui/react-popper+[...].mjs";
-import { h as VisuallyHidden } from "./@radix-ui/react-select+[...].mjs";
-// node_modules/@radix-ui/react-tooltip/dist/index.mjs
+import { a as createSlottable, n as createContextScope, o as useComposedRefs, s as require_jsx_runtime } from "./@radix-ui/react-collection+[...].mjs";
+import { _ as useId, d as Presence, f as Portal$1, g as useControllableState, m as DismissableLayer, v as useLayoutEffect2, y as Primitive } from "./@radix-ui/react-dialog+[...].mjs";
+import { t as composeEventHandlers } from "./radix-ui__primitive.mjs";
+import { i as createPopperScope, n as Content, r as Root2, t as Anchor } from "./@radix-ui/react-popper+[...].mjs";
+import { h as Root } from "./@radix-ui/react-select+[...].mjs";
+//#region node_modules/@radix-ui/react-tooltip/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -27,7 +28,7 @@ var TooltipProvider = /* @__PURE__ */ __name((props) => {
 		const skipDelayTimer = skipDelayTimerRef.current;
 		return () => window.clearTimeout(skipDelayTimer);
 	}, []);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(TooltipProviderContextProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipProviderContextProvider, {
 		scope: __scopeTooltip,
 		isOpenDelayedRef,
 		delayDuration,
@@ -55,18 +56,7 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
 	const { __scopeTooltip, children, open: openProp, defaultOpen, onOpenChange, disableHoverableContent: disableHoverableContentProp, delayDuration: delayDurationProp } = props;
 	const providerContext = useTooltipProviderContext(TOOLTIP_NAME, props.__scopeTooltip);
 	const popperScope = usePopperScope(__scopeTooltip);
-	const triggerRef = import_react.useRef(null);
-	const [triggerChangeListeners] = import_react.useState(() => /* @__PURE__ */ new Set());
-	const onTriggerChange = import_react.useCallback((trigger) => {
-		triggerRef.current = trigger;
-		for (const listener of triggerChangeListeners) listener(trigger);
-	}, [triggerChangeListeners]);
-	const subscribeToTriggerChange = import_react.useCallback((listener) => {
-		triggerChangeListeners.add(listener);
-		return () => {
-			triggerChangeListeners.delete(listener);
-		};
-	}, [triggerChangeListeners]);
+	const [trigger, setTrigger] = import_react.useState(null);
 	const [contentIdState, setContentId] = import_react.useState(void 0);
 	const generatedContentId = useId();
 	const openTimerRef = import_react.useRef(0);
@@ -116,17 +106,16 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
 		};
 	}, []);
 	const contentId = contentIdState ?? generatedContentId;
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Popper, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2, {
 		...popperScope,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(TooltipContextProvider, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipContextProvider, {
 			scope: __scopeTooltip,
 			contentId,
 			setContentId,
 			open,
 			stateAttribute,
-			triggerRef,
-			onTriggerChange,
-			subscribeToTriggerChange,
+			trigger,
+			onTriggerChange: setTrigger,
 			onTriggerEnter: import_react.useCallback(() => {
 				if (providerContext.isOpenDelayedRef.current) handleDelayedOpen();
 				else handleOpen();
@@ -151,26 +140,22 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
 }, "Tooltip");
 var TRIGGER_NAME = "TooltipTrigger";
 var TooltipTrigger = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function TooltipTrigger2(props, forwardedRef) {
-	const { __scopeTooltip, "aria-describedby": ariaDescribedby, ...triggerProps } = props;
+	const { __scopeTooltip, ...triggerProps } = props;
 	const context = useTooltipContext(TRIGGER_NAME, __scopeTooltip);
 	const providerContext = useTooltipProviderContext(TRIGGER_NAME, __scopeTooltip);
 	const popperScope = usePopperScope(__scopeTooltip);
-	const onTriggerChange = context.onTriggerChange;
-	const triggerRef = import_react.useCallback((node) => {
-		if (node) onTriggerChange(node);
-	}, [onTriggerChange]);
-	const composedRefs = useComposedRefs(forwardedRef, triggerRef);
+	const composedRefs = useComposedRefs(forwardedRef, import_react.useRef(null), context.onTriggerChange);
 	const isPointerDownRef = import_react.useRef(false);
 	const hasPointerMoveOpenedRef = import_react.useRef(false);
 	const handlePointerUp = import_react.useCallback(() => isPointerDownRef.current = false, []);
 	import_react.useEffect(() => {
 		return () => document.removeEventListener("pointerup", handlePointerUp);
 	}, [handlePointerUp]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(PopperAnchor, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Anchor, {
 		asChild: true,
 		...popperScope,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.button, {
-			"aria-describedby": context.open ? concatAriaDescribedby(ariaDescribedby, context.contentId) : ariaDescribedby,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.button, {
+			"aria-describedby": context.open ? context.contentId : void 0,
 			"data-state": context.stateAttribute,
 			...triggerProps,
 			ref: composedRefs,
@@ -203,12 +188,12 @@ var [PortalProvider, usePortalContext] = createTooltipContext(PORTAL_NAME, { for
 var TooltipPortal = /* @__PURE__ */ __name((props) => {
 	const { __scopeTooltip, forceMount, children, container } = props;
 	const context = useTooltipContext(PORTAL_NAME, __scopeTooltip);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(PortalProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PortalProvider, {
 		scope: __scopeTooltip,
 		forceMount,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Presence, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 			present: forceMount || context.open,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(Portal, {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Portal$1, {
 				asChild: true,
 				container,
 				children
@@ -221,13 +206,13 @@ var TooltipContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __n
 	const portalContext = usePortalContext(CONTENT_NAME, props.__scopeTooltip);
 	const { forceMount = portalContext.forceMount, side = "top", ...contentProps } = props;
 	const context = useTooltipContext(CONTENT_NAME, props.__scopeTooltip);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Presence, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 		present: forceMount || context.open,
-		children: context.disableHoverableContent ? /* @__PURE__ */ import_jsx_runtime.jsx(TooltipContentImpl, {
+		children: context.disableHoverableContent ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipContentImpl, {
 			side,
 			...contentProps,
 			ref: forwardedRef
-		}) : /* @__PURE__ */ import_jsx_runtime.jsx(TooltipContentHoverable, {
+		}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipContentHoverable, {
 			side,
 			...contentProps,
 			ref: forwardedRef
@@ -240,13 +225,8 @@ var TooltipContentHoverable = /* @__PURE__ */ import_react.forwardRef(/* @__PURE
 	const ref = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, ref);
 	const [pointerGraceArea, setPointerGraceArea] = import_react.useState(null);
-	const { triggerRef, subscribeToTriggerChange, onClose } = context;
+	const { trigger, onClose } = context;
 	const content = ref.current;
-	const [trigger, setTrigger] = import_react.useState(null);
-	useLayoutEffect2(() => {
-		setTrigger(triggerRef.current);
-		return subscribeToTriggerChange(setTrigger);
-	}, [triggerRef, subscribeToTriggerChange]);
 	const { onPointerInTransitChange } = providerContext;
 	const handleRemoveGraceArea = import_react.useCallback(() => {
 		setPointerGraceArea(null);
@@ -292,7 +272,7 @@ var TooltipContentHoverable = /* @__PURE__ */ import_react.forwardRef(/* @__PURE
 					x: event.clientX,
 					y: event.clientY
 				};
-				const hasEnteredTarget = triggerRef.current?.contains(target) || content?.contains(target);
+				const hasEnteredTarget = trigger?.contains(target) || content?.contains(target);
 				const isPointerOutsideGraceArea = !isPointInPolygon(pointerPosition, pointerGraceArea);
 				if (hasEnteredTarget) handleRemoveGraceArea();
 				else if (isPointerOutsideGraceArea) {
@@ -304,13 +284,13 @@ var TooltipContentHoverable = /* @__PURE__ */ import_react.forwardRef(/* @__PURE
 			return () => document.removeEventListener("pointermove", handleTrackPointerGrace);
 		}
 	}, [
-		triggerRef,
+		trigger,
 		content,
 		pointerGraceArea,
 		onClose,
 		handleRemoveGraceArea
 	]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(TooltipContentImpl, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipContentImpl, {
 		...props,
 		ref: composedRefs
 	});
@@ -321,22 +301,19 @@ var TooltipContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */
 	const context = useTooltipContext(CONTENT_NAME, __scopeTooltip);
 	const popperScope = usePopperScope(__scopeTooltip);
 	const { onClose } = context;
-	const [contentNode, setContentNode] = import_react.useState(null);
-	const composedRefs = useComposedRefs(forwardedRef, setContentNode);
-	useFocusScopeBranch(contentNode);
 	import_react.useEffect(() => {
 		document.addEventListener(TOOLTIP_OPEN, onClose);
 		return () => document.removeEventListener(TOOLTIP_OPEN, onClose);
 	}, [onClose]);
-	const { triggerRef } = context;
 	import_react.useEffect(() => {
-		const handleScroll = /* @__PURE__ */ __name((event) => {
-			const trigger = triggerRef.current;
-			if (trigger && event.target instanceof Node && event.target.contains(trigger)) onClose();
-		}, "handleScroll");
-		window.addEventListener("scroll", handleScroll, { capture: true });
-		return () => window.removeEventListener("scroll", handleScroll, { capture: true });
-	}, [triggerRef, onClose]);
+		if (context.trigger) {
+			const handleScroll = /* @__PURE__ */ __name((event) => {
+				if (event.target instanceof Node && event.target.contains(context.trigger)) onClose();
+			}, "handleScroll");
+			window.addEventListener("scroll", handleScroll, { capture: true });
+			return () => window.removeEventListener("scroll", handleScroll, { capture: true });
+		}
+	}, [context.trigger, onClose]);
 	const { setContentId } = context;
 	useLayoutEffect2(() => {
 		setContentId(idProp);
@@ -344,20 +321,20 @@ var TooltipContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */
 			setContentId(void 0);
 		};
 	}, [idProp, setContentId]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(DismissableLayer, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DismissableLayer, {
 		asChild: true,
 		disableOutsidePointerEvents: false,
 		onEscapeKeyDown,
 		onPointerDownOutside,
 		onFocusOutside: (event) => event.preventDefault(),
 		onDismiss: onClose,
-		children: /* @__PURE__ */ import_jsx_runtime.jsxs(PopperContent, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Content, {
 			"data-state": context.stateAttribute,
 			role: ariaLabel ? void 0 : "tooltip",
 			id: ariaLabel ? void 0 : context.contentId,
 			...popperScope,
 			...contentProps,
-			ref: composedRefs,
+			ref: forwardedRef,
 			style: {
 				...contentProps.style,
 				"--radix-tooltip-content-transform-origin": "var(--radix-popper-transform-origin)",
@@ -366,7 +343,7 @@ var TooltipContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */
 				"--radix-tooltip-trigger-width": "var(--radix-popper-anchor-width)",
 				"--radix-tooltip-trigger-height": "var(--radix-popper-anchor-height)"
 			},
-			children: [/* @__PURE__ */ import_jsx_runtime.jsx(Slottable, { children }), ariaLabel ? /* @__PURE__ */ import_jsx_runtime.jsx(VisuallyHidden, {
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Slottable, { children }), ariaLabel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root, {
 				id: context.contentId,
 				role: "tooltip",
 				children: ariaLabel
@@ -418,13 +395,15 @@ function getPaddedExitPoints(exitPoint, exitSide, padding = 5) {
 				y: exitPoint.y + padding
 			});
 			break;
-		case "right": paddedExitPoints.push({
-			x: exitPoint.x - padding,
-			y: exitPoint.y - padding
-		}, {
-			x: exitPoint.x - padding,
-			y: exitPoint.y + padding
-		});
+		case "right":
+			paddedExitPoints.push({
+				x: exitPoint.x - padding,
+				y: exitPoint.y - padding
+			}, {
+				x: exitPoint.x - padding,
+				y: exitPoint.y + padding
+			});
+			break;
 	}
 	return paddedExitPoints;
 }
@@ -508,13 +487,10 @@ function getHullPresorted(points) {
 	else return upperHull.concat(lowerHull);
 }
 __name(getHullPresorted, "getHullPresorted");
-function concatAriaDescribedby(...values) {
-	const ids = /* @__PURE__ */ new Set();
-	for (const value of values) {
-		if (typeof value !== "string") continue;
-		for (const id of String(value).trim().split(/\s+/)) if (id) ids.add(id);
-	}
-	return ids.size > 0 ? Array.from(ids).join(" ") : void 0;
-}
-__name(concatAriaDescribedby, "concatAriaDescribedby");
-export { TooltipTrigger as a, TooltipProvider as i, TooltipContent as n, TooltipPortal as r, Tooltip as t };
+var Provider = TooltipProvider;
+var Root3 = Tooltip;
+var Trigger = TooltipTrigger;
+var Portal = TooltipPortal;
+var Content2 = TooltipContent;
+//#endregion
+export { Trigger as a, Root3 as i, Portal as n, Provider as r, Content2 as t };

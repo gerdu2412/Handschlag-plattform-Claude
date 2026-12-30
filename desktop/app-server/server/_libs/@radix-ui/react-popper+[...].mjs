@@ -1,9 +1,9 @@
 import { o as __toESM } from "../../_runtime.mjs";
 import { a as offset, c as useFloating, i as limitShift, n as flip, o as shift, r as hide, s as size, t as arrow, u as require_react } from "../@floating-ui/react-dom+[...].mjs";
-import { c as require_jsx_runtime, n as useLayoutEffect2, r as createContextScope, s as useComposedRefs } from "./react-collection+[...].mjs";
-import { b as Primitive, g as useCallbackRef } from "./react-dialog+[...].mjs";
+import { n as createContextScope, o as useComposedRefs, s as require_jsx_runtime } from "./react-collection+[...].mjs";
+import { h as useCallbackRef, v as useLayoutEffect2, y as Primitive } from "./react-dialog+[...].mjs";
 import { n as autoUpdate } from "../@floating-ui/dom+[...].mjs";
-// node_modules/@radix-ui/react-use-size/dist/index.mjs
+//#region node_modules/@radix-ui/react-use-size/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var __defProp$1 = Object.defineProperty;
 var __name$1 = (target, value) => __defProp$1(target, "name", {
@@ -14,96 +14,56 @@ function useSize(element) {
 	const [size, setSize] = import_react.useState(void 0);
 	useLayoutEffect2(() => {
 		if (element) {
-			const initialWidth = element.offsetWidth;
-			const initialHeight = element.offsetHeight;
-			setSize((previousSize) => {
-				if (previousSize && previousSize.width === initialWidth && previousSize.height === initialHeight) return previousSize;
-				return {
-					width: initialWidth,
-					height: initialHeight
-				};
+			setSize({
+				width: element.offsetWidth,
+				height: element.offsetHeight
 			});
-			let lastWidth = initialWidth;
-			let lastHeight = initialHeight;
-			let rAF = 0;
 			const resizeObserver = new ResizeObserver((entries) => {
 				if (!Array.isArray(entries)) return;
 				if (!entries.length) return;
 				const entry = entries[0];
-				window.cancelAnimationFrame(rAF);
-				rAF = window.requestAnimationFrame(() => {
-					let width;
-					let height;
-					if ("borderBoxSize" in entry) {
-						const borderSizeEntry = entry["borderBoxSize"];
-						const borderSize = Array.isArray(borderSizeEntry) ? borderSizeEntry[0] : borderSizeEntry;
-						width = borderSize["inlineSize"];
-						height = borderSize["blockSize"];
-					} else {
-						width = element.offsetWidth;
-						height = element.offsetHeight;
-					}
-					if (width === lastWidth && height === lastHeight) return;
-					lastWidth = width;
-					lastHeight = height;
-					setSize({
-						width,
-						height
-					});
+				let width;
+				let height;
+				if ("borderBoxSize" in entry) {
+					const borderSizeEntry = entry["borderBoxSize"];
+					const borderSize = Array.isArray(borderSizeEntry) ? borderSizeEntry[0] : borderSizeEntry;
+					width = borderSize["inlineSize"];
+					height = borderSize["blockSize"];
+				} else {
+					width = element.offsetWidth;
+					height = element.offsetHeight;
+				}
+				setSize({
+					width,
+					height
 				});
 			});
 			resizeObserver.observe(element, { box: "border-box" });
-			return () => {
-				window.cancelAnimationFrame(rAF);
-				resizeObserver.unobserve(element);
-			};
+			return () => resizeObserver.unobserve(element);
 		} else setSize(void 0);
 	}, [element]);
 	return size;
 }
 __name$1(useSize, "useSize");
-// node_modules/@radix-ui/react-popper/dist/index.mjs
+//#endregion
+//#region node_modules/@radix-ui/react-popper/dist/index.mjs
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", {
 	value,
 	configurable: true
 });
-var Sticky = {
-	Partial: "partial",
-	Always: "always"
-};
-var CollisionStrategy = {
-	Flip: "flip",
-	Shift: "shift"
-};
-var UpdatePositionStrategy = {
-	Optimized: "optimized",
-	Always: "always"
-};
 var POPPER_NAME = "Popper";
 var [createPopperContext, createPopperScope] = createContextScope(POPPER_NAME);
 var [PopperProvider, usePopperContext] = createPopperContext(POPPER_NAME);
 var Popper = /* @__PURE__ */ __name((props) => {
 	const { __scopePopper, children } = props;
-	const anchorRef = import_react.useRef(null);
-	const [anchorChangeListeners] = import_react.useState(() => /* @__PURE__ */ new Set());
+	const [anchor, setAnchor] = import_react.useState(null);
 	const [placementState, setPlacementState] = import_react.useState(void 0);
-	const onAnchorChange = import_react.useCallback((anchor) => {
-		anchorRef.current = anchor;
-		for (const listener of anchorChangeListeners) listener(anchor);
-	}, [anchorChangeListeners]);
-	const subscribeToAnchorChange = import_react.useCallback((listener) => {
-		anchorChangeListeners.add(listener);
-		return () => {
-			anchorChangeListeners.delete(listener);
-		};
-	}, [anchorChangeListeners]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(PopperProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PopperProvider, {
 		scope: __scopePopper,
-		anchorRef,
-		onAnchorChange,
-		subscribeToAnchorChange,
+		anchor,
+		onAnchorChange: setAnchor,
 		placementState,
 		setPlacementState,
 		children
@@ -115,11 +75,10 @@ var PopperAnchor = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __nam
 	const context = usePopperContext(ANCHOR_NAME, __scopePopper);
 	const ref = import_react.useRef(null);
 	const onAnchorChange = context.onAnchorChange;
-	const callbackRef = import_react.useCallback((node) => {
+	const composedRefs = useComposedRefs(forwardedRef, import_react.useCallback((node) => {
 		ref.current = node;
 		if (node) onAnchorChange(node);
-	}, [onAnchorChange]);
-	const composedRefs = useComposedRefs(forwardedRef, callbackRef);
+	}, [onAnchorChange]));
 	const anchorRef = import_react.useRef(null);
 	import_react.useEffect(() => {
 		if (!virtualRef) return;
@@ -127,15 +86,10 @@ var PopperAnchor = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __nam
 		anchorRef.current = virtualRef.current;
 		if (previousAnchor !== anchorRef.current) onAnchorChange(anchorRef.current);
 	});
-	import_react.useEffect(() => {
-		return () => {
-			anchorRef.current = null;
-		};
-	}, []);
 	const sideAndAlign = context.placementState && getSideAndAlignFromPlacement(context.placementState);
 	const placedSide = sideAndAlign?.[0];
 	const placedAlign = sideAndAlign?.[1];
-	return virtualRef ? null : /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+	return virtualRef ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 		"data-radix-popper-side": placedSide,
 		"data-radix-popper-align": placedAlign,
 		...anchorProps,
@@ -145,14 +99,8 @@ var PopperAnchor = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __nam
 var CONTENT_NAME = "PopperContent";
 var [PopperContentProvider, useContentContext] = createPopperContext(CONTENT_NAME);
 var PopperContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function PopperContent2(props, forwardedRef) {
-	const { __scopePopper, side = "bottom", sideOffset = 0, align = "center", alignOffset = 0, arrowPadding = 0, avoidCollisions = true, collisionBoundary = [], collisionPadding: collisionPaddingProp = 0, collisionStrategy = CollisionStrategy.Flip, sticky = Sticky.Partial, hideWhenDetached = false, updatePositionStrategy = UpdatePositionStrategy.Optimized, onPlaced, ...contentProps } = props;
+	const { __scopePopper, side = "bottom", sideOffset = 0, align = "center", alignOffset = 0, arrowPadding = 0, avoidCollisions = true, collisionBoundary = [], collisionPadding: collisionPaddingProp = 0, sticky = "partial", hideWhenDetached = false, updatePositionStrategy = "optimized", onPlaced, ...contentProps } = props;
 	const context = usePopperContext(CONTENT_NAME, __scopePopper);
-	const [anchor, setAnchor] = import_react.useState(null);
-	const { anchorRef, subscribeToAnchorChange } = context;
-	useLayoutEffect2(() => {
-		setAnchor(anchorRef.current);
-		return subscribeToAnchorChange(setAnchor);
-	}, [anchorRef, subscribeToAnchorChange]);
 	const [content, setContent] = import_react.useState(null);
 	const composedRefs = useComposedRefs(forwardedRef, setContent);
 	const [arrow$1, setArrow] = import_react.useState(null);
@@ -178,9 +126,9 @@ var PopperContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 		strategy: "fixed",
 		placement: desiredPlacement,
 		whileElementsMounted: /* @__PURE__ */ __name((...args) => {
-			return autoUpdate(...args, { animationFrame: updatePositionStrategy === UpdatePositionStrategy.Always });
+			return autoUpdate(...args, { animationFrame: updatePositionStrategy === "always" });
 		}, "whileElementsMounted"),
-		elements: { reference: anchor },
+		elements: { reference: context.anchor },
 		middleware: [
 			offset({
 				mainAxis: sideOffset + arrowHeight,
@@ -188,11 +136,11 @@ var PopperContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 			}),
 			avoidCollisions && shift({
 				mainAxis: true,
-				crossAxis: collisionStrategy === CollisionStrategy.Shift,
-				...sticky === Sticky.Partial ? { limiter: limitShift() } : {},
+				crossAxis: false,
+				limiter: sticky === "partial" ? limitShift() : void 0,
 				...detectOverflowOptions
 			}),
-			avoidCollisions && collisionStrategy === CollisionStrategy.Flip && flip({ ...detectOverflowOptions }),
+			avoidCollisions && flip({ ...detectOverflowOptions }),
 			size({
 				...detectOverflowOptions,
 				apply: /* @__PURE__ */ __name(({ elements, rects, availableWidth, availableHeight }) => {
@@ -212,13 +160,10 @@ var PopperContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 				arrowWidth,
 				arrowHeight
 			}),
-			hideWhenDetached && hide(hasExplicitBoundaries ? {
+			hideWhenDetached && hide({
 				strategy: "referenceHidden",
-				...detectOverflowOptions
-			} : {
-				strategy: "referenceHidden",
-				padding: detectOverflowOptions.padding,
-				altBoundary: detectOverflowOptions.altBoundary
+				...detectOverflowOptions,
+				boundary: hasExplicitBoundaries ? detectOverflowOptions.boundary : void 0
 			})
 		]
 	});
@@ -241,7 +186,7 @@ var PopperContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 	useLayoutEffect2(() => {
 		if (content) setContentZIndex(window.getComputedStyle(content).zIndex);
 	}, [content]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		ref: refs.setFloating,
 		"data-radix-popper-content-wrapper": "",
 		style: {
@@ -256,7 +201,7 @@ var PopperContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 			}
 		},
 		dir: props.dir,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(PopperContentProvider, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PopperContentProvider, {
 			scope: __scopePopper,
 			placedSide,
 			placedAlign,
@@ -264,7 +209,7 @@ var PopperContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __na
 			arrowX,
 			arrowY,
 			shouldHideArrow: cannotCenterArrow,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 				"data-side": placedSide,
 				"data-align": placedAlign,
 				...contentProps,
@@ -323,4 +268,8 @@ function getSideAndAlignFromPlacement(placement) {
 	return [side, align];
 }
 __name(getSideAndAlignFromPlacement, "getSideAndAlignFromPlacement");
-export { createPopperScope as i, PopperAnchor as n, PopperContent as r, Popper as t };
+var Root2 = Popper;
+var Anchor = PopperAnchor;
+var Content = PopperContent;
+//#endregion
+export { createPopperScope as i, Content as n, Root2 as r, Anchor as t };

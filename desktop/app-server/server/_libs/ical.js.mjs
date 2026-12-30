@@ -1,4 +1,4 @@
-// node_modules/ical.js/dist/ical.js
+//#region node_modules/ical.js/dist/ical.js
 /**
 * Represents the BINARY value type, which contains extra methods for encoding and decoding.
 *
@@ -241,7 +241,7 @@ var Duration = class Duration {
 	* @return {Number}             The duration value in seconds
 	*/
 	toSeconds() {
-		let seconds = this.seconds + 60 * this.minutes + 3600 * this.hours + 86400 * this.days + 604800 * this.weeks;
+		let seconds = this.seconds + 60 * this.minutes + 3600 * this.hours + 86400 * this.days + 7 * 86400 * this.weeks;
 		return this.isNegative ? -seconds : seconds;
 	}
 	/**
@@ -323,13 +323,12 @@ var Duration = class Duration {
 			if (this.isNegative) str += "-";
 			str += "P";
 			let hasWeeks = false;
-			if (this.weeks) {
-				if (this.days || this.hours || this.minutes || this.seconds) str += this.weeks * 7 + this.days + "D";
-				else {
-					str += this.weeks + "W";
-					hasWeeks = true;
-				}
-			} else if (this.days) str += this.days + "D";
+			if (this.weeks) if (this.days || this.hours || this.minutes || this.seconds) str += this.weeks * 7 + this.days + "D";
+			else {
+				str += this.weeks + "W";
+				hasWeeks = true;
+			}
+			else if (this.days) str += this.days + "D";
 			if (!hasWeeks) {
 				if (this.hours || this.minutes || this.seconds) {
 					str += "T";
@@ -1511,10 +1510,9 @@ var Time = class Time {
 	* @return {Date}
 	*/
 	toJSDate() {
-		if (this.zone == Timezone.localTimezone) {
-			if (this.isDate) return new Date(this.year, this.month - 1, this.day);
-			else return new Date(this.year, this.month - 1, this.day, this.hour, this.minute, this.second, 0);
-		} else return /* @__PURE__ */ new Date(this.toUnixTime() * 1e3);
+		if (this.zone == Timezone.localTimezone) if (this.isDate) return new Date(this.year, this.month - 1, this.day);
+		else return new Date(this.year, this.month - 1, this.day, this.hour, this.minute, this.second, 0);
+		else return /* @__PURE__ */ new Date(this.toUnixTime() * 1e3);
 	}
 	_normalize() {
 		if (this._time.isDate) {
@@ -1835,12 +1833,9 @@ parse._handleContentLine = function(line, state) {
 		if ("structuredValue" in propertyDetails) structuredValue = propertyDetails.structuredValue;
 		if (value && "detectType" in propertyDetails) valueType = propertyDetails.detectType(value);
 	}
-	if (!valueType) {
-		if (!("value" in params)) {
-			if (propertyDetails) valueType = propertyDetails.defaultType;
-			else valueType = DEFAULT_VALUE_TYPE$1;
-		} else valueType = params.value.toLowerCase();
-	}
+	if (!valueType) if (!("value" in params)) if (propertyDetails) valueType = propertyDetails.defaultType;
+	else valueType = DEFAULT_VALUE_TYPE$1;
+	else valueType = params.value.toLowerCase();
 	delete params.value;
 	/**
 	* Note on `var result` juggling:
@@ -1967,10 +1962,9 @@ parse._parseParameters = function(line, start, designSet) {
 			let delimiter = mvdelim || multiValue;
 			value = parse._parseMultiValue(value, delimiter, type, [], null, designSet);
 		} else value = parse._parseValue(value, type, designSet);
-		if (multiValue && lcname in result) {
-			if (Array.isArray(result[lcname])) result[lcname].push(value);
-			else result[lcname] = [result[lcname], value];
-		} else result[lcname] = value;
+		if (multiValue && lcname in result) if (Array.isArray(result[lcname])) result[lcname].push(value);
+		else result[lcname] = [result[lcname], value];
+		else result[lcname] = value;
 	}
 	return [
 		result,
@@ -2254,13 +2248,11 @@ var Timezone = class Timezone {
 		this.changes = [];
 		if (aData instanceof Component) this.component = aData;
 		else {
-			if (aData && "component" in aData) {
-				if (typeof aData.component == "string") {
-					let jCal = parse(aData.component);
-					this.component = new Component(jCal);
-				} else if (aData.component instanceof Component) this.component = aData.component;
-				else this.component = null;
-			}
+			if (aData && "component" in aData) if (typeof aData.component == "string") {
+				let jCal = parse(aData.component);
+				this.component = new Component(jCal);
+			} else if (aData.component instanceof Component) this.component = aData.component;
+			else this.component = null;
 			for (let prop of OPTIONS) if (aData && prop in aData) this[prop] = aData[prop];
 		}
 		if (this.component instanceof Component && !this.tzid) this.tzid = this.component.getFirstPropertyValue("tzid");
@@ -3227,13 +3219,11 @@ var RecurIterator = class RecurIterator {
 		this.last.hour = this.setup_defaults("BYHOUR", "HOURLY", this.dtstart.hour);
 		this.last.day = this.setup_defaults("BYMONTHDAY", "DAILY", this.dtstart.day);
 		this.last.month = this.setup_defaults("BYMONTH", "MONTHLY", this.dtstart.month);
-		if (this.rule.freq == "WEEKLY") {
-			if ("BYDAY" in parts) {
-				let [, dow] = this.ruleDayOfWeek(parts.BYDAY[0], this.rule.wkst);
-				let wkdy = dow - this.last.dayOfWeek(this.rule.wkst);
-				if (this.last.dayOfWeek(this.rule.wkst) < dow && wkdy >= 0 || wkdy < 0) this.last.day += wkdy;
-			} else parts.BYDAY = [Recur.numericDayToIcalDay(this.dtstart.dayOfWeek())];
-		}
+		if (this.rule.freq == "WEEKLY") if ("BYDAY" in parts) {
+			let [, dow] = this.ruleDayOfWeek(parts.BYDAY[0], this.rule.wkst);
+			let wkdy = dow - this.last.dayOfWeek(this.rule.wkst);
+			if (this.last.dayOfWeek(this.rule.wkst) < dow && wkdy >= 0 || wkdy < 0) this.last.day += wkdy;
+		} else parts.BYDAY = [Recur.numericDayToIcalDay(this.dtstart.dayOfWeek())];
 		if (this.rule.freq == "YEARLY") {
 			const untilYear = this.rule.until ? this.rule.until.year : 2e4;
 			while (this.last.year <= untilYear) {
@@ -4274,10 +4264,9 @@ var Recur = class Recur {
 	fromData(data) {
 		for (let key in data) {
 			let uckey = key.toUpperCase();
-			if (uckey in partDesign) {
-				if (Array.isArray(data[key])) this.parts[uckey] = data[key];
-				else this.parts[uckey] = [data[key]];
-			} else this[key] = data[key];
+			if (uckey in partDesign) if (Array.isArray(data[key])) this.parts[uckey] = data[key];
+			else this.parts[uckey] = [data[key]];
+			else this[key] = data[key];
 		}
 		if (this.interval && typeof this.interval != "number") optionDesign.INTERVAL(this.interval, this);
 		if (this.wkst && typeof this.wkst != "number") this.wkst = Recur.icalDayToNumericDay(this.wkst);
@@ -4667,10 +4656,8 @@ var icalValues = extend(commonValues, {
 			parts = parts.slice();
 			if (!design.strict && parts[0].length == 10) parts[0] = icalValues.date.toICAL(parts[0]);
 			else parts[0] = icalValues["date-time"].toICAL(parts[0]);
-			if (!Duration.isValueString(parts[1])) {
-				if (!design.strict && parts[1].length == 10) parts[1] = icalValues.date.toICAL(parts[1]);
-				else parts[1] = icalValues["date-time"].toICAL(parts[1]);
-			}
+			if (!Duration.isValueString(parts[1])) if (!design.strict && parts[1].length == 10) parts[1] = icalValues.date.toICAL(parts[1]);
+			else parts[1] = icalValues["date-time"].toICAL(parts[1]);
 			return parts.join("/");
 		},
 		decorate: function(aValue, aProp) {
@@ -4687,10 +4674,9 @@ var icalValues = extend(commonValues, {
 		toICAL: function(data) {
 			let str = "";
 			for (let [k, val] of Object.entries(data)) {
-				if (k == "until") {
-					if (val.length > 10) val = icalValues["date-time"].toICAL(val);
-					else val = icalValues.date.toICAL(val);
-				} else if (k == "wkst") {
+				if (k == "until") if (val.length > 10) val = icalValues["date-time"].toICAL(val);
+				else val = icalValues.date.toICAL(val);
+				else if (k == "wkst") {
 					if (typeof val === "number") val = Recur.numericDayToIcalDay(val);
 				} else if (Array.isArray(val)) val = val.join(",");
 				str += k.toUpperCase() + "=" + val + ";";
@@ -7007,4 +6993,5 @@ var ICALmodule = {
 	design,
 	helpers
 };
-export { ICALmodule as default };
+//#endregion
+export { ICALmodule as t };

@@ -1,4 +1,4 @@
-// node_modules/fast-equals/dist/es/index.mjs
+//#region node_modules/fast-equals/dist/es/index.mjs
 var { getOwnPropertyNames, getOwnPropertySymbols } = Object;
 var { hasOwnProperty } = Object.prototype;
 /**
@@ -24,10 +24,8 @@ function createIsCircular(areItemsEqual) {
 		cache.set(a, b);
 		cache.set(b, a);
 		const result = areItemsEqual(a, b, state);
-		if (cachedA) cache.set(a, cachedA);
-		else cache.delete(a);
-		if (cachedB) cache.set(b, cachedB);
-		else cache.delete(b);
+		cache.delete(a);
+		cache.delete(b);
 		return result;
 	};
 }
@@ -57,17 +55,7 @@ function sameValueZeroEqual(a, b) {
 var PREACT_VNODE = "__v";
 var PREACT_OWNER = "__o";
 var REACT_OWNER = "_owner";
-/**
-* Above this many keys, out-of-position keys are checked with `propertyIsEnumerable` rather than by
-* scanning the other object's keys. Measured in V8: scanning wins up to 50 keys and loses from 100.
-*/
-var MAX_SCANNED_PROPERTIES = 64;
 var { getOwnPropertyDescriptor, keys } = Object;
-var { propertyIsEnumerable } = Object.prototype;
-/**
-* Identify the element type of TypedArrays across realms and subclasses.
-*/
-var getTypedArrayTag = getOwnPropertyDescriptor(Object.getPrototypeOf(Int8Array.prototype), Symbol.toStringTag).get;
 /**
 * Whether the array buffers are equal in value.
 */
@@ -97,58 +85,15 @@ function areDatesEqual(a, b) {
 }
 /**
 * Whether the errors passed are equal in value.
-*
-* @note
-* `name`, `message` and `stack` are own properties but are not enumerable, so they are compared
-* explicitly. `cause` and `errors` are compared by value rather than by reference, matching how
-* every other nested value in the comparison is treated. They are compared exactly once, regardless
-* of whether they were assigned (enumerable) or set by the constructor (non-enumerable). Other own
-* enumerable properties (which custom `Error` subclasses commonly add) are compared afterward.
-*
-* The own property comparison is inlined rather than extracted, which measured faster in V8 when
-* recursing through `cause`. Keep the bytecode under V8's 460-byte TurboFan inlining limit (383 bytes
-* at time of writing; check with `node --print-bytecode --print-bytecode-filter=areErrorsEqual`), or
-* this stops being inlined into its callers.
 */
-function areErrorsEqual(a, b, state) {
-	if (a.name !== b.name || a.message !== b.message || a.stack !== b.stack) return false;
-	const causeA = a.cause;
-	const causeB = b.cause;
-	if (causeA !== causeB && !state.equals(causeA, causeB, "cause", "cause", a, b, state)) return false;
-	const errorsA = a.errors;
-	const errorsB = b.errors;
-	if (errorsA !== errorsB && !state.equals(errorsA, errorsB, "errors", "errors", a, b, state)) return false;
-	const propertiesA = keys(a);
-	const propertiesB = keys(b);
-	let index = propertiesA.length;
-	if (!index && !propertiesB.length) return true;
-	let compared = 0;
-	let property;
-	while (index-- > 0) {
-		property = propertiesA[index];
-		if (property === "cause" || property === "errors") continue;
-		if (property !== propertiesB[index] && !propertyIsEnumerable.call(b, property) || !state.equals(a[property], b[property], property, property, a, b, state)) return false;
-		++compared;
-	}
-	const remaining = propertiesB.length - compared;
-	return !remaining || remaining === (propertyIsEnumerable.call(b, "cause") ? 1 : 0) + (propertyIsEnumerable.call(b, "errors") ? 1 : 0);
+function areErrorsEqual(a, b) {
+	return a.name === b.name && a.message === b.message && a.cause === b.cause && a.stack === b.stack;
 }
 /**
 * Whether the functions passed are equal in value.
 */
 function areFunctionsEqual(a, b) {
 	return a === b;
-}
-/**
-* Whether the errors passed are equal in value.
-*
-* @note
-* `name`, `message` and `stack` are own properties but are not enumerable, so they are compared
-* explicitly. `cause` and `errors` are own properties, so `areObjectsEqualStrict` compares them along
-* with every other own property; they are not compared explicitly to avoid comparing them twice.
-*/
-function areErrorsEqualStrict(a, b, state) {
-	return a.name === b.name && a.message === b.message && a.stack === b.stack && areObjectsEqualStrict(a, b, state);
 }
 /**
 * Whether the `Map`s are equal in value.
@@ -195,15 +140,9 @@ var areNumbersEqual = sameValueZeroEqual;
 */
 function areObjectsEqual(a, b, state) {
 	const properties = keys(a);
-	const propertiesB = keys(b);
 	let index = properties.length;
-	if (propertiesB.length !== index) return false;
-	const isScannable = index <= MAX_SCANNED_PROPERTIES;
-	let property;
-	while (index-- > 0) {
-		property = properties[index];
-		if (property !== propertiesB[index] && !(isScannable ? propertiesB.includes(property) : propertyIsEnumerable.call(b, property)) || !isReactProperty(a, b, property) && !state.equals(a[property], b[property], property, property, a, b, state)) return false;
-	}
+	if (keys(b).length !== index) return false;
+	while (index-- > 0) if (!isPropertyEqual(a, b, state, properties[index])) return false;
 	return true;
 }
 /**
@@ -218,7 +157,7 @@ function areObjectsEqualStrict(a, b, state) {
 	let descriptorB;
 	while (index-- > 0) {
 		property = properties[index];
-		if (!isReactProperty(a, b, property) && (!hasOwn(b, property) || !state.equals(a[property], b[property], property, property, a, b, state))) return false;
+		if (!isPropertyEqual(a, b, state, property)) return false;
 		descriptorA = getOwnPropertyDescriptor(a, property);
 		descriptorB = getOwnPropertyDescriptor(b, property);
 		if ((descriptorA || descriptorB) && (!descriptorA || !descriptorB || descriptorA.configurable !== descriptorB.configurable || descriptorA.enumerable !== descriptorB.enumerable || descriptorA.writable !== descriptorB.writable)) return false;
@@ -269,13 +208,8 @@ function areSetsEqual(a, b, state) {
 * Whether the TypedArray instances are equal in value.
 */
 function areTypedArraysEqual(a, b) {
-	let index = a.length;
-	if (b.length !== index) return false;
-	const tag = getTypedArrayTag.call(a);
-	if (tag === "Float64Array" || tag === "Float32Array" || tag === "Float16Array") {
-		while (index-- > 0) if (a[index] !== b[index] && (a[index] === a[index] || b[index] === b[index])) return false;
-		return true;
-	}
+	let index = a.byteLength;
+	if (b.byteLength !== index || a.byteOffset !== b.byteOffset) return false;
 	while (index-- > 0) if (a[index] !== b[index]) return false;
 	return true;
 }
@@ -283,47 +217,11 @@ function areTypedArraysEqual(a, b) {
 * Whether the URL instances are equal in value.
 */
 function areUrlsEqual(a, b) {
-	const hrefA = a.href;
-	const hrefB = b.href;
-	if (hrefA === hrefB) return true;
-	const length = hrefA.length;
-	if (length !== hrefB.length) return false;
-	const start = hrefA.indexOf("?");
-	if (start === -1 || start !== hrefB.indexOf("?") || hrefA.slice(0, start) !== hrefB.slice(0, start)) return false;
-	let end = hrefA.indexOf("#");
-	if (end === -1) {
-		if (hrefB.includes("#", start)) return false;
-		end = length;
-	} else if (end < start || hrefB.indexOf("#", start) !== end || hrefA.slice(end) !== hrefB.slice(end)) return false;
-	const queryA = hrefA.slice(start + 1, end);
-	return queryA.includes("&") && areSortedPairsEqual(queryA, hrefB.slice(start + 1, end));
+	return a.hostname === b.hostname && a.pathname === b.pathname && a.protocol === b.protocol && a.port === b.port && a.hash === b.hash && a.username === b.username && a.password === b.password;
 }
-/**
-* Whether two serialized query strings hold the same pairs, regardless of the order they appear in.
-*
-* @note
-* Order is not significant, matching how the other unordered collections in the library are
-* compared. Repeated keys are, so this is a comparison of multisets rather than of sets:
-* `a=1&a=2` is equal to `a=2&a=1`, but not to `a=1&a=1`.
-*
-* In a URL's query as written, the parser treats every `&` as a separator, so splitting on it
-* recovers exactly the pairs and nothing else. Empty pairs (from `a=1&` or `a=1&&b=2`) are kept, so
-* they count like any other pair.
-*
-* Callers only reach this once they know the strings differ, so it does not check `===` first.
-*/
-function areSortedPairsEqual(serializedA, serializedB) {
-	const pairsA = serializedA.split("&");
-	const pairsB = serializedB.split("&");
-	const length = pairsA.length;
-	if (length !== pairsB.length) return false;
-	pairsA.sort();
-	pairsB.sort();
-	for (let index = 0; index < length; ++index) if (pairsA[index] !== pairsB[index]) return false;
-	return true;
-}
-function isReactProperty(a, b, property) {
-	return (property === REACT_OWNER || property === PREACT_OWNER || property === PREACT_VNODE) && !!(a.$$typeof || b.$$typeof);
+function isPropertyEqual(a, b, state, property) {
+	if ((property === REACT_OWNER || property === PREACT_OWNER || property === PREACT_VNODE) && (a.$$typeof || b.$$typeof)) return true;
+	return hasOwn(b, property) && state.equals(a[property], b[property], property, property, a, b, state);
 }
 var ARRAY_BUFFER_TAG = "[object ArrayBuffer]";
 var ARGUMENTS_TAG = "[object Arguments]";
@@ -337,7 +235,6 @@ var OBJECT_TAG = "[object Object]";
 var REG_EXP_TAG = "[object RegExp]";
 var SET_TAG = "[object Set]";
 var STRING_TAG = "[object String]";
-var SYMBOL_TAG = "[object Symbol]";
 var TYPED_ARRAY_TAGS = {
 	"[object Int8Array]": true,
 	"[object Uint8Array]": true,
@@ -379,7 +276,6 @@ function createEqualityComparator({ areArrayBuffersEqual, areArraysEqual, areDat
 		if (constructor === RegExp) return areRegExpsEqual(a, b, state);
 		if (constructor === Map) return areMapsEqual(a, b, state);
 		if (constructor === Set) return areSetsEqual(a, b, state);
-		if (constructor == null) return areObjectsEqual(a, b, state);
 		const tag = toString.call(a);
 		if (tag === DATE_TAG) return areDatesEqual(a, b, state);
 		if (tag === REG_EXP_TAG) return areRegExpsEqual(a, b, state);
@@ -392,7 +288,7 @@ function createEqualityComparator({ areArrayBuffersEqual, areArraysEqual, areDat
 		if (TYPED_ARRAY_TAGS[tag]) return areTypedArraysEqual(a, b, state);
 		if (tag === ARRAY_BUFFER_TAG) return areArrayBuffersEqual(a, b, state);
 		if (tag === DATA_VIEW_TAG) return areDataViewsEqual(a, b, state);
-		if (tag === BOOLEAN_TAG || tag === NUMBER_TAG || tag === STRING_TAG || tag === SYMBOL_TAG) return arePrimitiveWrappersEqual(a, b, state);
+		if (tag === BOOLEAN_TAG || tag === NUMBER_TAG || tag === STRING_TAG) return arePrimitiveWrappersEqual(a, b, state);
 		if (unknownTagComparators) {
 			let unknownTagComparator = unknownTagComparators[tag];
 			if (!unknownTagComparator) {
@@ -413,7 +309,7 @@ function createEqualityComparatorConfig({ circular, createCustomConfig, strict }
 		areArraysEqual: strict ? areObjectsEqualStrict : areArraysEqual,
 		areDataViewsEqual,
 		areDatesEqual,
-		areErrorsEqual: strict ? areErrorsEqualStrict : areErrorsEqual,
+		areErrorsEqual,
 		areFunctionsEqual,
 		areMapsEqual: strict ? combineComparators(areMapsEqual, areObjectsEqualStrict) : areMapsEqual,
 		areNumbersEqual,
@@ -428,18 +324,14 @@ function createEqualityComparatorConfig({ circular, createCustomConfig, strict }
 	if (createCustomConfig) config = Object.assign({}, config, createCustomConfig(config));
 	if (circular) {
 		const areArraysEqual = createIsCircular(config.areArraysEqual);
-		const areErrorsEqual = createIsCircular(config.areErrorsEqual);
 		const areMapsEqual = createIsCircular(config.areMapsEqual);
 		const areObjectsEqual = createIsCircular(config.areObjectsEqual);
 		const areSetsEqual = createIsCircular(config.areSetsEqual);
-		const areTypedArraysEqual = strict ? createIsCircular(config.areTypedArraysEqual) : config.areTypedArraysEqual;
 		config = Object.assign({}, config, {
 			areArraysEqual,
-			areErrorsEqual,
 			areMapsEqual,
 			areObjectsEqual,
-			areSetsEqual,
-			areTypedArraysEqual
+			areSetsEqual
 		});
 	}
 	return config;
@@ -527,4 +419,5 @@ function createCustomEqual(options = {}) {
 		strict
 	});
 }
+//#endregion
 export { deepEqual as t };

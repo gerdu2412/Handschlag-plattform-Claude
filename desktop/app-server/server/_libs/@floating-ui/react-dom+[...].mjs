@@ -1,6 +1,6 @@
 import { o as __toESM, t as __commonJSMin } from "../../_runtime.mjs";
-import { a as hide$2, c as shift$2, i as flip$2, l as size$2, o as limitShift$2, r as computePosition, s as offset$2, t as arrow$2 } from "./dom+[...].mjs";
-// node_modules/react/cjs/react.production.js
+import { a as hide$1, c as shift$1, i as flip$1, l as size$1, o as limitShift$1, r as computePosition, s as offset$1, t as arrow$2 } from "./dom+[...].mjs";
+//#region node_modules/react/cjs/react.production.js
 /**
 * @license React
 * react.production.js
@@ -23,7 +23,6 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	var REACT_MEMO_TYPE = Symbol.for("react.memo");
 	var REACT_LAZY_TYPE = Symbol.for("react.lazy");
 	var REACT_ACTIVITY_TYPE = Symbol.for("react.activity");
-	var REACT_VIEW_TRANSITION_TYPE = Symbol.for("react.view_transition");
 	var MAYBE_ITERATOR_SYMBOL = Symbol.iterator;
 	function getIteratorFn(maybeIterable) {
 		if (null === maybeIterable || "object" !== typeof maybeIterable) return null;
@@ -162,13 +161,14 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 	function lazyInitializer(payload) {
 		if (-1 === payload._status) {
-			var thenable = (0, payload._result)();
-			thenable.then(function(moduleObject) {
-				if (0 === payload._status || -1 === payload._status) payload._status = 1, payload._result = moduleObject, void 0 === thenable.status && (thenable.status = "fulfilled", thenable.value = moduleObject);
+			var ctor = payload._result;
+			ctor = ctor();
+			ctor.then(function(moduleObject) {
+				if (0 === payload._status || -1 === payload._status) payload._status = 1, payload._result = moduleObject;
 			}, function(error) {
-				if (0 === payload._status || -1 === payload._status) payload._status = 2, payload._result = error, void 0 === thenable.status && (thenable.status = "rejected", thenable.reason = error);
+				if (0 === payload._status || -1 === payload._status) payload._status = 2, payload._result = error;
 			});
-			-1 === payload._status && (payload._status = 0, payload._result = thenable);
+			-1 === payload._status && (payload._status = 0, payload._result = ctor);
 		}
 		if (1 === payload._status) return payload._result.default;
 		throw payload._result;
@@ -188,27 +188,6 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 		}
 		console.error(error);
 	};
-	function startTransition(scope) {
-		var prevTransition = ReactSharedInternals.T, currentTransition = {};
-		currentTransition.types = null !== prevTransition ? prevTransition.types : null;
-		ReactSharedInternals.T = currentTransition;
-		try {
-			var returnValue = scope(), onStartTransitionFinish = ReactSharedInternals.S;
-			null !== onStartTransitionFinish && onStartTransitionFinish(currentTransition, returnValue);
-			"object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && returnValue.then(noop, reportGlobalError);
-		} catch (error) {
-			reportGlobalError(error);
-		} finally {
-			null !== prevTransition && null !== currentTransition.types && (prevTransition.types = currentTransition.types), ReactSharedInternals.T = prevTransition;
-		}
-	}
-	function addTransitionType(type) {
-		var transition = ReactSharedInternals.T;
-		if (null !== transition) {
-			var transitionTypes = transition.types;
-			null === transitionTypes ? transition.types = [type] : -1 === transitionTypes.indexOf(type) && transitionTypes.push(type);
-		} else startTransition(addTransitionType.bind(null, type));
-	}
 	var Children = {
 		map: mapChildren,
 		forEach: function(children, forEachFunc, forEachContext) {
@@ -241,7 +220,6 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.PureComponent = PureComponent;
 	exports.StrictMode = REACT_STRICT_MODE_TYPE;
 	exports.Suspense = REACT_SUSPENSE_TYPE;
-	exports.ViewTransition = REACT_VIEW_TRANSITION_TYPE;
 	exports.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = ReactSharedInternals;
 	exports.__COMPILER_RUNTIME = {
 		__proto__: null,
@@ -249,7 +227,6 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 			return ReactSharedInternals.H.useMemoCache(size);
 		}
 	};
-	exports.addTransitionType = addTransitionType;
 	exports.cache = function(fn) {
 		return function() {
 			return fn.apply(null, arguments);
@@ -325,7 +302,19 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 			compare: void 0 === compare ? null : compare
 		};
 	};
-	exports.startTransition = startTransition;
+	exports.startTransition = function(scope) {
+		var prevTransition = ReactSharedInternals.T, currentTransition = {};
+		ReactSharedInternals.T = currentTransition;
+		try {
+			var returnValue = scope(), onStartTransitionFinish = ReactSharedInternals.S;
+			null !== onStartTransitionFinish && onStartTransitionFinish(currentTransition, returnValue);
+			"object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && returnValue.then(noop, reportGlobalError);
+		} catch (error) {
+			reportGlobalError(error);
+		} finally {
+			null !== prevTransition && null !== currentTransition.types && (prevTransition.types = currentTransition.types), ReactSharedInternals.T = prevTransition;
+		}
+	};
 	exports.unstable_useCacheRefresh = function() {
 		return ReactSharedInternals.H.useCacheRefresh();
 	};
@@ -384,13 +373,15 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.useTransition = function() {
 		return ReactSharedInternals.H.useTransition();
 	};
-	exports.version = "19.3.1";
+	exports.version = "19.2.8";
 }));
-// node_modules/react/index.js
+//#endregion
+//#region node_modules/react/index.js
 var require_react = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_production();
 }));
-// node_modules/react-dom/cjs/react-dom.production.js
+//#endregion
+//#region node_modules/react-dom/cjs/react-dom.production.js
 /**
 * @license React
 * react-dom.production.js
@@ -429,13 +420,11 @@ var require_react_dom_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 		findDOMNode: null
 	};
 	var REACT_PORTAL_TYPE = Symbol.for("react.portal");
-	var REACT_RECOVERABLE_TYPE = Symbol.for("react.recoverable");
-	var REACT_OPTIMISTIC_KEY = Symbol.for("react.optimistic_key");
 	function createPortal$1(children, containerInfo, implementation) {
 		var key = 3 < arguments.length && void 0 !== arguments[3] ? arguments[3] : null;
 		return {
 			$$typeof: REACT_PORTAL_TYPE,
-			key: null == key ? null : key === REACT_OPTIMISTIC_KEY ? REACT_OPTIMISTIC_KEY : "" + key,
+			key: null == key ? null : "" + key,
 			children,
 			containerInfo,
 			implementation
@@ -447,12 +436,6 @@ var require_react_dom_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 		if ("string" === typeof input) return "use-credentials" === input ? input : "";
 	}
 	exports.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = Internals;
-	exports.browser = function(reason) {
-		return {
-			$$typeof: REACT_RECOVERABLE_TYPE,
-			_reason: reason
-		};
-	};
 	exports.createPortal = function(children, container) {
 		var key = 2 < arguments.length && void 0 !== arguments[2] ? arguments[2] : null;
 		if (!container || 1 !== container.nodeType && 9 !== container.nodeType && 11 !== container.nodeType) throw Error(formatProdErrorMessage(299));
@@ -494,8 +477,7 @@ var require_react_dom_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 				Internals.d.M(href, {
 					crossOrigin,
 					integrity: "string" === typeof options.integrity ? options.integrity : void 0,
-					nonce: "string" === typeof options.nonce ? options.nonce : void 0,
-					fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0
+					nonce: "string" === typeof options.nonce ? options.nonce : void 0
 				});
 			}
 		} else options ?? Internals.d.M(href);
@@ -522,9 +504,7 @@ var require_react_dom_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 			Internals.d.m(href, {
 				as: "string" === typeof options.as && "script" !== options.as ? options.as : void 0,
 				crossOrigin,
-				integrity: "string" === typeof options.integrity ? options.integrity : void 0,
-				nonce: "string" === typeof options.nonce ? options.nonce : void 0,
-				fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0
+				integrity: "string" === typeof options.integrity ? options.integrity : void 0
 			});
 		} else Internals.d.m(href);
 	};
@@ -540,9 +520,10 @@ var require_react_dom_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.useFormStatus = function() {
 		return ReactSharedInternals.H.useHostTransitionStatus();
 	};
-	exports.version = "19.3.1";
+	exports.version = "19.2.8";
 }));
-// node_modules/react-dom/index.js
+//#endregion
+//#region node_modules/react-dom/index.js
 var require_react_dom = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	function checkDCE() {
 		if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") return;
@@ -555,7 +536,8 @@ var require_react_dom = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	checkDCE();
 	module.exports = require_react_dom_production();
 }));
-// node_modules/@floating-ui/react-dom/dist/floating-ui.react-dom.mjs
+//#endregion
+//#region node_modules/@floating-ui/react-dom/dist/floating-ui.react-dom.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom(), 1);
 var index = typeof document !== "undefined" ? import_react.useLayoutEffect : function noop() {};
@@ -786,7 +768,7 @@ var arrow$1 = (options) => {
 * @see https://floating-ui.com/docs/offset
 */
 var offset = (options, deps) => {
-	const result = offset$2(options);
+	const result = offset$1(options);
 	return {
 		name: result.name,
 		fn: result.fn,
@@ -799,7 +781,7 @@ var offset = (options, deps) => {
 * @see https://floating-ui.com/docs/shift
 */
 var shift = (options, deps) => {
-	const result = shift$2(options);
+	const result = shift$1(options);
 	return {
 		name: result.name,
 		fn: result.fn,
@@ -811,7 +793,7 @@ var shift = (options, deps) => {
 */
 var limitShift = (options, deps) => {
 	return {
-		fn: limitShift$2(options).fn,
+		fn: limitShift$1(options).fn,
 		options: [options, deps]
 	};
 };
@@ -822,7 +804,7 @@ var limitShift = (options, deps) => {
 * @see https://floating-ui.com/docs/flip
 */
 var flip = (options, deps) => {
-	const result = flip$2(options);
+	const result = flip$1(options);
 	return {
 		name: result.name,
 		fn: result.fn,
@@ -836,7 +818,7 @@ var flip = (options, deps) => {
 * @see https://floating-ui.com/docs/size
 */
 var size = (options, deps) => {
-	const result = size$2(options);
+	const result = size$1(options);
 	return {
 		name: result.name,
 		fn: result.fn,
@@ -849,7 +831,7 @@ var size = (options, deps) => {
 * @see https://floating-ui.com/docs/hide
 */
 var hide = (options, deps) => {
-	const result = hide$2(options);
+	const result = hide$1(options);
 	return {
 		name: result.name,
 		fn: result.fn,
@@ -870,4 +852,5 @@ var arrow = (options, deps) => {
 		options: [options, deps]
 	};
 };
+//#endregion
 export { offset as a, useFloating as c, limitShift as i, require_react_dom as l, flip as n, shift as o, hide as r, size as s, arrow as t, require_react as u };

@@ -3,12 +3,12 @@ import { u as require_react } from "./@floating-ui/react-dom+[...].mjs";
 import { n as clsx } from "./class-variance-authority+clsx.mjs";
 import { C as require_isFunction, S as require_memoize, _ as require_isNaN, a as require_range, b as require_isNil, c as require_last, d as require_min, f as require_max, g as require_upperFirst, h as require_uniqBy, i as require_some, l as require_isEqual, m as require_sortBy, n as require_every, o as require_isBoolean, p as require_throttle, r as require_mapValues, s as require_isPlainObject, t as require_find, u as require_flatMap, v as require_isNumber, w as require_isObject, x as require_get, y as require_isString } from "./lodash.mjs";
 import { t as require_react_is } from "./react-is.mjs";
-import { C as star, D as triangle, E as stepBefore, O as wiggle, S as stack, T as stepAfter, _ as natural, a as basisOpen, b as silhouette, c as circle, d as diamond, f as expand, g as monotoneY, h as monotoneX, i as basisClosed, k as wye, l as cross, m as linearClosed, n as area, o as bumpX, p as line, r as basis, s as bumpY, t as Symbol$1, u as curveLinear, v as none, w as step, x as square, y as none$1 } from "./d3-shape.mjs";
-import { C as sqrt, D as time, E as tickFormat, O as utcTime, S as sequentialSymlog, T as threshold, _ as sequential, a as divergingSqrt, b as sequentialQuantile, c as implicit, d as ordinal, f as point, g as radial, h as quantize, i as divergingPow, l as linear, m as quantile, n as diverging, o as divergingSymlog, p as pow, r as divergingLog, s as identity$2, t as band, u as log, v as sequentialLog, w as symlog, x as sequentialSqrt, y as sequentialPow } from "./d3-scale+[...].mjs";
+import { C as cross_default, D as area_default, E as bumpY, O as line_default, S as diamond_default, T as bumpX, _ as Symbol$1, a as none_default$1, b as star_default, c as stepBefore, d as monotoneX, f as monotoneY, g as basis_default, h as basisClosed_default, i as stack_default, k as linear_default, l as step_default, m as basisOpen_default, n as silhouette_default, o as none_default, p as linearClosed_default, r as expand_default, s as stepAfter, t as wiggle_default, u as natural_default, v as wye_default, w as circle_default, x as square_default, y as triangle_default } from "./d3-shape.mjs";
+import { C as linear, D as implicit, E as point, O as ordinal, S as identity$1, T as band, _ as radial, a as divergingSymlog, b as symlog, c as sequentialLog, d as sequentialSymlog, f as utcTime, g as quantile, h as quantize, i as divergingSqrt, l as sequentialPow, m as threshold, n as divergingLog, o as sequentialQuantile, p as time, r as divergingPow, s as sequential, t as diverging, u as sequentialSqrt, v as pow, w as tickFormat, x as log, y as sqrt } from "./d3-scale+[...].mjs";
 import { t as decimal_default } from "./decimal.js-light.mjs";
 import { t as es6_default } from "./react-smooth.mjs";
 import { t as require_eventemitter3 } from "./eventemitter3.mjs";
-// node_modules/recharts/es6/util/DataUtils.js
+//#region node_modules/recharts/es6/util/DataUtils.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_isString = /* @__PURE__ */ __toESM(require_isString());
 var import_isNaN = /* @__PURE__ */ __toESM(require_isNaN());
@@ -106,7 +106,8 @@ var compareValues = function compareValues(a, b) {
 	if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
 	return String(a).localeCompare(String(b));
 };
-// node_modules/recharts/es6/util/ShallowEqual.js
+//#endregion
+//#region node_modules/recharts/es6/util/ShallowEqual.js
 var import_isObject = /* @__PURE__ */ __toESM(require_isObject());
 var import_isFunction = /* @__PURE__ */ __toESM(require_isFunction());
 var import_react_is = require_react_is();
@@ -115,7 +116,8 @@ function shallowEqual(a, b) {
 	for (var _key in b) if ({}.hasOwnProperty.call(b, _key) && !{}.hasOwnProperty.call(a, _key)) return false;
 	return true;
 }
-// node_modules/recharts/es6/util/types.js
+//#endregion
+//#region node_modules/recharts/es6/util/types.js
 function _typeof$41(o) {
 	"@babel/helpers - typeof";
 	return _typeof$41 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -649,7 +651,7 @@ var EventKeys = [
 var adaptEventHandlers = function adaptEventHandlers(props, newHandler) {
 	if (!props || typeof props === "function" || typeof props === "boolean") return null;
 	var inputProps = props;
-	if (/*#__PURE__*/ import_react.isValidElement(props)) inputProps = props.props;
+	if (/*#__PURE__*/ (0, import_react.isValidElement)(props)) inputProps = props.props;
 	if (!(0, import_isObject.default)(inputProps)) return null;
 	var out = {};
 	Object.keys(inputProps).forEach(function(key) {
@@ -677,7 +679,8 @@ var adaptEventsOfChild = function adaptEventsOfChild(props, data, index) {
 	});
 	return out;
 };
-// node_modules/recharts/es6/util/ReactUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/ReactUtils.js
 var _excluded$17 = ["children"];
 var _excluded2$7 = ["children"];
 function _objectWithoutProperties$17(source, excluded) {
@@ -745,7 +748,7 @@ var toArray = function toArray(children) {
 	var result = [];
 	import_react.Children.forEach(children, function(child) {
 		if ((0, import_isNil.default)(child)) return;
-		if (import_react_is.isFragment(child)) result = result.concat(toArray(child.props.children));
+		if ((0, import_react_is.isFragment)(child)) result = result.concat(toArray(child.props.children));
 		else result.push(child);
 	});
 	lastResult = result;
@@ -888,7 +891,7 @@ var isValidSpreadableProp = function isValidSpreadableProp(property, key, includ
 var filterProps = function filterProps(props, includeEvents, svgElementType) {
 	if (!props || typeof props === "function" || typeof props === "boolean") return null;
 	var inputProps = props;
-	if (/*#__PURE__*/ import_react.isValidElement(props)) inputProps = props.props;
+	if (/*#__PURE__*/ (0, import_react.isValidElement)(props)) inputProps = props.props;
 	if (!(0, import_isObject.default)(inputProps)) return null;
 	var out = {};
 	/**
@@ -961,7 +964,8 @@ var getReactEventByType = function getReactEventByType(e) {
 var parseChildIndex = function parseChildIndex(child, children) {
 	return toArray(children).indexOf(child);
 };
-// node_modules/recharts/es6/container/Surface.js
+//#endregion
+//#region node_modules/recharts/es6/container/Surface.js
 /**
 * @fileOverview Surface
 */
@@ -1026,7 +1030,8 @@ function Surface(props) {
 		viewBox: "".concat(svgView.x, " ").concat(svgView.y, " ").concat(svgView.width, " ").concat(svgView.height)
 	}), /*#__PURE__*/ import_react.createElement("title", null, title), /*#__PURE__*/ import_react.createElement("desc", null, desc), children);
 }
-// node_modules/recharts/es6/container/Layer.js
+//#endregion
+//#region node_modules/recharts/es6/container/Layer.js
 var _excluded$15 = ["children", "className"];
 function _extends$26() {
 	_extends$26 = Object.assign ? Object.assign.bind() : function(target) {
@@ -1067,11 +1072,13 @@ var Layer = /*#__PURE__*/ import_react.forwardRef(function(props, ref) {
 	var layerClass = clsx("recharts-layer", className);
 	return /*#__PURE__*/ import_react.createElement("g", _extends$26({ className: layerClass }, filterProps(others, true), { ref }), children);
 });
-// node_modules/recharts/es6/util/LogUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/LogUtils.js
 var warn = function warn(condition, format) {
 	for (var _len = arguments.length, args = new Array(_len > 2 ? _len - 2 : 0), _key = 2; _key < _len; _key++) args[_key - 2] = arguments[_key];
 };
-// node_modules/recharts/es6/shape/Symbols.js
+//#endregion
+//#region node_modules/recharts/es6/shape/Symbols.js
 /**
 * @fileOverview Curve
 */
@@ -1170,17 +1177,17 @@ function _objectWithoutPropertiesLoose$14(source, excluded) {
 	return target;
 }
 var symbolFactories = {
-	symbolCircle: circle,
-	symbolCross: cross,
-	symbolDiamond: diamond,
-	symbolSquare: square,
-	symbolStar: star,
-	symbolTriangle: triangle,
-	symbolWye: wye
+	symbolCircle: circle_default,
+	symbolCross: cross_default,
+	symbolDiamond: diamond_default,
+	symbolSquare: square_default,
+	symbolStar: star_default,
+	symbolTriangle: triangle_default,
+	symbolWye: wye_default
 };
 var RADIAN$1 = Math.PI / 180;
 var getSymbolFactory = function getSymbolFactory(type) {
-	return symbolFactories["symbol".concat((0, import_upperFirst.default)(type))] || circle;
+	return symbolFactories["symbol".concat((0, import_upperFirst.default)(type))] || circle_default;
 };
 var calculateAreaSize = function calculateAreaSize(size, sizeType, type) {
 	if (sizeType === "area") return size;
@@ -1224,7 +1231,8 @@ var Symbols = function Symbols(_ref) {
 	return null;
 };
 Symbols.registerSymbol = registerSymbol;
-// node_modules/recharts/es6/component/DefaultLegendContent.js
+//#endregion
+//#region node_modules/recharts/es6/component/DefaultLegendContent.js
 /**
 * @fileOverview Default Legend Content
 */
@@ -1363,13 +1371,7 @@ var DefaultLegendContent = /*#__PURE__*/ function(_PureComponent) {
 	return _createClass$18(DefaultLegendContent, [
 		{
 			key: "renderIcon",
-			value: 
-			/**
-			* Render the path of icon
-			* @param {Object} data Data of each legend item
-			* @return {String} Path element
-			*/
-			function renderIcon(data) {
+			value: function renderIcon(data) {
 				var inactiveColor = this.props.inactiveColor;
 				var halfSize = SIZE / 2;
 				var sixthSize = SIZE / 6;
@@ -1483,7 +1485,8 @@ _defineProperty$37(DefaultLegendContent, "defaultProps", {
 	verticalAlign: "middle",
 	inactiveColor: "#ccc"
 });
-// node_modules/recharts/es6/util/payload/getUniqPayload.js
+//#endregion
+//#region node_modules/recharts/es6/util/payload/getUniqPayload.js
 var import_uniqBy = /* @__PURE__ */ __toESM(require_uniqBy());
 /**
 * This is configuration option that decides how to filter for unique values only:
@@ -1497,7 +1500,8 @@ function getUniqPayload(payload, option, defaultUniqBy) {
 	if ((0, import_isFunction.default)(option)) return (0, import_uniqBy.default)(payload, option);
 	return payload;
 }
-// node_modules/recharts/es6/component/Legend.js
+//#endregion
+//#region node_modules/recharts/es6/component/Legend.js
 /**
 * @fileOverview Legend
 */
@@ -1723,18 +1727,14 @@ var Legend = /*#__PURE__*/ function(_PureComponent) {
 			value: function getDefaultPosition(style) {
 				var _this$props = this.props, layout = _this$props.layout, align = _this$props.align, verticalAlign = _this$props.verticalAlign, margin = _this$props.margin, chartWidth = _this$props.chartWidth, chartHeight = _this$props.chartHeight;
 				var hPos, vPos;
-				if (!style || (style.left === void 0 || style.left === null) && (style.right === void 0 || style.right === null)) {
-					if (align === "center" && layout === "vertical") {
-						var box = this.getBBoxSnapshot();
-						hPos = { left: ((chartWidth || 0) - box.width) / 2 };
-					} else hPos = align === "right" ? { right: margin && margin.right || 0 } : { left: margin && margin.left || 0 };
-				}
-				if (!style || (style.top === void 0 || style.top === null) && (style.bottom === void 0 || style.bottom === null)) {
-					if (verticalAlign === "middle") {
-						var _box = this.getBBoxSnapshot();
-						vPos = { top: ((chartHeight || 0) - _box.height) / 2 };
-					} else vPos = verticalAlign === "bottom" ? { bottom: margin && margin.bottom || 0 } : { top: margin && margin.top || 0 };
-				}
+				if (!style || (style.left === void 0 || style.left === null) && (style.right === void 0 || style.right === null)) if (align === "center" && layout === "vertical") {
+					var box = this.getBBoxSnapshot();
+					hPos = { left: ((chartWidth || 0) - box.width) / 2 };
+				} else hPos = align === "right" ? { right: margin && margin.right || 0 } : { left: margin && margin.left || 0 };
+				if (!style || (style.top === void 0 || style.top === null) && (style.bottom === void 0 || style.bottom === null)) if (verticalAlign === "middle") {
+					var _box = this.getBBoxSnapshot();
+					vPos = { top: ((chartHeight || 0) - _box.height) / 2 };
+				} else vPos = verticalAlign === "bottom" ? { bottom: margin && margin.bottom || 0 } : { top: margin && margin.top || 0 };
 				return _objectSpread$31(_objectSpread$31({}, hPos), vPos);
 			}
 		},
@@ -1774,11 +1774,12 @@ _defineProperty$36(Legend, "defaultProps", {
 	align: "center",
 	verticalAlign: "bottom"
 });
-// node_modules/recharts/es6/component/DefaultTooltipContent.js
+//#endregion
+//#region node_modules/recharts/es6/component/DefaultTooltipContent.js
+var import_memoize = /* @__PURE__ */ __toESM(require_memoize());
 /**
 * @fileOverview Default Tooltip Content
 */
-var import_memoize = /* @__PURE__ */ __toESM(require_memoize());
 var import_sortBy = /* @__PURE__ */ __toESM(require_sortBy());
 function _typeof$36(o) {
 	"@babel/helpers - typeof";
@@ -1956,7 +1957,8 @@ var DefaultTooltipContent = function DefaultTooltipContent(props) {
 		style: finalLabelStyle
 	}, /*#__PURE__*/ import_react.isValidElement(finalLabel) ? finalLabel : "".concat(finalLabel)), renderContent());
 };
-// node_modules/recharts/es6/util/tooltip/translate.js
+//#endregion
+//#region node_modules/recharts/es6/util/tooltip/translate.js
 function _typeof$35(o) {
 	"@babel/helpers - typeof";
 	return _typeof$35 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -2054,7 +2056,8 @@ function getTooltipTranslate(_ref4) {
 		})
 	};
 }
-// node_modules/recharts/es6/component/TooltipBoundingBox.js
+//#endregion
+//#region node_modules/recharts/es6/component/TooltipBoundingBox.js
 function _typeof$34(o) {
 	"@babel/helpers - typeof";
 	return _typeof$34 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -2292,7 +2295,8 @@ var Global = {
 		}
 	}
 };
-// node_modules/recharts/es6/component/Tooltip.js
+//#endregion
+//#region node_modules/recharts/es6/component/Tooltip.js
 /**
 * @fileOverview Tooltip
 */
@@ -2489,7 +2493,8 @@ _defineProperty$32(Tooltip, "defaultProps", {
 	},
 	wrapperStyle: {}
 });
-// node_modules/recharts/es6/component/ResponsiveContainer.js
+//#endregion
+//#region node_modules/recharts/es6/component/ResponsiveContainer.js
 /**
 * @fileOverview Wrapper component to make charts adapt to the size of parent * DOM
 */
@@ -2591,15 +2596,15 @@ function _iterableToArrayLimit$8(r, l) {
 function _arrayWithHoles$8(arr) {
 	if (Array.isArray(arr)) return arr;
 }
-var ResponsiveContainer = /*#__PURE__*/ import_react.forwardRef(function(_ref, ref) {
+var ResponsiveContainer = /*#__PURE__*/ (0, import_react.forwardRef)(function(_ref, ref) {
 	var aspect = _ref.aspect, _ref$initialDimension = _ref.initialDimension, initialDimension = _ref$initialDimension === void 0 ? {
 		width: -1,
 		height: -1
 	} : _ref$initialDimension, _ref$width = _ref.width, width = _ref$width === void 0 ? "100%" : _ref$width, _ref$height = _ref.height, height = _ref$height === void 0 ? "100%" : _ref$height, _ref$minWidth = _ref.minWidth, minWidth = _ref$minWidth === void 0 ? 0 : _ref$minWidth, minHeight = _ref.minHeight, maxHeight = _ref.maxHeight, children = _ref.children, _ref$debounce = _ref.debounce, debounce = _ref$debounce === void 0 ? 0 : _ref$debounce, id = _ref.id, className = _ref.className, onResize = _ref.onResize, _ref$style = _ref.style, style = _ref$style === void 0 ? {} : _ref$style;
-	var containerRef = import_react.useRef(null);
-	var onResizeRef = import_react.useRef();
+	var containerRef = (0, import_react.useRef)(null);
+	var onResizeRef = (0, import_react.useRef)();
 	onResizeRef.current = onResize;
-	import_react.useImperativeHandle(ref, function() {
+	(0, import_react.useImperativeHandle)(ref, function() {
 		return Object.defineProperty(containerRef.current, "current", {
 			get: function get() {
 				console.warn("The usage of ref.current.current is deprecated and will no longer be supported.");
@@ -2608,11 +2613,11 @@ var ResponsiveContainer = /*#__PURE__*/ import_react.forwardRef(function(_ref, r
 			configurable: true
 		});
 	});
-	var _useState2 = _slicedToArray$8(import_react.useState({
+	var _useState2 = _slicedToArray$8((0, import_react.useState)({
 		containerWidth: initialDimension.width,
 		containerHeight: initialDimension.height
 	}), 2), sizes = _useState2[0], setSizes = _useState2[1];
-	var setContainerSize = import_react.useCallback(function(newWidth, newHeight) {
+	var setContainerSize = (0, import_react.useCallback)(function(newWidth, newHeight) {
 		setSizes(function(prevState) {
 			var roundedWidth = Math.round(newWidth);
 			var roundedHeight = Math.round(newHeight);
@@ -2623,7 +2628,7 @@ var ResponsiveContainer = /*#__PURE__*/ import_react.forwardRef(function(_ref, r
 			};
 		});
 	}, []);
-	import_react.useEffect(function() {
+	(0, import_react.useEffect)(function() {
 		var callback = function callback(entries) {
 			var _onResizeRef$current;
 			var _entries$0$contentRec = entries[0].contentRect, containerWidth = _entries$0$contentRec.width, containerHeight = _entries$0$contentRec.height;
@@ -2635,14 +2640,14 @@ var ResponsiveContainer = /*#__PURE__*/ import_react.forwardRef(function(_ref, r
 			leading: false
 		});
 		var observer = new ResizeObserver(callback);
-		var _containerRef$current = containerRef.current.getBoundingClientRect();
-		setContainerSize(_containerRef$current.width, _containerRef$current.height);
+		var _containerRef$current = containerRef.current.getBoundingClientRect(), containerWidth = _containerRef$current.width, containerHeight = _containerRef$current.height;
+		setContainerSize(containerWidth, containerHeight);
 		observer.observe(containerRef.current);
 		return function() {
 			observer.disconnect();
 		};
 	}, [setContainerSize, debounce]);
-	var chartContent = import_react.useMemo(function() {
+	var chartContent = (0, import_react.useMemo)(function() {
 		var containerWidth = sizes.containerWidth, containerHeight = sizes.containerHeight;
 		if (containerWidth < 0 || containerHeight < 0) return null;
 		warn(isPercent(width) || isPercent(height), "The width(%s) and height(%s) are both fixed numbers,\n       maybe you don't need to use a ResponsiveContainer.", width, height);
@@ -2657,7 +2662,7 @@ var ResponsiveContainer = /*#__PURE__*/ import_react.forwardRef(function(_ref, r
 		warn(calculatedWidth > 0 || calculatedHeight > 0, "The width(%s) and height(%s) of chart should be greater than 0,\n       please check the style of container, or the props width(%s) and height(%s),\n       or add a minWidth(%s) or minHeight(%s) or use aspect(%s) to control the\n       height and width.", calculatedWidth, calculatedHeight, width, height, minWidth, minHeight, aspect);
 		var isCharts = !Array.isArray(children) && getDisplayName(children.type).endsWith("Chart");
 		return import_react.Children.map(children, function(child) {
-			if (/*#__PURE__*/ import_react.isValidElement(child)) return /*#__PURE__*/ import_react.cloneElement(child, _objectSpread$27({
+			if (/*#__PURE__*/ import_react.isValidElement(child)) return /*#__PURE__*/ (0, import_react.cloneElement)(child, _objectSpread$27({
 				width: calculatedWidth,
 				height: calculatedHeight
 			}, isCharts ? { style: _objectSpread$27({
@@ -2691,7 +2696,8 @@ var ResponsiveContainer = /*#__PURE__*/ import_react.forwardRef(function(_ref, r
 		ref: containerRef
 	}, chartContent);
 });
-// node_modules/recharts/es6/component/Cell.js
+//#endregion
+//#region node_modules/recharts/es6/component/Cell.js
 /**
 * @fileOverview Cross
 */
@@ -2699,7 +2705,8 @@ var Cell = function Cell(_props) {
 	return null;
 };
 Cell.displayName = "Cell";
-// node_modules/recharts/es6/util/DOMUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/DOMUtils.js
 function _typeof$31(o) {
 	"@babel/helpers - typeof";
 	return _typeof$31 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -2823,7 +2830,8 @@ var getOffset = function getOffset(rect) {
 		left: rect.left + window.scrollX - document.documentElement.clientLeft
 	};
 };
-// node_modules/recharts/es6/util/ReduceCSSCalc.js
+//#endregion
+//#region node_modules/recharts/es6/util/ReduceCSSCalc.js
 function _typeof$30(o) {
 	"@babel/helpers - typeof";
 	return _typeof$30 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -2915,9 +2923,9 @@ var CONVERSION_RATES = {
 	cm: 96 / 2.54,
 	mm: 96 / 25.4,
 	pt: 96 / 72,
-	pc: 16,
+	pc: 96 / 6,
 	"in": 96,
-	Q: 96 / 101.6,
+	Q: 96 / (2.54 * 40),
 	px: 1
 };
 var FIXED_CSS_LENGTH_UNITS = Object.keys(CONVERSION_RATES);
@@ -3043,7 +3051,8 @@ function reduceCSSCalc(expression) {
 	if (result === STR_NAN) return "";
 	return result;
 }
-// node_modules/recharts/es6/component/Text.js
+//#endregion
+//#region node_modules/recharts/es6/component/Text.js
 var _excluded$12 = [
 	"x",
 	"y",
@@ -3143,10 +3152,8 @@ var calculateWordWidths = function calculateWordWidths(_ref) {
 	var children = _ref.children, breakAll = _ref.breakAll, style = _ref.style;
 	try {
 		var words = [];
-		if (!(0, import_isNil.default)(children)) {
-			if (breakAll) words = children.toString().split("");
-			else words = children.toString().split(BREAKING_SPACES);
-		}
+		if (!(0, import_isNil.default)(children)) if (breakAll) words = children.toString().split("");
+		else words = children.toString().split(BREAKING_SPACES);
 		return {
 			wordsWithComputedWidth: words.map(function(word) {
 				return {
@@ -3190,11 +3197,12 @@ var calculateWordsByLines = function calculateWordsByLines(_ref2, initialWordsWi
 	if (!shouldLimitLines) return originalResult;
 	var suffix = "…";
 	var checkOverflow = function checkOverflow(index) {
-		var result = calculate(calculateWordWidths({
+		var words = calculateWordWidths({
 			breakAll,
 			style,
 			children: text.slice(0, index) + suffix
-		}).wordsWithComputedWidth);
+		}).wordsWithComputedWidth;
+		var result = calculate(words);
 		return [result.length > maxLines || findLongestLine(result).width > Number(lineWidth), result];
 	};
 	var start = 0;
@@ -3244,7 +3252,7 @@ var getWordsByLines = function getWordsByLines(_ref4) {
 var DEFAULT_FILL = "#808080";
 var Text = function Text(_ref5) {
 	var _ref5$x = _ref5.x, propsX = _ref5$x === void 0 ? 0 : _ref5$x, _ref5$y = _ref5.y, propsY = _ref5$y === void 0 ? 0 : _ref5$y, _ref5$lineHeight = _ref5.lineHeight, lineHeight = _ref5$lineHeight === void 0 ? "1em" : _ref5$lineHeight, _ref5$capHeight = _ref5.capHeight, capHeight = _ref5$capHeight === void 0 ? "0.71em" : _ref5$capHeight, _ref5$scaleToFit = _ref5.scaleToFit, scaleToFit = _ref5$scaleToFit === void 0 ? false : _ref5$scaleToFit, _ref5$textAnchor = _ref5.textAnchor, textAnchor = _ref5$textAnchor === void 0 ? "start" : _ref5$textAnchor, _ref5$verticalAnchor = _ref5.verticalAnchor, verticalAnchor = _ref5$verticalAnchor === void 0 ? "end" : _ref5$verticalAnchor, _ref5$fill = _ref5.fill, fill = _ref5$fill === void 0 ? DEFAULT_FILL : _ref5$fill, props = _objectWithoutProperties$12(_ref5, _excluded$12);
-	var wordsByLines = import_react.useMemo(function() {
+	var wordsByLines = (0, import_react.useMemo)(function() {
 		return getWordsByLines({
 			breakAll: props.breakAll,
 			children: props.children,
@@ -3273,7 +3281,9 @@ var Text = function Text(_ref5) {
 		case "middle":
 			startDy = reduceCSSCalc("calc(".concat((wordsByLines.length - 1) / 2, " * -").concat(lineHeight, " + (").concat(capHeight, " / 2))"));
 			break;
-		default: startDy = reduceCSSCalc("calc(".concat(wordsByLines.length - 1, " * -").concat(lineHeight, ")"));
+		default:
+			startDy = reduceCSSCalc("calc(".concat(wordsByLines.length - 1, " * -").concat(lineHeight, ")"));
+			break;
 	}
 	var transforms = [];
 	if (scaleToFit) {
@@ -3298,7 +3308,8 @@ var Text = function Text(_ref5) {
 		}, words);
 	}));
 };
-// node_modules/victory-vendor/es/d3-scale.js
+//#endregion
+//#region node_modules/victory-vendor/es/d3-scale.js
 var d3_scale_exports = /* @__PURE__ */ __exportAll({
 	scaleBand: () => band,
 	scaleDiverging: () => diverging,
@@ -3306,7 +3317,7 @@ var d3_scale_exports = /* @__PURE__ */ __exportAll({
 	scaleDivergingPow: () => divergingPow,
 	scaleDivergingSqrt: () => divergingSqrt,
 	scaleDivergingSymlog: () => divergingSymlog,
-	scaleIdentity: () => identity$2,
+	scaleIdentity: () => identity$1,
 	scaleImplicit: () => implicit,
 	scaleLinear: () => linear,
 	scaleLog: () => log,
@@ -3329,7 +3340,8 @@ var d3_scale_exports = /* @__PURE__ */ __exportAll({
 	scaleUtc: () => utcTime,
 	tickFormat: () => tickFormat
 });
-// node_modules/recharts-scale/es6/util/utils.js
+//#endregion
+//#region node_modules/recharts-scale/es6/util/utils.js
 var import_max = /* @__PURE__ */ __toESM(require_max());
 var import_min = /* @__PURE__ */ __toESM(require_min());
 var import_flatMap = /* @__PURE__ */ __toESM(require_flatMap());
@@ -3432,7 +3444,8 @@ var memoize$1 = function memoize(fn) {
 		return lastResult;
 	};
 };
-// node_modules/recharts-scale/es6/util/arithmetic.js
+//#endregion
+//#region node_modules/recharts-scale/es6/util/arithmetic.js
 /**
 * @fileOverview 一些公用的运算方法
 * @author xile611
@@ -3482,16 +3495,17 @@ var arithmetic_default = {
 	}),
 	uninterpolateNumber: curry(function(a, b, x) {
 		var diff = b - +a;
-		diff = diff || 1e400;
+		diff = diff || Infinity;
 		return (x - a) / diff;
 	}),
 	uninterpolateTruncation: curry(function(a, b, x) {
 		var diff = b - +a;
-		diff = diff || 1e400;
+		diff = diff || Infinity;
 		return Math.max(0, Math.min(1, (x - a) / diff));
 	})
 };
-// node_modules/recharts-scale/es6/getNiceTickValues.js
+//#endregion
+//#region node_modules/recharts-scale/es6/getNiceTickValues.js
 /**
 * @fileOverview calculate tick values of scale
 * @author xile611, arcthur
@@ -3664,11 +3678,11 @@ function getNiceTickValuesFn(_ref3) {
 	var allowDecimals = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : true;
 	var count = Math.max(tickCount, 2);
 	var _getValidInterval2 = _slicedToArray$5(getValidInterval([min, max]), 2), cormin = _getValidInterval2[0], cormax = _getValidInterval2[1];
-	if (cormin === -1e400 || cormax === 1e400) {
-		var _values = cormax === 1e400 ? [cormin].concat(_toConsumableArray$6(range$2(0, tickCount - 1).map(function() {
-			return 1e400;
+	if (cormin === -Infinity || cormax === Infinity) {
+		var _values = cormax === Infinity ? [cormin].concat(_toConsumableArray$6(range$2(0, tickCount - 1).map(function() {
+			return Infinity;
 		}))) : [].concat(_toConsumableArray$6(range$2(0, tickCount - 1).map(function() {
-			return -1e400;
+			return -Infinity;
 		})), [cormax]);
 		return min > max ? reverse(_values) : _values;
 	}
@@ -3690,7 +3704,7 @@ function getTickValuesFixedDomainFn(_ref7, tickCount) {
 	var _ref8 = _slicedToArray$5(_ref7, 2), min = _ref8[0], max = _ref8[1];
 	var allowDecimals = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : true;
 	var _getValidInterval6 = _slicedToArray$5(getValidInterval([min, max]), 2), cormin = _getValidInterval6[0], cormax = _getValidInterval6[1];
-	if (cormin === -1e400 || cormax === 1e400) return [min, max];
+	if (cormin === -Infinity || cormax === Infinity) return [min, max];
 	if (cormin === cormax) return [cormin];
 	var count = Math.max(tickCount, 2);
 	var step = getFormatStep(new decimal_default(cormax).sub(cormin).div(count - 1), allowDecimals, 0);
@@ -3699,13 +3713,15 @@ function getTickValuesFixedDomainFn(_ref7, tickCount) {
 }
 var getNiceTickValues = memoize$1(getNiceTickValuesFn);
 var getTickValuesFixedDomain = memoize$1(getTickValuesFixedDomainFn);
-// node_modules/tiny-invariant/dist/esm/tiny-invariant.js
+//#endregion
+//#region node_modules/tiny-invariant/dist/esm/tiny-invariant.js
 var prefix = "Invariant failed";
 function invariant(condition, message) {
 	if (condition) return;
 	throw new Error(prefix);
 }
-// node_modules/recharts/es6/cartesian/ErrorBar.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/ErrorBar.js
 /**
 * @fileOverview Render a group of error bar
 */
@@ -3984,7 +4000,8 @@ _defineProperty$29(ErrorBar, "defaultProps", {
 	layout: "horizontal"
 });
 _defineProperty$29(ErrorBar, "displayName", "ErrorBar");
-// node_modules/recharts/es6/util/getLegendProps.js
+//#endregion
+//#region node_modules/recharts/es6/util/getLegendProps.js
 function _typeof$28(o) {
 	"@babel/helpers - typeof";
 	return _typeof$28 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -4078,7 +4095,8 @@ var getLegendProps = function getLegendProps(_ref) {
 		item: legendItem
 	});
 };
-// node_modules/recharts/es6/util/ChartUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/ChartUtils.js
 function _typeof$27(o) {
 	"@babel/helpers - typeof";
 	return _typeof$27 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -4180,7 +4198,7 @@ function getDomainOfDataByKey(data, key, type, filterNil) {
 		var domain = flattenData.filter(function(entry) {
 			return isNumber(entry) || parseFloat(entry);
 		});
-		return domain.length ? [(0, import_min.default)(domain), (0, import_max.default)(domain)] : [1e400, -1e400];
+		return domain.length ? [(0, import_min.default)(domain), (0, import_max.default)(domain)] : [Infinity, -Infinity];
 	}
 	return (filterNil ? flattenData.filter(function(entry) {
 		return !(0, import_isNil.default)(entry);
@@ -4255,7 +4273,9 @@ var getMainColorOfGraphicItem = function getMainColorOfGraphicItem(item) {
 		case "Radar":
 			result = stroke && stroke !== "none" ? stroke : fill;
 			break;
-		default: result = fill;
+		default:
+			result = fill;
+			break;
 	}
 	return result;
 };
@@ -4399,7 +4419,8 @@ var isErrorBarRelevantForAxis = function isErrorBarRelevantForAxis(layout, axisT
 	return true;
 };
 var getDomainOfErrorBars = function getDomainOfErrorBars(data, item, dataKey, layout, axisType) {
-	var errorBars = findAllByType(item.props.children, ErrorBar).filter(function(errorBarChild) {
+	var children = item.props.children;
+	var errorBars = findAllByType(children, ErrorBar).filter(function(errorBarChild) {
 		return isErrorBarRelevantForAxis(layout, axisType, errorBarChild.props.direction);
 	});
 	if (errorBars && errorBars.length) {
@@ -4415,9 +4436,9 @@ var getDomainOfErrorBars = function getDomainOfErrorBars(data, item, dataKey, la
 				var lowerValue = mainValue[0] - Math.abs(Array.isArray(errorValue) ? errorValue[0] : errorValue);
 				var upperValue = mainValue[1] + Math.abs(Array.isArray(errorValue) ? errorValue[1] : errorValue);
 				return [Math.min(lowerValue, prevErrorArr[0]), Math.max(upperValue, prevErrorArr[1])];
-			}, [1e400, -1e400]);
+			}, [Infinity, -Infinity]);
 			return [Math.min(errorDomain[0], result[0]), Math.max(errorDomain[1], result[1])];
-		}, [1e400, -1e400]);
+		}, [Infinity, -Infinity]);
 	}
 	return null;
 };
@@ -4429,7 +4450,7 @@ var parseErrorBarsOfAxis = function parseErrorBarsOfAxis(data, items, dataKey, a
 	});
 	if (domains && domains.length) return domains.reduce(function(result, entry) {
 		return [Math.min(result[0], entry[0]), Math.max(result[1], entry[1])];
-	}, [1e400, -1e400]);
+	}, [Infinity, -Infinity]);
 	return null;
 };
 /**
@@ -4449,7 +4470,7 @@ var getDomainOfItemsWithSameAxis = function getDomainOfItemsWithSameAxis(data, i
 	});
 	if (type === "number") return domains.reduce(function(result, entry) {
 		return [Math.min(result[0], entry[0]), Math.max(result[1], entry[1])];
-	}, [1e400, -1e400]);
+	}, [Infinity, -Infinity]);
 	var tag = {};
 	return domains.reduce(function(result, entry) {
 		for (var i = 0, len = entry.length; i < len; i++) if (!tag[entry[i]]) {
@@ -4663,10 +4684,10 @@ var STACK_OFFSET_MAP = {
 			}
 		}
 	},
-	expand,
-	none: none$1,
-	silhouette,
-	wiggle,
+	expand: expand_default,
+	none: none_default,
+	silhouette: silhouette_default,
+	wiggle: wiggle_default,
 	positive: function offsetPositive(series) {
 		var n = series.length;
 		if (n <= 0) return;
@@ -4691,9 +4712,9 @@ var getStackedData = function getStackedData(data, stackItems, offsetType) {
 		return item.props.dataKey;
 	});
 	var offsetAccessor = STACK_OFFSET_MAP[offsetType];
-	return stack().keys(dataKeys).value(function(d, key) {
+	return stack_default().keys(dataKeys).value(function(d, key) {
 		return +getValueByDataKey(d, key, 0);
-	}).order(none).offset(offsetAccessor)(data);
+	}).order(none_default$1).offset(offsetAccessor)(data);
 };
 var getStackGroupsByAxisId = function getStackGroupsByAxisId(data, _items, numericAxisId, cateAxisId, offsetType, reverseStackOrder) {
 	if (!data) return null;
@@ -4802,17 +4823,17 @@ var getStackedDataOfItem = function getStackedDataOfItem(item, stackGroups) {
 var getDomainOfSingle = function getDomainOfSingle(data) {
 	return data.reduce(function(result, entry) {
 		return [(0, import_min.default)(entry.concat([result[0]]).filter(isNumber)), (0, import_max.default)(entry.concat([result[1]]).filter(isNumber))];
-	}, [1e400, -1e400]);
+	}, [Infinity, -Infinity]);
 };
 var getDomainOfStackGroups = function getDomainOfStackGroups(stackGroups, startIndex, endIndex) {
 	return Object.keys(stackGroups).reduce(function(result, stackId) {
 		var domain = stackGroups[stackId].stackedData.reduce(function(res, entry) {
 			var s = getDomainOfSingle(entry.slice(startIndex, endIndex + 1));
 			return [Math.min(res[0], s[0]), Math.max(res[1], s[1])];
-		}, [1e400, -1e400]);
+		}, [Infinity, -Infinity]);
 		return [Math.min(domain[0], result[0]), Math.max(domain[1], result[1])];
-	}, [1e400, -1e400]).map(function(result) {
-		return result === 1e400 || result === -1e400 ? 0 : result;
+	}, [Infinity, -Infinity]).map(function(result) {
+		return result === Infinity || result === -Infinity ? 0 : result;
 	});
 };
 var MIN_VALUE_REG = /^dataMin[\s]*-[\s]*([0-9]+([.]{1}[0-9]+){0,1})$/;
@@ -4851,13 +4872,13 @@ var getBandSizeOfAxis = function getBandSizeOfAxis(axis, ticks, isBar) {
 		var orderedTicks = (0, import_sortBy.default)(ticks, function(o) {
 			return o.coordinate;
 		});
-		var bandSize = 1e400;
+		var bandSize = Infinity;
 		for (var i = 1, len = orderedTicks.length; i < len; i++) {
 			var cur = orderedTicks[i];
 			var prev = orderedTicks[i - 1];
 			bandSize = Math.min((cur.coordinate || 0) - (prev.coordinate || 0), bandSize);
 		}
-		return bandSize === 1e400 ? 0 : bandSize;
+		return bandSize === Infinity ? 0 : bandSize;
 	}
 	return isBar ? void 0 : 0;
 };
@@ -4889,7 +4910,8 @@ var getTooltipItem = function getTooltipItem(graphicalItem, payload) {
 		hide
 	});
 };
-// node_modules/recharts/es6/util/PolarUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/PolarUtils.js
 function _typeof$26(o) {
 	"@babel/helpers - typeof";
 	return _typeof$26 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -4996,9 +5018,10 @@ var reverseFormatAngleOfSetor = function reverseFormatAngleOfSetor(angle, _ref4)
 	return angle + Math.min(startCnt, endCnt) * 360;
 };
 var inRangeOfSector = function inRangeOfSector(_ref5, sector) {
+	var x = _ref5.x, y = _ref5.y;
 	var _getAngleOfPoint = getAngleOfPoint({
-		x: _ref5.x,
-		y: _ref5.y
+		x,
+		y
 	}, sector), radius = _getAngleOfPoint.radius, angle = _getAngleOfPoint.angle;
 	var innerRadius = sector.innerRadius, outerRadius = sector.outerRadius;
 	if (radius < innerRadius || radius > outerRadius) return false;
@@ -5021,7 +5044,8 @@ var inRangeOfSector = function inRangeOfSector(_ref5, sector) {
 	});
 	return null;
 };
-// node_modules/recharts/es6/component/Label.js
+//#endregion
+//#region node_modules/recharts/es6/component/Label.js
 function _typeof$25(o) {
 	"@babel/helpers - typeof";
 	return _typeof$25 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -5339,12 +5363,12 @@ function Label(_ref4) {
 	var _ref4$offset = _ref4.offset, offset = _ref4$offset === void 0 ? 5 : _ref4$offset, restProps = _objectWithoutProperties$10(_ref4, _excluded$10);
 	var props = _objectSpread$22({ offset }, restProps);
 	var viewBox = props.viewBox, position = props.position, value = props.value, children = props.children, content = props.content, _props$className = props.className, className = _props$className === void 0 ? "" : _props$className, textBreakAll = props.textBreakAll;
-	if (!viewBox || (0, import_isNil.default)(value) && (0, import_isNil.default)(children) && !/*#__PURE__*/ import_react.isValidElement(content) && !(0, import_isFunction.default)(content)) return null;
-	if (/*#__PURE__*/ import_react.isValidElement(content)) return /*#__PURE__*/ import_react.cloneElement(content, props);
+	if (!viewBox || (0, import_isNil.default)(value) && (0, import_isNil.default)(children) && !/*#__PURE__*/ (0, import_react.isValidElement)(content) && !(0, import_isFunction.default)(content)) return null;
+	if (/*#__PURE__*/ (0, import_react.isValidElement)(content)) return /*#__PURE__*/ (0, import_react.cloneElement)(content, props);
 	var label;
 	if ((0, import_isFunction.default)(content)) {
-		label = /*#__PURE__*/ import_react.createElement(content, props);
-		if (/*#__PURE__*/ import_react.isValidElement(label)) return label;
+		label = /*#__PURE__*/ (0, import_react.createElement)(content, props);
+		if (/*#__PURE__*/ (0, import_react.isValidElement)(label)) return label;
 	} else label = getLabel(props);
 	var isPolarLabel = isPolar(viewBox);
 	var attrs = filterProps(props, true);
@@ -5399,8 +5423,8 @@ var parseLabel = function parseLabel(label, viewBox) {
 		viewBox,
 		value: label
 	});
-	if (/*#__PURE__*/ import_react.isValidElement(label)) {
-		if (label.type === Label) return /*#__PURE__*/ import_react.cloneElement(label, {
+	if (/*#__PURE__*/ (0, import_react.isValidElement)(label)) {
+		if (label.type === Label) return /*#__PURE__*/ (0, import_react.cloneElement)(label, {
 			key: "label-implicit",
 			viewBox
 		});
@@ -5424,7 +5448,7 @@ var renderCallByParent$1 = function renderCallByParent(parentProps, viewBox) {
 	var children = parentProps.children;
 	var parentViewBox = parseViewBox(parentProps);
 	var explicitChildren = findAllByType(children, Label).map(function(child, index) {
-		return /*#__PURE__*/ import_react.cloneElement(child, {
+		return /*#__PURE__*/ (0, import_react.cloneElement)(child, {
 			viewBox: viewBox || parentViewBox,
 			key: "label-".concat(index)
 		});
@@ -5434,7 +5458,8 @@ var renderCallByParent$1 = function renderCallByParent(parentProps, viewBox) {
 };
 Label.parseViewBox = parseViewBox;
 Label.renderCallByParent = renderCallByParent$1;
-// node_modules/recharts/es6/component/LabelList.js
+//#endregion
+//#region node_modules/recharts/es6/component/LabelList.js
 var import_last = /* @__PURE__ */ __toESM(require_last());
 function _typeof$24(o) {
 	"@babel/helpers - typeof";
@@ -5595,8 +5620,9 @@ function parseLabelList(label, data) {
 function renderCallByParent(parentProps, data) {
 	var checkPropsLabel = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : true;
 	if (!parentProps || !parentProps.children && checkPropsLabel && !parentProps.label) return null;
-	var explicitChildren = findAllByType(parentProps.children, LabelList).map(function(child, index) {
-		return /*#__PURE__*/ import_react.cloneElement(child, {
+	var children = parentProps.children;
+	var explicitChildren = findAllByType(children, LabelList).map(function(child, index) {
+		return /*#__PURE__*/ (0, import_react.cloneElement)(child, {
 			data,
 			key: "labelList-".concat(index)
 		});
@@ -5605,7 +5631,8 @@ function renderCallByParent(parentProps, data) {
 	return [parseLabelList(parentProps.label, data)].concat(_toConsumableArray$3(explicitChildren));
 }
 LabelList.renderCallByParent = renderCallByParent;
-// node_modules/recharts/es6/shape/Sector.js
+//#endregion
+//#region node_modules/recharts/es6/shape/Sector.js
 /**
 * @fileOverview Sector
 */
@@ -5692,8 +5719,8 @@ var getTangentCircle = function getTangentCircle(_ref) {
 	};
 };
 var getSectorPath = function getSectorPath(_ref2) {
-	var cx = _ref2.cx, cy = _ref2.cy, innerRadius = _ref2.innerRadius, outerRadius = _ref2.outerRadius, startAngle = _ref2.startAngle;
-	var angle = getDeltaAngle(startAngle, _ref2.endAngle);
+	var cx = _ref2.cx, cy = _ref2.cy, innerRadius = _ref2.innerRadius, outerRadius = _ref2.outerRadius, startAngle = _ref2.startAngle, endAngle = _ref2.endAngle;
+	var angle = getDeltaAngle(startAngle, endAngle);
 	var tempEndAngle = startAngle + angle;
 	var outerStartPoint = polarToCartesian(cx, cy, outerRadius, startAngle);
 	var outerEndPoint = polarToCartesian(cx, cy, outerRadius, tempEndAngle);
@@ -5810,7 +5837,8 @@ var Sector = function Sector(sectorProps) {
 		role: "img"
 	}));
 };
-// node_modules/recharts/es6/shape/Curve.js
+//#endregion
+//#region node_modules/recharts/es6/shape/Curve.js
 /**
 * @fileOverview Curve
 */
@@ -5879,17 +5907,17 @@ function _toPrimitive$22(t, r) {
 	return ("string" === r ? String : Number)(t);
 }
 var CURVE_FACTORIES = {
-	curveBasisClosed: basisClosed,
-	curveBasisOpen: basisOpen,
-	curveBasis: basis,
+	curveBasisClosed: basisClosed_default,
+	curveBasisOpen: basisOpen_default,
+	curveBasis: basis_default,
 	curveBumpX: bumpX,
 	curveBumpY: bumpY,
-	curveLinearClosed: linearClosed,
-	curveLinear,
+	curveLinearClosed: linearClosed_default,
+	curveLinear: linear_default,
 	curveMonotoneX: monotoneX,
 	curveMonotoneY: monotoneY,
-	curveNatural: natural,
-	curveStep: step,
+	curveNatural: natural_default,
+	curveStep: step_default,
 	curveStepAfter: stepAfter,
 	curveStepBefore: stepBefore
 };
@@ -5906,7 +5934,7 @@ var getCurveFactory = function getCurveFactory(type, layout) {
 	if ((0, import_isFunction.default)(type)) return type;
 	var name = "curve".concat((0, import_upperFirst.default)(type));
 	if ((name === "curveMonotone" || name === "curveBump") && layout) return CURVE_FACTORIES["".concat(name).concat(layout === "vertical" ? "Y" : "X")];
-	return CURVE_FACTORIES[name] || curveLinear;
+	return CURVE_FACTORIES[name] || linear_default;
 };
 /**
 * Calculate the path of curve. Returns null if points is an empty array.
@@ -5926,18 +5954,18 @@ var getPath$1 = function getPath(_ref) {
 		var areaPoints = formatPoints.map(function(entry, index) {
 			return _objectSpread$19(_objectSpread$19({}, entry), {}, { base: formatBaseLine[index] });
 		});
-		if (layout === "vertical") lineFunction = area().y(getY).x1(getX).x0(function(d) {
+		if (layout === "vertical") lineFunction = area_default().y(getY).x1(getX).x0(function(d) {
 			return d.base.x;
 		});
-		else lineFunction = area().x(getX).y1(getY).y0(function(d) {
+		else lineFunction = area_default().x(getX).y1(getY).y0(function(d) {
 			return d.base.y;
 		});
 		lineFunction.defined(defined).curve(curveFactory);
 		return lineFunction(areaPoints);
 	}
-	if (layout === "vertical" && isNumber(baseLine)) lineFunction = area().y(getY).x1(getX).x0(baseLine);
-	else if (isNumber(baseLine)) lineFunction = area().x(getX).y1(getY).y0(baseLine);
-	else lineFunction = line().x(getX).y(getY);
+	if (layout === "vertical" && isNumber(baseLine)) lineFunction = area_default().y(getY).x1(getX).x0(baseLine);
+	else if (isNumber(baseLine)) lineFunction = area_default().x(getX).y1(getY).y0(baseLine);
+	else lineFunction = line_default().x(getX).y(getY);
 	lineFunction.defined(defined).curve(curveFactory);
 	return lineFunction(formatPoints);
 };
@@ -5951,7 +5979,8 @@ var Curve = function Curve(props) {
 		ref: pathRef
 	}));
 };
-// node_modules/recharts/es6/shape/Rectangle.js
+//#endregion
+//#region node_modules/recharts/es6/shape/Rectangle.js
 /**
 * @fileOverview Rectangle
 */
@@ -6118,9 +6147,9 @@ var defaultProps$2 = {
 };
 var Rectangle = function Rectangle(rectangleProps) {
 	var props = _objectSpread$18(_objectSpread$18({}, defaultProps$2), rectangleProps);
-	var pathRef = import_react.useRef();
-	var _useState2 = _slicedToArray$3(import_react.useState(-1), 2), totalLength = _useState2[0], setTotalLength = _useState2[1];
-	import_react.useEffect(function() {
+	var pathRef = (0, import_react.useRef)();
+	var _useState2 = _slicedToArray$3((0, import_react.useState)(-1), 2), totalLength = _useState2[0], setTotalLength = _useState2[1];
+	(0, import_react.useEffect)(function() {
 		if (pathRef.current && pathRef.current.getTotalLength) try {
 			var pathTotalLength = pathRef.current.getTotalLength();
 			if (pathTotalLength) setTotalLength(pathTotalLength);
@@ -6169,7 +6198,8 @@ var Rectangle = function Rectangle(rectangleProps) {
 		})));
 	});
 };
-// node_modules/recharts/es6/shape/Dot.js
+//#endregion
+//#region node_modules/recharts/es6/shape/Dot.js
 /**
 * @fileOverview Dot
 */
@@ -6194,7 +6224,8 @@ var Dot = function Dot(props) {
 	}));
 	return null;
 };
-// node_modules/recharts/es6/shape/Cross.js
+//#endregion
+//#region node_modules/recharts/es6/shape/Cross.js
 /**
 * @fileOverview Cross
 */
@@ -6314,12 +6345,13 @@ var Cross = function Cross(_ref) {
 		d: getPath(x, y, width, height, top, left)
 	}));
 };
-// node_modules/recharts/es6/shape/Trapezoid.js
+//#endregion
+//#region node_modules/recharts/es6/shape/Trapezoid.js
+var import_isPlainObject = /* @__PURE__ */ __toESM(require_isPlainObject());
+var import_isBoolean = /* @__PURE__ */ __toESM(require_isBoolean());
 /**
 * @fileOverview Rectangle
 */
-var import_isPlainObject = /* @__PURE__ */ __toESM(require_isPlainObject());
-var import_isBoolean = /* @__PURE__ */ __toESM(require_isBoolean());
 function _typeof$19(o) {
 	"@babel/helpers - typeof";
 	return _typeof$19 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -6449,9 +6481,9 @@ var defaultProps$1 = {
 };
 var Trapezoid = function Trapezoid(props) {
 	var trapezoidProps = _objectSpread$16(_objectSpread$16({}, defaultProps$1), props);
-	var pathRef = import_react.useRef();
-	var _useState2 = _slicedToArray$2(import_react.useState(-1), 2), totalLength = _useState2[0], setTotalLength = _useState2[1];
-	import_react.useEffect(function() {
+	var pathRef = (0, import_react.useRef)();
+	var _useState2 = _slicedToArray$2((0, import_react.useState)(-1), 2), totalLength = _useState2[0], setTotalLength = _useState2[1];
+	(0, import_react.useEffect)(function() {
 		if (pathRef.current && pathRef.current.getTotalLength) try {
 			var pathTotalLength = pathRef.current.getTotalLength();
 			if (pathTotalLength) setTotalLength(pathTotalLength);
@@ -6501,7 +6533,8 @@ var Trapezoid = function Trapezoid(props) {
 		})));
 	});
 };
-// node_modules/recharts/es6/util/ActiveShapeUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/ActiveShapeUtils.js
 var _excluded$7 = [
 	"option",
 	"shapeType",
@@ -6619,13 +6652,13 @@ function ShapeSelector(_ref) {
 	}
 }
 function getPropsFromShapeOption(option) {
-	if (/*#__PURE__*/ import_react.isValidElement(option)) return option.props;
+	if (/*#__PURE__*/ (0, import_react.isValidElement)(option)) return option.props;
 	return option;
 }
 function Shape(_ref2) {
 	var option = _ref2.option, shapeType = _ref2.shapeType, _ref2$propTransformer = _ref2.propTransformer, propTransformer = _ref2$propTransformer === void 0 ? defaultPropTransformer : _ref2$propTransformer, _ref2$activeClassName = _ref2.activeClassName, activeClassName = _ref2$activeClassName === void 0 ? "recharts-active-shape" : _ref2$activeClassName, isActive = _ref2.isActive, props = _objectWithoutProperties$7(_ref2, _excluded$7);
 	var shape;
-	if (/*#__PURE__*/ import_react.isValidElement(option)) shape = /*#__PURE__*/ import_react.cloneElement(option, _objectSpread$15(_objectSpread$15({}, props), getPropsFromShapeOption(option)));
+	if (/*#__PURE__*/ (0, import_react.isValidElement)(option)) shape = /*#__PURE__*/ (0, import_react.cloneElement)(option, _objectSpread$15(_objectSpread$15({}, props), getPropsFromShapeOption(option)));
 	else if ((0, import_isFunction.default)(option)) shape = option(props);
 	else if ((0, import_isPlainObject.default)(option) && !(0, import_isBoolean.default)(option)) {
 		var nextProps = propTransformer(option, props);
@@ -6722,7 +6755,8 @@ function getActiveShapeIndexForTooltip(_ref3) {
 	});
 	return itemData.indexOf(activeItemMatches[activeItemMatches.length - 1]);
 }
-// node_modules/recharts/es6/util/CssPrefixUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/CssPrefixUtils.js
 var import_range = /* @__PURE__ */ __toESM(require_range());
 function _typeof$17(o) {
 	"@babel/helpers - typeof";
@@ -6795,7 +6829,8 @@ var generatePrefixStyle = function generatePrefixStyle(name, value) {
 	result[name] = value;
 	return result;
 };
-// node_modules/recharts/es6/cartesian/Brush.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/Brush.js
 /**
 * @fileOverview Brush
 */
@@ -7379,14 +7414,16 @@ _defineProperty$16(Brush, "defaultProps", {
 	leaveTimeOut: 1e3,
 	alwaysShowText: false
 });
-// node_modules/recharts/es6/util/IfOverflowMatches.js
+//#endregion
+//#region node_modules/recharts/es6/util/IfOverflowMatches.js
 var ifOverflowMatches = function ifOverflowMatches(props, value) {
 	var alwaysShow = props.alwaysShow;
 	var ifOverflow = props.ifOverflow;
 	if (alwaysShow) ifOverflow = "extendDomain";
 	return ifOverflow === value;
 };
-// node_modules/recharts/es6/util/BarUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/BarUtils.js
 var import_mapValues = /* @__PURE__ */ __toESM(require_mapValues());
 var import_every = /* @__PURE__ */ __toESM(require_every());
 var _excluded$6 = ["x", "y"];
@@ -7518,7 +7555,8 @@ var minPointSizeCallback = function minPointSizeCallback(minPointSize) {
 		return defaultValue;
 	};
 };
-// node_modules/recharts/es6/cartesian/Bar.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/Bar.js
 /**
 * @fileOverview Render a group of bar
 */
@@ -7800,8 +7838,8 @@ var Bar = /*#__PURE__*/ function(_PureComponent) {
 			key: "renderErrorBar",
 			value: function renderErrorBar(needClip, clipPathId) {
 				if (this.props.isAnimationActive && !this.state.isAnimationFinished) return null;
-				var _this$props5 = this.props, data = _this$props5.data, xAxis = _this$props5.xAxis, yAxis = _this$props5.yAxis, layout = _this$props5.layout;
-				var errorBarItems = findAllByType(_this$props5.children, ErrorBar);
+				var _this$props5 = this.props, data = _this$props5.data, xAxis = _this$props5.xAxis, yAxis = _this$props5.yAxis, layout = _this$props5.layout, children = _this$props5.children;
+				var errorBarItems = findAllByType(children, ErrorBar);
 				if (!errorBarItems) return null;
 				var offset = layout === "vertical" ? data[0].height / 2 : data[0].width / 2;
 				var dataPointFormatter = function dataPointFormatter(dataPoint, dataKey) {
@@ -7982,7 +8020,8 @@ _defineProperty$14(Bar, "getComposedData", function(_ref2) {
 		layout
 	}, offset);
 });
-// node_modules/recharts/es6/util/CartesianUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/CartesianUtils.js
 function _typeof$13(o) {
 	"@babel/helpers - typeof";
 	return _typeof$13 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -8085,7 +8124,7 @@ var formatAxisMap = function formatAxisMap(props, axisMap, offset, axisType, cha
 		var calculatedPadding, range, x, y, needSpace;
 		if (axis.type === "number" && (axis.padding === "gap" || axis.padding === "no-gap")) {
 			var diff = domain[1] - domain[0];
-			var smallestDistanceBetweenValues = 1e400;
+			var smallestDistanceBetweenValues = Infinity;
 			var sortedValues = axis.categoricalDomain.sort(compareValues);
 			sortedValues.forEach(function(value, index) {
 				if (index > 0) smallestDistanceBetweenValues = Math.min((value || 0) - (sortedValues[index - 1] || 0), smallestDistanceBetweenValues);
@@ -8271,7 +8310,8 @@ var getAngledRectangleWidth = function getAngledRectangleWidth(_ref6) {
 	var angledWidth = angleRadians > angleThreshold && angleRadians < Math.PI - angleThreshold ? height / Math.sin(angleRadians) : width / Math.cos(angleRadians);
 	return Math.abs(angledWidth);
 };
-// node_modules/recharts/es6/util/calculateViewBox.js
+//#endregion
+//#region node_modules/recharts/es6/util/calculateViewBox.js
 var import_find = /* @__PURE__ */ __toESM(require_find());
 /**
 * This is memoized because the viewBox is unlikely to change often
@@ -8299,14 +8339,15 @@ var calculateViewBox = (0, import_memoize.default)(function(offset) {
 		offset.height
 	].join("");
 });
-// node_modules/recharts/es6/context/chartLayoutContext.js
-var XAxisContext = /*#__PURE__*/ import_react.createContext(void 0);
-var YAxisContext = /*#__PURE__*/ import_react.createContext(void 0);
-var ViewBoxContext = /*#__PURE__*/ import_react.createContext(void 0);
-var OffsetContext = /*#__PURE__*/ import_react.createContext({});
-var ClipPathIdContext = /*#__PURE__*/ import_react.createContext(void 0);
-var ChartHeightContext = /*#__PURE__*/ import_react.createContext(0);
-var ChartWidthContext = /*#__PURE__*/ import_react.createContext(0);
+//#endregion
+//#region node_modules/recharts/es6/context/chartLayoutContext.js
+var XAxisContext = /*#__PURE__*/ (0, import_react.createContext)(void 0);
+var YAxisContext = /*#__PURE__*/ (0, import_react.createContext)(void 0);
+var ViewBoxContext = /*#__PURE__*/ (0, import_react.createContext)(void 0);
+var OffsetContext = /*#__PURE__*/ (0, import_react.createContext)({});
+var ClipPathIdContext = /*#__PURE__*/ (0, import_react.createContext)(void 0);
+var ChartHeightContext = /*#__PURE__*/ (0, import_react.createContext)(0);
+var ChartWidthContext = /*#__PURE__*/ (0, import_react.createContext)(0);
 /**
 * Will add all the properties required to render all individual Recharts components into a React Context.
 *
@@ -8324,7 +8365,7 @@ var ChartLayoutContextProvider = function ChartLayoutContextProvider(props) {
 	return /*#__PURE__*/ import_react.createElement(XAxisContext.Provider, { value: xAxisMap }, /*#__PURE__*/ import_react.createElement(YAxisContext.Provider, { value: yAxisMap }, /*#__PURE__*/ import_react.createElement(OffsetContext.Provider, { value: offset }, /*#__PURE__*/ import_react.createElement(ViewBoxContext.Provider, { value: viewBox }, /*#__PURE__*/ import_react.createElement(ClipPathIdContext.Provider, { value: clipPathId }, /*#__PURE__*/ import_react.createElement(ChartHeightContext.Provider, { value: height }, /*#__PURE__*/ import_react.createElement(ChartWidthContext.Provider, { value: width }, children)))))));
 };
 var useClipPathId = function useClipPathId() {
-	return import_react.useContext(ClipPathIdContext);
+	return (0, import_react.useContext)(ClipPathIdContext);
 };
 /**
 * This either finds and returns Axis by the specified ID, or throws an exception if an axis with this ID does not exist.
@@ -8334,10 +8375,10 @@ var useClipPathId = function useClipPathId() {
 * @throws Error if no axis with this ID exists
 */
 var useXAxisOrThrow = function useXAxisOrThrow(xAxisId) {
-	var xAxisMap = import_react.useContext(XAxisContext);
-	xAxisMap ?? invariant(false);
+	var xAxisMap = (0, import_react.useContext)(XAxisContext);
+	!(xAxisMap != null) && invariant(false);
 	var xAxis = xAxisMap[xAxisId];
-	xAxis ?? invariant(false);
+	!(xAxis != null) && invariant(false);
 	return xAxis;
 };
 /**
@@ -8349,7 +8390,7 @@ var useXAxisOrThrow = function useXAxisOrThrow(xAxisId) {
 * @returns X axisOptions, or undefined - if there are no X axes
 */
 var useArbitraryXAxis = function useArbitraryXAxis() {
-	return getAnyElementOfObject(import_react.useContext(XAxisContext));
+	return getAnyElementOfObject((0, import_react.useContext)(XAxisContext));
 };
 /**
 * This hooks will:
@@ -8360,7 +8401,7 @@ var useArbitraryXAxis = function useArbitraryXAxis() {
 * @returns Either Y axisOptions, or undefined if there are no Y axes
 */
 var useYAxisWithFiniteDomainOrRandom = function useYAxisWithFiniteDomainOrRandom() {
-	var yAxisMap = import_react.useContext(YAxisContext);
+	var yAxisMap = (0, import_react.useContext)(YAxisContext);
 	return (0, import_find.default)(yAxisMap, function(axis) {
 		return (0, import_every.default)(axis.domain, Number.isFinite);
 	}) || getAnyElementOfObject(yAxisMap);
@@ -8373,25 +8414,26 @@ var useYAxisWithFiniteDomainOrRandom = function useYAxisWithFiniteDomainOrRandom
 * @throws Error if no axis with this ID exists
 */
 var useYAxisOrThrow = function useYAxisOrThrow(yAxisId) {
-	var yAxisMap = import_react.useContext(YAxisContext);
-	yAxisMap ?? invariant(false);
+	var yAxisMap = (0, import_react.useContext)(YAxisContext);
+	!(yAxisMap != null) && invariant(false);
 	var yAxis = yAxisMap[yAxisId];
-	yAxis ?? invariant(false);
+	!(yAxis != null) && invariant(false);
 	return yAxis;
 };
 var useViewBox = function useViewBox() {
-	return import_react.useContext(ViewBoxContext);
+	return (0, import_react.useContext)(ViewBoxContext);
 };
 var useOffset = function useOffset() {
-	return import_react.useContext(OffsetContext);
+	return (0, import_react.useContext)(OffsetContext);
 };
 var useChartWidth = function useChartWidth() {
-	return import_react.useContext(ChartWidthContext);
+	return (0, import_react.useContext)(ChartWidthContext);
 };
 var useChartHeight = function useChartHeight() {
-	return import_react.useContext(ChartHeightContext);
+	return (0, import_react.useContext)(ChartHeightContext);
 };
-// node_modules/recharts/es6/cartesian/ReferenceLine.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/ReferenceLine.js
 /**
 * @fileOverview Reference Line
 */
@@ -8668,7 +8710,8 @@ _defineProperty$12(ReferenceLine, "defaultProps", {
 	strokeWidth: 1,
 	position: "middle"
 });
-// node_modules/recharts/es6/cartesian/ReferenceDot.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/ReferenceDot.js
 /**
 * @fileOverview Reference Dot
 */
@@ -8864,7 +8907,8 @@ _defineProperty$11(ReferenceDot, "renderDot", function(option, props) {
 	}));
 	return dot;
 });
-// node_modules/recharts/es6/cartesian/ReferenceArea.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/ReferenceArea.js
 /**
 * @fileOverview Reference Line
 */
@@ -9054,7 +9098,8 @@ _defineProperty$10(ReferenceArea, "renderRect", function(option, props) {
 	else rect = /*#__PURE__*/ import_react.createElement(Rectangle, _extends$7({}, props, { className: "recharts-reference-area-rect" }));
 	return rect;
 });
-// node_modules/recharts/es6/util/getEveryNthWithCondition.js
+//#endregion
+//#region node_modules/recharts/es6/util/getEveryNthWithCondition.js
 /**
 * Given an array and a number N, return a new array which contains every nTh
 * element of the input array. For n below 1, an empty array is returned.
@@ -9072,7 +9117,8 @@ function getEveryNthWithCondition(array, n, isValid) {
 	else return;
 	return result;
 }
-// node_modules/recharts/es6/util/TickUtils.js
+//#endregion
+//#region node_modules/recharts/es6/util/TickUtils.js
 function getAngledTickWidth(contentSize, unitSize, angle) {
 	return getAngledRectangleWidth({
 		width: contentSize.width + unitSize.width,
@@ -9099,7 +9145,8 @@ function isVisible(sign, tickPosition, getSize, start, end) {
 function getNumberIntervalTicks(ticks, interval) {
 	return getEveryNthWithCondition(ticks, interval + 1);
 }
-// node_modules/recharts/es6/cartesian/getEquidistantTicks.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/getEquidistantTicks.js
 function getEquidistantTicks(sign, boundaries, getTickSize, ticks, minTickGap) {
 	var result = (ticks || []).slice();
 	var initialStart = boundaries.start, end = boundaries.end;
@@ -9133,7 +9180,8 @@ function getEquidistantTicks(sign, boundaries, getTickSize, ticks, minTickGap) {
 	}
 	return [];
 }
-// node_modules/recharts/es6/cartesian/getTicks.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/getTicks.js
 function _typeof$9(o) {
 	"@babel/helpers - typeof";
 	return _typeof$9 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -9280,7 +9328,8 @@ function getTicks(props, fontSize, letterSpacing) {
 		return entry.isShow;
 	});
 }
-// node_modules/recharts/es6/cartesian/CartesianAxis.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/CartesianAxis.js
 /**
 * @fileOverview Cartesian Axis
 */
@@ -9508,6 +9557,7 @@ var CartesianAxis = /*#__PURE__*/ function(_Component) {
 						y1 = y2 + sign * finalTickSize;
 						ty = y1 + sign * tickMargin;
 						tx = tickCoord;
+						break;
 				}
 				return {
 					line: {
@@ -9535,7 +9585,9 @@ var CartesianAxis = /*#__PURE__*/ function(_Component) {
 					case "right":
 						textAnchor = mirror ? "end" : "start";
 						break;
-					default: textAnchor = "middle";
+					default:
+						textAnchor = "middle";
+						break;
 				}
 				return textAnchor;
 			}
@@ -9553,7 +9605,9 @@ var CartesianAxis = /*#__PURE__*/ function(_Component) {
 					case "top":
 						verticalAnchor = mirror ? "start" : "end";
 						break;
-					default: verticalAnchor = mirror ? "end" : "start";
+					default:
+						verticalAnchor = mirror ? "end" : "start";
+						break;
 				}
 				return verticalAnchor;
 			}
@@ -9585,15 +9639,7 @@ var CartesianAxis = /*#__PURE__*/ function(_Component) {
 		},
 		{
 			key: "renderTicks",
-			value: 
-			/**
-			* render the ticks
-			* @param {Array} ticks The ticks to actually render (overrides what was passed in props)
-			* @param {string} fontSize Fontsize to consider for tick spacing
-			* @param {string} letterSpacing Letterspacing to consider for tick spacing
-			* @return {ReactComponent} renderedTicks
-			*/
-			function renderTicks(ticks, fontSize, letterSpacing) {
+			value: function renderTicks(ticks, fontSize, letterSpacing) {
 				var _this2 = this;
 				var _this$props6 = this.props, tickLine = _this$props6.tickLine, stroke = _this$props6.stroke, tick = _this$props6.tick, tickFormatter = _this$props6.tickFormatter, unit = _this$props6.unit;
 				var finalTicks = getTicks(_objectSpread$5(_objectSpread$5({}, this.props), {}, { ticks }), fontSize, letterSpacing);
@@ -9678,7 +9724,8 @@ _defineProperty$8(CartesianAxis, "defaultProps", {
 	tickMargin: 2,
 	interval: "preserveEnd"
 });
-// node_modules/recharts/es6/cartesian/CartesianGrid.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/CartesianGrid.js
 /**
 * @fileOverview Cartesian Grid
 */
@@ -10001,7 +10048,8 @@ function CartesianGrid(props) {
 	})), /*#__PURE__*/ import_react.createElement(HorizontalStripes, _extends$5({}, propsIncludingDefaults, { horizontalPoints })), /*#__PURE__*/ import_react.createElement(VerticalStripes, _extends$5({}, propsIncludingDefaults, { verticalPoints })));
 }
 CartesianGrid.displayName = "CartesianGrid";
-// node_modules/recharts/es6/cartesian/Line.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/Line.js
 /**
 * @fileOverview Line
 */
@@ -10264,8 +10312,8 @@ var Line = /*#__PURE__*/ function(_PureComponent) {
 			key: "renderErrorBar",
 			value: function renderErrorBar(needClip, clipPathId) {
 				if (this.props.isAnimationActive && !this.state.isAnimationFinished) return null;
-				var _this$props = this.props, points = _this$props.points, xAxis = _this$props.xAxis, yAxis = _this$props.yAxis, layout = _this$props.layout;
-				var errorBarItems = findAllByType(_this$props.children, ErrorBar);
+				var _this$props = this.props, points = _this$props.points, xAxis = _this$props.xAxis, yAxis = _this$props.yAxis, layout = _this$props.layout, children = _this$props.children;
+				var errorBarItems = findAllByType(children, ErrorBar);
 				if (!errorBarItems) return null;
 				var dataPointFormatter = function dataPointFormatter(dataPoint, dataKey) {
 					return {
@@ -10534,7 +10582,8 @@ _defineProperty$6(Line, "getComposedData", function(_ref4) {
 		layout
 	}, offset);
 });
-// node_modules/recharts/es6/cartesian/Area.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/Area.js
 /**
 * @fileOverview Area
 */
@@ -11057,7 +11106,8 @@ _defineProperty$5(Area, "renderDotItem", function(option, props) {
 	}
 	return dotItem;
 });
-// node_modules/recharts/es6/cartesian/XAxis.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/XAxis.js
 /**
 * @fileOverview X Axis
 */
@@ -11218,7 +11268,8 @@ _defineProperty$4(XAxis, "defaultProps", {
 	reversed: false,
 	allowDuplicatedCategory: true
 });
-// node_modules/recharts/es6/cartesian/YAxis.js
+//#endregion
+//#region node_modules/recharts/es6/cartesian/YAxis.js
 /**
 * @fileOverview Y Axis
 */
@@ -11378,7 +11429,8 @@ _defineProperty$3(YAxis, "defaultProps", {
 	scale: "auto",
 	reversed: false
 });
-// node_modules/recharts/es6/util/DetectReferenceElementsDomain.js
+//#endregion
+//#region node_modules/recharts/es6/util/DetectReferenceElementsDomain.js
 function _toConsumableArray$1(arr) {
 	return _arrayWithoutHoles$1(arr) || _iterableToArray$1(arr) || _unsupportedIterableToArray$1(arr) || _nonIterableSpread$1();
 }
@@ -11439,7 +11491,8 @@ var detectReferenceElementsDomain = function detectReferenceElementsDomain(child
 };
 var eventCenter = new (/* @__PURE__ */ __toESM(require_eventemitter3())).default();
 var SYNC_EVENT = "recharts.syncMouseEvents";
-// node_modules/recharts/es6/chart/AccessibilityManager.js
+//#endregion
+//#region node_modules/recharts/es6/chart/AccessibilityManager.js
 function _typeof$2(o) {
 	"@babel/helpers - typeof";
 	return _typeof$2 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -11532,6 +11585,8 @@ var AccessibilityManager = /*#__PURE__*/ function() {
 						if (this.layout !== "horizontal") return;
 						this.activeIndex = Math.max(this.activeIndex - 1, 0);
 						this.spoofMouse();
+						break;
+					default: break;
 				}
 			}
 		},
@@ -11561,7 +11616,8 @@ var AccessibilityManager = /*#__PURE__*/ function() {
 		}
 	]);
 }();
-// node_modules/recharts/es6/util/isDomainSpecifiedByUser.js
+//#endregion
+//#region node_modules/recharts/es6/util/isDomainSpecifiedByUser.js
 /**
 * Takes a domain and user props to determine whether he provided the domain via props or if we need to calculate it.
 * @param   {AxisDomain}  domain              The potential domain from props
@@ -11577,7 +11633,8 @@ function isDomainSpecifiedByUser(domain, allowDataOverflow, axisType) {
 	}
 	return false;
 }
-// node_modules/recharts/es6/util/cursor/getCursorRectangle.js
+//#endregion
+//#region node_modules/recharts/es6/util/cursor/getCursorRectangle.js
 function getCursorRectangle(layout, activeCoordinate, offset, tooltipAxisBandSize) {
 	var halfSize = tooltipAxisBandSize / 2;
 	return {
@@ -11589,7 +11646,8 @@ function getCursorRectangle(layout, activeCoordinate, offset, tooltipAxisBandSiz
 		height: layout === "horizontal" ? offset.height - 1 : tooltipAxisBandSize
 	};
 }
-// node_modules/recharts/es6/util/cursor/getRadialCursorPoints.js
+//#endregion
+//#region node_modules/recharts/es6/util/cursor/getRadialCursorPoints.js
 /**
 * Only applicable for radial layouts
 * @param {Object} activeCoordinate ChartCoordinate
@@ -11606,7 +11664,8 @@ function getRadialCursorPoints(activeCoordinate) {
 		endAngle
 	};
 }
-// node_modules/recharts/es6/util/cursor/getCursorPoints.js
+//#endregion
+//#region node_modules/recharts/es6/util/cursor/getCursorPoints.js
 function getCursorPoints(layout, activeCoordinate, offset) {
 	var x1, y1, x2, y2;
 	if (layout === "horizontal") {
@@ -11619,17 +11678,15 @@ function getCursorPoints(layout, activeCoordinate, offset) {
 		y2 = y1;
 		x1 = offset.left;
 		x2 = offset.left + offset.width;
-	} else if (activeCoordinate.cx != null && activeCoordinate.cy != null) {
-		if (layout === "centric") {
-			var cx = activeCoordinate.cx, cy = activeCoordinate.cy, innerRadius = activeCoordinate.innerRadius, outerRadius = activeCoordinate.outerRadius, angle = activeCoordinate.angle;
-			var innerPoint = polarToCartesian(cx, cy, innerRadius, angle);
-			var outerPoint = polarToCartesian(cx, cy, outerRadius, angle);
-			x1 = innerPoint.x;
-			y1 = innerPoint.y;
-			x2 = outerPoint.x;
-			y2 = outerPoint.y;
-		} else return getRadialCursorPoints(activeCoordinate);
-	}
+	} else if (activeCoordinate.cx != null && activeCoordinate.cy != null) if (layout === "centric") {
+		var cx = activeCoordinate.cx, cy = activeCoordinate.cy, innerRadius = activeCoordinate.innerRadius, outerRadius = activeCoordinate.outerRadius, angle = activeCoordinate.angle;
+		var innerPoint = polarToCartesian(cx, cy, innerRadius, angle);
+		var outerPoint = polarToCartesian(cx, cy, outerRadius, angle);
+		x1 = innerPoint.x;
+		y1 = innerPoint.y;
+		x2 = outerPoint.x;
+		y2 = outerPoint.y;
+	} else return getRadialCursorPoints(activeCoordinate);
 	return [{
 		x: x1,
 		y: y1
@@ -11638,7 +11695,8 @@ function getCursorPoints(layout, activeCoordinate, offset) {
 		y: y2
 	}];
 }
-// node_modules/recharts/es6/component/Cursor.js
+//#endregion
+//#region node_modules/recharts/es6/component/Cursor.js
 function _typeof$1(o) {
 	"@babel/helpers - typeof";
 	return _typeof$1 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -11729,9 +11787,10 @@ function Cursor(props) {
 		payloadIndex: activeTooltipIndex,
 		className: clsx("recharts-tooltip-cursor", elementPropsCursor.className)
 	});
-	return /*#__PURE__*/ import_react.isValidElement(elementPropsCursor) ? /*#__PURE__*/ import_react.cloneElement(elementPropsCursor, cursorProps) : /*#__PURE__*/ import_react.createElement(cursorComp, cursorProps);
+	return /*#__PURE__*/ (0, import_react.isValidElement)(elementPropsCursor) ? /*#__PURE__*/ (0, import_react.cloneElement)(elementPropsCursor, cursorProps) : /*#__PURE__*/ (0, import_react.createElement)(cursorComp, cursorProps);
 }
-// node_modules/recharts/es6/chart/generateCategoricalChart.js
+//#endregion
+//#region node_modules/recharts/es6/chart/generateCategoricalChart.js
 var _excluded = ["item"];
 var _excluded2 = [
 	"children",
@@ -12129,14 +12188,13 @@ var getAxisMapByAxes = function getAxisMapByAxes(props, _ref2) {
 					} else if (!allowDuplicatedCategory) domain = parseDomainOfCategoryAxis(childDomain, domain, child).reduce(function(finalDomain, entry) {
 						return finalDomain.indexOf(entry) >= 0 ? finalDomain : [].concat(_toConsumableArray(finalDomain), [entry]);
 					}, []);
-				} else if (type === "category") {
-					if (!allowDuplicatedCategory) domain = parseDomainOfCategoryAxis(childDomain, domain, child).reduce(function(finalDomain, entry) {
-						return finalDomain.indexOf(entry) >= 0 || entry === "" || (0, import_isNil.default)(entry) ? finalDomain : [].concat(_toConsumableArray(finalDomain), [entry]);
-					}, []);
-					else domain = domain.filter(function(entry) {
-						return entry !== "" && !(0, import_isNil.default)(entry);
-					});
-				} else if (type === "number") {
+				} else if (type === "category") if (!allowDuplicatedCategory) domain = parseDomainOfCategoryAxis(childDomain, domain, child).reduce(function(finalDomain, entry) {
+					return finalDomain.indexOf(entry) >= 0 || entry === "" || (0, import_isNil.default)(entry) ? finalDomain : [].concat(_toConsumableArray(finalDomain), [entry]);
+				}, []);
+				else domain = domain.filter(function(entry) {
+					return entry !== "" && !(0, import_isNil.default)(entry);
+				});
+				else if (type === "number") {
 					var errorBarsDomain = parseErrorBarsOfAxis(displayedData, graphicalItems.filter(function(item) {
 						var _defaultProps2, _defaultProps3;
 						var itemAxisId = axisIdKey in item.props ? item.props[axisIdKey] : (_defaultProps2 = item.type.defaultProps) === null || _defaultProps2 === void 0 ? void 0 : _defaultProps2[axisIdKey];
@@ -12488,7 +12546,8 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 		Object.keys(axisObj).forEach(function(key) {
 			axisObj[key] = formatAxisMap(props, axisObj[key], offset, key.replace("Map", ""), chartName);
 		});
-		var ticksObj = tooltipTicksGenerator(axisObj["".concat(cateAxisName, "Map")]);
+		var cateAxisMap = axisObj["".concat(cateAxisName, "Map")];
+		var ticksObj = tooltipTicksGenerator(cateAxisMap);
 		return _objectSpread(_objectSpread({
 			formattedGraphicalItems: getFormatItems(props, _objectSpread(_objectSpread({}, axisObj), {}, {
 				dataStartIndex,
@@ -12743,7 +12802,7 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 				var elementDefaultProps = element.type.defaultProps;
 				var elementProps = elementDefaultProps !== void 0 ? _objectSpread(_objectSpread({}, elementDefaultProps), element.props) : element.props;
 				var axisOption = axisMap && axisMap[elementProps["".concat(axisType, "Id")]];
-				return /*#__PURE__*/ import_react.cloneElement(element, _objectSpread(_objectSpread({}, axisOption), {}, {
+				return /*#__PURE__*/ (0, import_react.cloneElement)(element, _objectSpread(_objectSpread({}, axisOption), {}, {
 					className: clsx(axisType, axisOption.className),
 					key: element.key || "".concat(displayName, "-").concat(index),
 					ticks: getTicksOfAxis(axisOption, true)
@@ -12755,7 +12814,7 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 				var radiusAxis = getAnyElementOfObject(radiusAxisMap);
 				var angleAxis = getAnyElementOfObject(angleAxisMap);
 				var cx = angleAxis.cx, cy = angleAxis.cy, innerRadius = angleAxis.innerRadius, outerRadius = angleAxis.outerRadius;
-				return /*#__PURE__*/ import_react.cloneElement(element, {
+				return /*#__PURE__*/ (0, import_react.cloneElement)(element, {
 					polarAngles: Array.isArray(polarAngles) ? polarAngles : getTicksOfAxis(angleAxis, true).map(function(entry) {
 						return entry.coordinate;
 					}),
@@ -12785,8 +12844,8 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 					legendContent
 				});
 				if (!props) return null;
-				var item = props.item, otherProps = _objectWithoutProperties(props, _excluded);
-				return /*#__PURE__*/ import_react.cloneElement(item, _objectSpread(_objectSpread({}, otherProps), {}, {
+				var item = props.item;
+				return /*#__PURE__*/ (0, import_react.cloneElement)(item, _objectSpread(_objectSpread({}, _objectWithoutProperties(props, _excluded)), {}, {
 					chartWidth: width,
 					chartHeight: height,
 					margin,
@@ -12804,7 +12863,7 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 				if (!tooltipItem) return null;
 				var _this$state5 = _this.state, isTooltipActive = _this$state5.isTooltipActive, activeCoordinate = _this$state5.activeCoordinate, activePayload = _this$state5.activePayload, activeLabel = _this$state5.activeLabel, offset = _this$state5.offset;
 				var isActive = (_tooltipItem$props$ac = tooltipItem.props.active) !== null && _tooltipItem$props$ac !== void 0 ? _tooltipItem$props$ac : isTooltipActive;
-				return /*#__PURE__*/ import_react.cloneElement(tooltipItem, {
+				return /*#__PURE__*/ (0, import_react.cloneElement)(tooltipItem, {
 					viewBox: _objectSpread(_objectSpread({}, offset), {}, {
 						x: offset.left,
 						y: offset.top
@@ -12819,7 +12878,7 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 			_defineProperty(_this, "renderBrush", function(element) {
 				var _this$props4 = _this.props, margin = _this$props4.margin, data = _this$props4.data;
 				var _this$state6 = _this.state, offset = _this$state6.offset, dataStartIndex = _this$state6.dataStartIndex, dataEndIndex = _this$state6.dataEndIndex, updateId = _this$state6.updateId;
-				return /*#__PURE__*/ import_react.cloneElement(element, {
+				return /*#__PURE__*/ (0, import_react.cloneElement)(element, {
 					key: element.key || "_recharts-brush",
 					onChange: combineEventHandlers(_this.handleBrushChange, element.props.onChange),
 					data,
@@ -12837,7 +12896,7 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 				var _this$state7 = _this.state, xAxisMap = _this$state7.xAxisMap, yAxisMap = _this$state7.yAxisMap, offset = _this$state7.offset;
 				var elementDefaultProps = element.type.defaultProps || {};
 				var _element$props2 = element.props, _element$props2$xAxis = _element$props2.xAxisId, xAxisId = _element$props2$xAxis === void 0 ? elementDefaultProps.xAxisId : _element$props2$xAxis, _element$props2$yAxis = _element$props2.yAxisId, yAxisId = _element$props2$yAxis === void 0 ? elementDefaultProps.yAxisId : _element$props2$yAxis;
-				return /*#__PURE__*/ import_react.cloneElement(element, {
+				return /*#__PURE__*/ (0, import_react.cloneElement)(element, {
 					key: element.key || "".concat(displayName, "-").concat(index),
 					xAxis: xAxisMap[xAxisId],
 					yAxis: yAxisMap[yAxisId],
@@ -12855,10 +12914,10 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 				var result = [];
 				var key = item.props.key;
 				var itemItemProps = item.item.type.defaultProps !== void 0 ? _objectSpread(_objectSpread({}, item.item.type.defaultProps), item.item.props) : item.item.props;
-				var activeDot = itemItemProps.activeDot;
+				var activeDot = itemItemProps.activeDot, dataKey = itemItemProps.dataKey;
 				var dotProps = _objectSpread(_objectSpread({
 					index: childIndex,
-					dataKey: itemItemProps.dataKey,
+					dataKey,
 					cx: activePoint.x,
 					cy: activePoint.y,
 					r: 4,
@@ -12881,7 +12940,8 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 				if (!item) return null;
 				var tooltipEventType = _this.getTooltipEventType();
 				var _this$state8 = _this.state, isTooltipActive = _this$state8.isTooltipActive, tooltipAxis = _this$state8.tooltipAxis, activeTooltipIndex = _this$state8.activeTooltipIndex, activeLabel = _this$state8.activeLabel;
-				var tooltipItem = findChildByType(_this.props.children, Tooltip);
+				var children = _this.props.children;
+				var tooltipItem = findChildByType(children, Tooltip);
 				var _item$props = item.props, points = _item$props.points, isRange = _item$props.isRange, baseLine = _item$props.baseLine;
 				var itemItemProps = item.item.type.defaultProps !== void 0 ? _objectSpread(_objectSpread({}, item.item.type.defaultProps), item.item.props) : item.item.props;
 				var activeDot = itemItemProps.activeDot, hide = itemItemProps.hide, activeBar = itemItemProps.activeBar, activeShape = itemItemProps.activeShape;
@@ -12892,53 +12952,50 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 					onMouseLeave: combineEventHandlers(_this.handleItemMouseLeave, element.props.onMouseLeave),
 					onMouseEnter: combineEventHandlers(_this.handleItemMouseEnter, element.props.onMouseEnter)
 				};
-				var graphicalItem = /*#__PURE__*/ import_react.cloneElement(element, _objectSpread(_objectSpread({}, item.props), itemEvents));
+				var graphicalItem = /*#__PURE__*/ (0, import_react.cloneElement)(element, _objectSpread(_objectSpread({}, item.props), itemEvents));
 				function findWithPayload(entry) {
 					return typeof tooltipAxis.dataKey === "function" ? tooltipAxis.dataKey(entry.payload) : null;
 				}
-				if (hasActive) {
-					if (activeTooltipIndex >= 0) {
-						var activePoint, basePoint;
-						if (tooltipAxis.dataKey && !tooltipAxis.allowDuplicatedCategory) {
-							var specifiedKey = typeof tooltipAxis.dataKey === "function" ? findWithPayload : "payload.".concat(tooltipAxis.dataKey.toString());
-							activePoint = findEntryInArray(points, specifiedKey, activeLabel);
-							basePoint = isRange && baseLine && findEntryInArray(baseLine, specifiedKey, activeLabel);
-						} else {
-							activePoint = points === null || points === void 0 ? void 0 : points[activeTooltipIndex];
-							basePoint = isRange && baseLine && baseLine[activeTooltipIndex];
-						}
-						if (activeShape || activeBar) {
-							var activeIndex = element.props.activeIndex !== void 0 ? element.props.activeIndex : activeTooltipIndex;
-							return [
-								/*#__PURE__*/ import_react.cloneElement(element, _objectSpread(_objectSpread(_objectSpread({}, item.props), itemEvents), {}, { activeIndex })),
-								null,
-								null
-							];
-						}
-						if (!(0, import_isNil.default)(activePoint)) return [graphicalItem].concat(_toConsumableArray(_this.renderActivePoints({
-							item,
-							activePoint,
-							basePoint,
-							childIndex: activeTooltipIndex,
-							isRange
-						})));
+				if (hasActive) if (activeTooltipIndex >= 0) {
+					var activePoint, basePoint;
+					if (tooltipAxis.dataKey && !tooltipAxis.allowDuplicatedCategory) {
+						var specifiedKey = typeof tooltipAxis.dataKey === "function" ? findWithPayload : "payload.".concat(tooltipAxis.dataKey.toString());
+						activePoint = findEntryInArray(points, specifiedKey, activeLabel);
+						basePoint = isRange && baseLine && findEntryInArray(baseLine, specifiedKey, activeLabel);
 					} else {
-						var _this$getItemByXY;
-						/**
-						* We hit this block if consumer uses a Tooltip without XAxis and/or YAxis.
-						* In which case, this.state.activeTooltipIndex never gets set
-						* because the mouse events that trigger that value getting set never get trigged without the axis components.
-						*
-						* An example usage case is a FunnelChart
-						*/
-						var _ref11$graphicalItem = ((_this$getItemByXY = _this.getItemByXY(_this.state.activeCoordinate)) !== null && _this$getItemByXY !== void 0 ? _this$getItemByXY : { graphicalItem }).graphicalItem, _ref11$graphicalItem$ = _ref11$graphicalItem.item, xyItem = _ref11$graphicalItem$ === void 0 ? element : _ref11$graphicalItem$, childIndex = _ref11$graphicalItem.childIndex;
-						var elementProps = _objectSpread(_objectSpread(_objectSpread({}, item.props), itemEvents), {}, { activeIndex: childIndex });
+						activePoint = points === null || points === void 0 ? void 0 : points[activeTooltipIndex];
+						basePoint = isRange && baseLine && baseLine[activeTooltipIndex];
+					}
+					if (activeShape || activeBar) {
+						var activeIndex = element.props.activeIndex !== void 0 ? element.props.activeIndex : activeTooltipIndex;
 						return [
-							/*#__PURE__*/ import_react.cloneElement(xyItem, elementProps),
+							/*#__PURE__*/ (0, import_react.cloneElement)(element, _objectSpread(_objectSpread(_objectSpread({}, item.props), itemEvents), {}, { activeIndex })),
 							null,
 							null
 						];
 					}
+					if (!(0, import_isNil.default)(activePoint)) return [graphicalItem].concat(_toConsumableArray(_this.renderActivePoints({
+						item,
+						activePoint,
+						basePoint,
+						childIndex: activeTooltipIndex,
+						isRange
+					})));
+				} else {
+					var _this$getItemByXY;
+					/**
+					* We hit this block if consumer uses a Tooltip without XAxis and/or YAxis.
+					* In which case, this.state.activeTooltipIndex never gets set
+					* because the mouse events that trigger that value getting set never get trigged without the axis components.
+					*
+					* An example usage case is a FunnelChart
+					*/
+					var _ref11$graphicalItem = ((_this$getItemByXY = _this.getItemByXY(_this.state.activeCoordinate)) !== null && _this$getItemByXY !== void 0 ? _this$getItemByXY : { graphicalItem }).graphicalItem, _ref11$graphicalItem$ = _ref11$graphicalItem.item, xyItem = _ref11$graphicalItem$ === void 0 ? element : _ref11$graphicalItem$, childIndex = _ref11$graphicalItem.childIndex;
+					return [
+						/*#__PURE__*/ (0, import_react.cloneElement)(xyItem, _objectSpread(_objectSpread(_objectSpread({}, item.props), itemEvents), {}, { activeIndex: childIndex })),
+						null,
+						null
+					];
 				}
 				if (isRange) return [
 					graphicalItem,
@@ -12948,7 +13005,7 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 				return [graphicalItem, null];
 			});
 			_defineProperty(_this, "renderCustomized", function(element, displayName, index) {
-				return /*#__PURE__*/ import_react.cloneElement(element, _objectSpread(_objectSpread({ key: "recharts-customized-".concat(index) }, _this.props), _this.state));
+				return /*#__PURE__*/ (0, import_react.cloneElement)(element, _objectSpread(_objectSpread({ key: "recharts-customized-".concat(index) }, _this.props), _this.state));
 			});
 			_defineProperty(_this, "renderMap", {
 				CartesianGrid: {
@@ -13149,19 +13206,17 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 					var tooltipEventType = this.getTooltipEventType();
 					var tooltipItem = findChildByType(children, Tooltip);
 					var tooltipEvents = {};
-					if (tooltipItem && tooltipEventType === "axis") {
-						if (tooltipItem.props.trigger === "click") tooltipEvents = { onClick: this.handleClick };
-						else tooltipEvents = {
-							onMouseEnter: this.handleMouseEnter,
-							onDoubleClick: this.handleDoubleClick,
-							onMouseMove: this.handleMouseMove,
-							onMouseLeave: this.handleMouseLeave,
-							onTouchMove: this.handleTouchMove,
-							onTouchStart: this.handleTouchStart,
-							onTouchEnd: this.handleTouchEnd,
-							onContextMenu: this.handleContextMenu
-						};
-					}
+					if (tooltipItem && tooltipEventType === "axis") if (tooltipItem.props.trigger === "click") tooltipEvents = { onClick: this.handleClick };
+					else tooltipEvents = {
+						onMouseEnter: this.handleMouseEnter,
+						onDoubleClick: this.handleDoubleClick,
+						onMouseMove: this.handleMouseMove,
+						onMouseLeave: this.handleMouseLeave,
+						onTouchMove: this.handleTouchMove,
+						onTouchStart: this.handleTouchStart,
+						onTouchEnd: this.handleTouchEnd,
+						onContextMenu: this.handleContextMenu
+					};
 					return _objectSpread(_objectSpread({}, adaptEventHandlers(this.props, this.handleOuterEvent)), tooltipEvents);
 				}
 			},
@@ -13404,7 +13459,7 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 	});
 	_defineProperty(CategoricalChartWrapper, "renderActiveDot", function(option, props, key) {
 		var dot;
-		if (/*#__PURE__*/ import_react.isValidElement(option)) dot = /*#__PURE__*/ import_react.cloneElement(option, props);
+		if (/*#__PURE__*/ (0, import_react.isValidElement)(option)) dot = /*#__PURE__*/ (0, import_react.cloneElement)(option, props);
 		else if ((0, import_isFunction.default)(option)) dot = option(props);
 		else dot = /*#__PURE__*/ import_react.createElement(Dot, props);
 		return /*#__PURE__*/ import_react.createElement(Layer, {
@@ -13412,13 +13467,14 @@ var generateCategoricalChart = function generateCategoricalChart(_ref6) {
 			key
 		}, dot);
 	});
-	var CategoricalChart = /*#__PURE__*/ import_react.forwardRef(function CategoricalChart(props, ref) {
+	var CategoricalChart = /*#__PURE__*/ (0, import_react.forwardRef)(function CategoricalChart(props, ref) {
 		return /*#__PURE__*/ import_react.createElement(CategoricalChartWrapper, _extends({}, props, { ref }));
 	});
 	CategoricalChart.displayName = CategoricalChartWrapper.displayName;
 	return CategoricalChart;
 };
-// node_modules/recharts/es6/chart/LineChart.js
+//#endregion
+//#region node_modules/recharts/es6/chart/LineChart.js
 /**
 * @fileOverview Line Chart
 */
@@ -13434,7 +13490,8 @@ var LineChart = generateCategoricalChart({
 	}],
 	formatAxisMap
 });
-// node_modules/recharts/es6/chart/BarChart.js
+//#endregion
+//#region node_modules/recharts/es6/chart/BarChart.js
 /**
 * @fileOverview Bar Chart
 */
@@ -13452,7 +13509,8 @@ var BarChart = generateCategoricalChart({
 	}],
 	formatAxisMap
 });
-// node_modules/recharts/es6/chart/AreaChart.js
+//#endregion
+//#region node_modules/recharts/es6/chart/AreaChart.js
 /**
 * @fileOverview Area Chart
 */
@@ -13468,4 +13526,5 @@ var AreaChart = generateCategoricalChart({
 	}],
 	formatAxisMap
 });
+//#endregion
 export { XAxis as a, CartesianGrid as c, Tooltip as d, YAxis as i, Bar as l, BarChart as n, Area as o, LineChart as r, Line as s, AreaChart as t, ResponsiveContainer as u };

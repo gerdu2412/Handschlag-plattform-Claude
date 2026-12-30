@@ -25,6 +25,7 @@ import { Route as MaterialbedarfRouteImport } from './routes/materialbedarf'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ApiExtractRouteImport } from './routes/api/extract'
 import { Route as ApiKiRouteImport } from './routes/api/ki'
+import { Route as ApiMailRouteImport } from './routes/api/mail'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as AuftraegeIndexRouteImport } from './routes/auftraege/index'
 import { Route as AuftraegeOrderIdRouteImport } from './routes/auftraege/$orderId'
@@ -131,6 +132,11 @@ const ApiExtractRoute = ApiExtractRouteImport.update({
 const ApiKiRoute = ApiKiRouteImport.update({
   id: '/api/ki',
   path: '/api/ki',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMailRoute = ApiMailRouteImport.update({
+  id: '/api/mail',
+  path: '/api/mail',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
@@ -286,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/profil': typeof ProfilRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/ki': typeof ApiKiRoute
+  '/api/mail': typeof ApiMailRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/auftraege/$orderId': typeof AuftraegeOrderIdRoute
   '/auftraege/neu': typeof AuftraegeNeuRoute
@@ -329,6 +336,7 @@ export interface FileRoutesByTo {
   '/profil': typeof ProfilRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/ki': typeof ApiKiRoute
+  '/api/mail': typeof ApiMailRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/auftraege/$orderId': typeof AuftraegeOrderIdRoute
   '/auftraege/neu': typeof AuftraegeNeuRoute
@@ -375,6 +383,7 @@ export interface FileRoutesById {
   '/profil': typeof ProfilRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/ki': typeof ApiKiRoute
+  '/api/mail': typeof ApiMailRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/auftraege/$orderId': typeof AuftraegeOrderIdRoute
   '/auftraege/neu': typeof AuftraegeNeuRoute
@@ -422,6 +431,7 @@ export interface FileRouteTypes {
     | '/profil'
     | '/api/extract'
     | '/api/ki'
+    | '/api/mail'
     | '/api/transcribe'
     | '/auftraege/$orderId'
     | '/auftraege/neu'
@@ -465,6 +475,7 @@ export interface FileRouteTypes {
     | '/profil'
     | '/api/extract'
     | '/api/ki'
+    | '/api/mail'
     | '/api/transcribe'
     | '/auftraege/$orderId'
     | '/auftraege/neu'
@@ -510,6 +521,7 @@ export interface FileRouteTypes {
     | '/profil'
     | '/api/extract'
     | '/api/ki'
+    | '/api/mail'
     | '/api/transcribe'
     | '/auftraege/$orderId'
     | '/auftraege/neu'
@@ -556,6 +568,7 @@ export interface RootRouteChildren {
   ProfilRoute: typeof ProfilRoute
   ApiExtractRoute: typeof ApiExtractRoute
   ApiKiRoute: typeof ApiKiRoute
+  ApiMailRoute: typeof ApiMailRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   AuftraegeOrderIdRoute: typeof AuftraegeOrderIdRoute
   AuftraegeNeuRoute: typeof AuftraegeNeuRoute
@@ -677,6 +690,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ki'
       fullPath: '/api/ki'
       preLoaderRoute: typeof ApiKiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mail': {
+      id: '/api/mail'
+      path: '/api/mail'
+      fullPath: '/api/mail'
+      preLoaderRoute: typeof ApiMailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/transcribe': {
@@ -945,6 +965,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfilRoute: ProfilRoute,
   ApiExtractRoute: ApiExtractRoute,
   ApiKiRoute: ApiKiRoute,
+  ApiMailRoute: ApiMailRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   AuftraegeOrderIdRoute: AuftraegeOrderIdRoute,
   AuftraegeNeuRoute: AuftraegeNeuRoute,

@@ -1,4 +1,4 @@
-// node_modules/@supabase/phoenix/priv/static/phoenix.mjs
+//#region node_modules/@supabase/phoenix/priv/static/phoenix.mjs
 var closure = (value) => {
 	if (typeof value === "function") return value;
 	else {
@@ -1693,4 +1693,5 @@ var Socket = class {
 		}
 	}
 };
+//#endregion
 export { Socket as n, Presence as t };

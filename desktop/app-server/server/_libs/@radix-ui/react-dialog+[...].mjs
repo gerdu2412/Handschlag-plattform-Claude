@@ -1,13 +1,14 @@
 import { o as __toESM } from "../../_runtime.mjs";
 import { l as require_react_dom, u as require_react } from "../@floating-ui/react-dom+[...].mjs";
-import { a as createSlot, c as require_jsx_runtime, n as useLayoutEffect2, r as createContextScope, s as useComposedRefs } from "./react-collection+[...].mjs";
+import { i as createSlot, n as createContextScope, o as useComposedRefs, s as require_jsx_runtime } from "./react-collection+[...].mjs";
+import { t as composeEventHandlers } from "../radix-ui__primitive.mjs";
 import { __assign, __rest, __spreadArray } from "tslib";
-// node_modules/@radix-ui/react-primitive/dist/index.mjs
-var import_react$1 = /* @__PURE__ */ __toESM(require_react(), 1), import_react = /* @__PURE__ */ __toESM(require_react());
+//#region node_modules/@radix-ui/react-primitive/dist/index.mjs
+var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom(), 1);
 var import_jsx_runtime = require_jsx_runtime();
-var __defProp$12 = Object.defineProperty;
-var __name$12 = (target, value) => __defProp$12(target, "name", {
+var __defProp$10 = Object.defineProperty;
+var __name$10 = (target, value) => __defProp$10(target, "name", {
 	value,
 	configurable: true
 });
@@ -31,11 +32,11 @@ var Primitive = [
 	"ul"
 ].reduce((primitive, node) => {
 	const Slot = createSlot(`Primitive.${node}`);
-	const Node = import_react$1.forwardRef((props, forwardedRef) => {
+	const Node = import_react.forwardRef((props, forwardedRef) => {
 		const { asChild, ...primitiveProps } = props;
 		const Comp = asChild ? Slot : node;
 		if (typeof window !== "undefined") window[Symbol.for("radix-ui")] = true;
-		return /* @__PURE__ */ import_jsx_runtime.jsx(Comp, {
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Comp, {
 			...primitiveProps,
 			ref: forwardedRef
 		});
@@ -49,108 +50,65 @@ var Primitive = [
 function dispatchDiscreteCustomEvent(target, event) {
 	if (target) import_react_dom.flushSync(() => target.dispatchEvent(event));
 }
-__name$12(dispatchDiscreteCustomEvent, "dispatchDiscreteCustomEvent");
-// node_modules/@radix-ui/utils/dist/can-use-dom.mjs
-var canUseDOM = !!(typeof window !== "undefined" && window.document && window.document.createElement);
-// node_modules/@radix-ui/utils/dist/dom.mjs
-var __defProp$11 = Object.defineProperty;
-var __name$11 = (target, value) => __defProp$11(target, "name", {
-	value,
-	configurable: true
-});
-function composeEventHandlers(originalEventHandler, ourEventHandler, { checkForDefaultPrevented = true } = {}) {
-	return /* @__PURE__ */ __name$11(function handleEvent(event) {
-		originalEventHandler?.(event);
-		if (checkForDefaultPrevented === false || !event || !event.defaultPrevented) return ourEventHandler?.(event);
-	}, "handleEvent");
-}
-__name$11(composeEventHandlers, "composeEventHandlers");
-function getOwnerWindow(element) {
-	if (!canUseDOM) throw new Error("Cannot access window outside of the DOM");
-	return element?.ownerDocument?.defaultView ?? window;
-}
-__name$11(getOwnerWindow, "getOwnerWindow");
-function getOwnerDocument(element) {
-	if (!canUseDOM) throw new Error("Cannot access document outside of the DOM");
-	return element?.ownerDocument ?? document;
-}
-__name$11(getOwnerDocument, "getOwnerDocument");
-function getActiveElement(node, activeDescendant = false) {
-	const { activeElement } = getOwnerDocument(node);
-	if (!activeElement?.nodeName) return null;
-	if (isFrame(activeElement) && activeElement.contentDocument) return getActiveElement(activeElement.contentDocument.body, activeDescendant);
-	if (activeDescendant) {
-		const id = activeElement.getAttribute("aria-activedescendant");
-		if (id) {
-			const element = getOwnerDocument(activeElement).getElementById(id);
-			if (element) return element;
-		}
-	}
-	return activeElement;
-}
-__name$11(getActiveElement, "getActiveElement");
-function isFrame(element) {
-	return element.tagName === "IFRAME";
-}
-__name$11(isFrame, "isFrame");
-// node_modules/@radix-ui/react-id/dist/index.mjs
-var __defProp$10 = Object.defineProperty;
-var __name$10 = (target, value) => __defProp$10(target, "name", {
-	value,
-	configurable: true
-});
-var useReactId = import_react$1[" useId ".trim().toString()];
-var count$1 = 0;
-function useIdModern(deterministicId) {
-	const id = useReactId();
-	return deterministicId || `radix-${id}`;
-}
-__name$10(useIdModern, "useIdModern");
-function useIdLegacy(deterministicId) {
-	const [id, setId] = import_react$1.useState(void 0);
-	useLayoutEffect2(() => {
-		if (!deterministicId) setId((reactId) => reactId ?? String(count$1++));
-	}, [deterministicId]);
-	return deterministicId || (id ? `radix-${id}` : "");
-}
-__name$10(useIdLegacy, "useIdLegacy");
-var useId = typeof useReactId === "function" ? useIdModern : useIdLegacy;
-// node_modules/@radix-ui/react-use-effect-event/dist/index.mjs
+__name$10(dispatchDiscreteCustomEvent, "dispatchDiscreteCustomEvent");
+//#endregion
+//#region node_modules/@radix-ui/react-use-layout-effect/dist/index.mjs
+var useLayoutEffect2 = globalThis?.document ? import_react.useLayoutEffect : () => {};
+//#endregion
+//#region node_modules/@radix-ui/react-id/dist/index.mjs
 var __defProp$9 = Object.defineProperty;
 var __name$9 = (target, value) => __defProp$9(target, "name", {
 	value,
 	configurable: true
 });
-var useReactEffectEvent = import_react$1[" useEffectEvent ".trim().toString()];
-var useReactInsertionEffect$1 = import_react$1[" useInsertionEffect ".trim().toString()];
-function useEffectEvent(callback) {
-	if (typeof useReactEffectEvent === "function") return useReactEffectEvent(callback);
-	const ref = import_react$1.useRef(() => {
-		throw new Error("Cannot call an event handler while rendering.");
-	});
-	if (typeof useReactInsertionEffect$1 === "function") useReactInsertionEffect$1(() => {
-		ref.current = callback;
-	});
-	else useLayoutEffect2(() => {
-		ref.current = callback;
-	});
-	return import_react$1.useMemo(() => ((...args) => ref.current?.(...args)), []);
+var useReactId = import_react[" useId ".trim().toString()] || (() => void 0);
+var count$1 = 0;
+function useId(deterministicId) {
+	const [id, setId] = import_react.useState(useReactId());
+	useLayoutEffect2(() => {
+		if (!deterministicId) setId((reactId) => reactId ?? String(count$1++));
+	}, [deterministicId]);
+	return deterministicId || (id ? `radix-${id}` : "");
 }
-__name$9(useEffectEvent, "useEffectEvent");
-// node_modules/@radix-ui/react-use-controllable-state/dist/index.mjs
+__name$9(useId, "useId");
+//#endregion
+//#region node_modules/@radix-ui/react-use-effect-event/dist/index.mjs
 var __defProp$8 = Object.defineProperty;
 var __name$8 = (target, value) => __defProp$8(target, "name", {
 	value,
 	configurable: true
 });
-var useInsertionEffect = import_react$1[" useInsertionEffect ".trim().toString()] || useLayoutEffect2;
-function useControllableState({ prop, defaultProp, onChange = /* @__PURE__ */ __name$8(() => {}, "onChange"), caller }) {
+var useReactEffectEvent = import_react[" useEffectEvent ".trim().toString()];
+var useReactInsertionEffect = import_react[" useInsertionEffect ".trim().toString()];
+function useEffectEvent(callback) {
+	if (typeof useReactEffectEvent === "function") return useReactEffectEvent(callback);
+	const ref = import_react.useRef(() => {
+		throw new Error("Cannot call an event handler while rendering.");
+	});
+	if (typeof useReactInsertionEffect === "function") useReactInsertionEffect(() => {
+		ref.current = callback;
+	});
+	else useLayoutEffect2(() => {
+		ref.current = callback;
+	});
+	return import_react.useMemo(() => ((...args) => ref.current?.(...args)), []);
+}
+__name$8(useEffectEvent, "useEffectEvent");
+//#endregion
+//#region node_modules/@radix-ui/react-use-controllable-state/dist/index.mjs
+var __defProp$7 = Object.defineProperty;
+var __name$7 = (target, value) => __defProp$7(target, "name", {
+	value,
+	configurable: true
+});
+var useInsertionEffect = import_react[" useInsertionEffect ".trim().toString()] || useLayoutEffect2;
+function useControllableState({ prop, defaultProp, onChange = /* @__PURE__ */ __name$7(() => {}, "onChange"), caller }) {
 	const [uncontrolledProp, setUncontrolledProp, onChangeRef] = useUncontrolledState({
 		defaultProp,
 		onChange
 	});
 	const isControlled = prop !== void 0;
-	return [isControlled ? prop : uncontrolledProp, import_react$1.useCallback((nextValue) => {
+	return [isControlled ? prop : uncontrolledProp, import_react.useCallback((nextValue) => {
 		if (isControlled) {
 			const value2 = isFunction(nextValue) ? nextValue(prop) : nextValue;
 			if (value2 !== prop) onChangeRef.current?.(value2);
@@ -162,15 +120,15 @@ function useControllableState({ prop, defaultProp, onChange = /* @__PURE__ */ __
 		onChangeRef
 	])];
 }
-__name$8(useControllableState, "useControllableState");
+__name$7(useControllableState, "useControllableState");
 function useUncontrolledState({ defaultProp, onChange }) {
-	const [value, setValue] = import_react$1.useState(defaultProp);
-	const prevValueRef = import_react$1.useRef(value);
-	const onChangeRef = import_react$1.useRef(onChange);
+	const [value, setValue] = import_react.useState(defaultProp);
+	const prevValueRef = import_react.useRef(value);
+	const onChangeRef = import_react.useRef(onChange);
 	useInsertionEffect(() => {
 		onChangeRef.current = onChange;
 	}, [onChange]);
-	import_react$1.useEffect(() => {
+	import_react.useEffect(() => {
 		if (prevValueRef.current !== value) {
 			onChangeRef.current?.(value);
 			prevValueRef.current = value;
@@ -182,11 +140,11 @@ function useUncontrolledState({ defaultProp, onChange }) {
 		onChangeRef
 	];
 }
-__name$8(useUncontrolledState, "useUncontrolledState");
+__name$7(useUncontrolledState, "useUncontrolledState");
 function isFunction(value) {
 	return typeof value === "function";
 }
-__name$8(isFunction, "isFunction");
+__name$7(isFunction, "isFunction");
 var SYNC_STATE = Symbol("RADIX:SYNC_STATE");
 function useControllableStateReducer(reducer, userArgs, initialArg, init) {
 	const { prop: controlledState, defaultProp, onChange: onChangeProp, caller } = userArgs;
@@ -197,7 +155,7 @@ function useControllableStateReducer(reducer, userArgs, initialArg, init) {
 		state: defaultProp
 	}];
 	if (init) args.push(init);
-	const [internalState, dispatch] = import_react$1.useReducer((state2, action) => {
+	const [internalState, dispatch] = import_react.useReducer((state2, action) => {
 		if (action.type === SYNC_STATE) return {
 			...state2,
 			state: action.state
@@ -207,8 +165,8 @@ function useControllableStateReducer(reducer, userArgs, initialArg, init) {
 		return next;
 	}, ...args);
 	const uncontrolledState = internalState.state;
-	const prevValueRef = import_react$1.useRef(uncontrolledState);
-	import_react$1.useEffect(() => {
+	const prevValueRef = import_react.useRef(uncontrolledState);
+	import_react.useEffect(() => {
 		if (prevValueRef.current !== uncontrolledState) {
 			prevValueRef.current = uncontrolledState;
 			if (!isControlled) onChange(uncontrolledState);
@@ -218,14 +176,14 @@ function useControllableStateReducer(reducer, userArgs, initialArg, init) {
 		prevValueRef,
 		isControlled
 	]);
-	const state = import_react$1.useMemo(() => {
+	const state = import_react.useMemo(() => {
 		if (controlledState !== void 0) return {
 			...internalState,
 			state: controlledState
 		};
 		return internalState;
 	}, [internalState, controlledState]);
-	import_react$1.useEffect(() => {
+	import_react.useEffect(() => {
 		if (isControlled && !Object.is(controlledState, internalState.state)) dispatch({
 			type: SYNC_STATE,
 			state: controlledState
@@ -237,28 +195,26 @@ function useControllableStateReducer(reducer, userArgs, initialArg, init) {
 	]);
 	return [state, dispatch];
 }
-__name$8(useControllableStateReducer, "useControllableStateReducer");
-// node_modules/@radix-ui/react-use-callback-ref/dist/index.mjs
-var __defProp$7 = Object.defineProperty;
-var __name$7 = (target, value) => __defProp$7(target, "name", {
+__name$7(useControllableStateReducer, "useControllableStateReducer");
+//#endregion
+//#region node_modules/@radix-ui/react-use-callback-ref/dist/index.mjs
+var __defProp$6 = Object.defineProperty;
+var __name$6 = (target, value) => __defProp$6(target, "name", {
 	value,
 	configurable: true
 });
-var useReactInsertionEffect = import_react$1[" useInsertionEffect ".trim().toString()];
 function useCallbackRef$1(callback) {
-	const callbackRef = import_react$1.useRef(callback);
-	if (typeof useReactInsertionEffect === "function") useReactInsertionEffect(() => {
+	const callbackRef = import_react.useRef(callback);
+	import_react.useEffect(() => {
 		callbackRef.current = callback;
 	});
-	else useLayoutEffect2(() => {
-		callbackRef.current = callback;
-	});
-	return import_react$1.useMemo(() => ((...args) => callbackRef.current?.(...args)), []);
+	return import_react.useMemo(() => ((...args) => callbackRef.current?.(...args)), []);
 }
-__name$7(useCallbackRef$1, "useCallbackRef");
-// node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
-var __defProp$6 = Object.defineProperty;
-var __name$6 = (target, value) => __defProp$6(target, "name", {
+__name$6(useCallbackRef$1, "useCallbackRef");
+//#endregion
+//#region node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
+var __defProp$5 = Object.defineProperty;
+var __name$5 = (target, value) => __defProp$5(target, "name", {
 	value,
 	configurable: true
 });
@@ -266,26 +222,26 @@ var CONTEXT_UPDATE = "dismissableLayer.update";
 var POINTER_DOWN_OUTSIDE = "dismissableLayer.pointerDownOutside";
 var FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
 var originalBodyPointerEvents;
-var DismissableLayerContext = import_react$1.createContext({
+var DismissableLayerContext = import_react.createContext({
 	layers: /* @__PURE__ */ new Set(),
 	layersWithOutsidePointerEventsDisabled: /* @__PURE__ */ new Set(),
 	branches: /* @__PURE__ */ new Set(),
 	dismissableSurfaces: /* @__PURE__ */ new Set()
 });
-var DismissableLayer = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name$6(function DismissableLayer2(props, forwardedRef) {
+var DismissableLayer = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name$5(function DismissableLayer2(props, forwardedRef) {
 	const { disableOutsidePointerEvents = false, deferPointerDownOutside = false, onEscapeKeyDown, onPointerDownOutside, onFocusOutside, onInteractOutside, onDismiss, ...layerProps } = props;
-	const context = import_react$1.useContext(DismissableLayerContext);
-	const [node, setNode] = import_react$1.useState(null);
+	const context = import_react.useContext(DismissableLayerContext);
+	const [node, setNode] = import_react.useState(null);
 	const ownerDocument = node?.ownerDocument ?? globalThis?.document;
-	const [, force] = import_react$1.useState({});
+	const [, force] = import_react.useState({});
 	const composedRefs = useComposedRefs(forwardedRef, setNode);
 	const layers = Array.from(context.layers);
 	const [highestLayerWithOutsidePointerEventsDisabled] = [...context.layersWithOutsidePointerEventsDisabled].slice(-1);
 	const highestLayerWithOutsidePointerEventsDisabledIndex = highestLayerWithOutsidePointerEventsDisabled ? layers.indexOf(highestLayerWithOutsidePointerEventsDisabled) : -1;
 	const index = node ? layers.indexOf(node) : -1;
-	const isBodyPointerEventsDisabled = context.layersWithOutsidePointerEventsDisabled.size > 0 || disableOutsidePointerEvents;
+	const isBodyPointerEventsDisabled = context.layersWithOutsidePointerEventsDisabled.size > 0;
 	const isPointerEventsEnabled = index >= highestLayerWithOutsidePointerEventsDisabledIndex;
-	const isDeferredPointerDownOutsideRef = import_react$1.useRef(false);
+	const isDeferredPointerDownOutsideRef = import_react.useRef(false);
 	const pointerDownOutside = usePointerDownOutside((event) => {
 		onPointerDownOutside?.(event);
 		onInteractOutside?.(event);
@@ -295,7 +251,7 @@ var DismissableLayer = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */
 		deferPointerDownOutside,
 		isDeferredPointerDownOutsideRef,
 		dismissableSurfaces: context.dismissableSurfaces,
-		shouldHandlePointerDownOutside: import_react$1.useCallback((target) => {
+		shouldHandlePointerDownOutside: import_react.useCallback((target) => {
 			if (!(target instanceof Node)) return false;
 			const isPointerDownOnBranch = [...context.branches].some((branch) => branch.contains(target));
 			return isPointerEventsEnabled && !isPointerDownOnBranch;
@@ -312,14 +268,13 @@ var DismissableLayer = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */
 	const isHighestLayer = node ? index === layers.length - 1 : false;
 	const handleKeyDown = useCallbackRef$1((event) => {
 		if (event.key !== "Escape") return;
-		if (event.isComposing || event.keyCode === 229) return;
 		onEscapeKeyDown?.(event);
 		if (!event.defaultPrevented && onDismiss) {
 			event.preventDefault();
 			onDismiss();
 		}
 	});
-	import_react$1.useEffect(() => {
+	import_react.useEffect(() => {
 		if (!isHighestLayer) return;
 		ownerDocument.addEventListener("keydown", handleKeyDown, { capture: true });
 		return () => ownerDocument.removeEventListener("keydown", handleKeyDown, { capture: true });
@@ -328,7 +283,7 @@ var DismissableLayer = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */
 		isHighestLayer,
 		handleKeyDown
 	]);
-	import_react$1.useEffect(() => {
+	import_react.useEffect(() => {
 		if (!node) return;
 		if (disableOutsidePointerEvents) {
 			if (context.layersWithOutsidePointerEventsDisabled.size === 0) {
@@ -351,7 +306,7 @@ var DismissableLayer = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */
 		disableOutsidePointerEvents,
 		context
 	]);
-	import_react$1.useEffect(() => {
+	import_react.useEffect(() => {
 		return () => {
 			if (!node) return;
 			context.layers.delete(node);
@@ -359,12 +314,12 @@ var DismissableLayer = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */
 			dispatchUpdate();
 		};
 	}, [node, context]);
-	import_react$1.useEffect(() => {
-		const handleUpdate = /* @__PURE__ */ __name$6(() => force({}), "handleUpdate");
+	import_react.useEffect(() => {
+		const handleUpdate = /* @__PURE__ */ __name$5(() => force({}), "handleUpdate");
 		document.addEventListener(CONTEXT_UPDATE, handleUpdate);
 		return () => document.removeEventListener(CONTEXT_UPDATE, handleUpdate);
 	}, []);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 		...layerProps,
 		ref: composedRefs,
 		style: {
@@ -376,61 +331,52 @@ var DismissableLayer = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */
 		onPointerDownCapture: composeEventHandlers(props.onPointerDownCapture, pointerDownOutside.onPointerDownCapture)
 	});
 }, "DismissableLayer"));
-var NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS = /* @__PURE__ */ __name$6(() => {}, "NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS");
 function useDismissableLayerSurface() {
-	const context = import_react$1.useContext(DismissableLayerContext);
-	const [node, setNode] = import_react$1.useState(null);
-	import_react$1.useEffect(() => {
+	const context = import_react.useContext(DismissableLayerContext);
+	const [node, setNode] = import_react.useState(null);
+	import_react.useEffect(() => {
 		if (!node) return;
 		context.dismissableSurfaces.add(node);
-		node.addEventListener("click", NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS);
 		return () => {
 			context.dismissableSurfaces.delete(node);
-			node.removeEventListener("click", NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS);
 		};
 	}, [node, context.dismissableSurfaces]);
 	return setNode;
 }
-__name$6(useDismissableLayerSurface, "useDismissableLayerSurface");
-var IS_TRUE = /* @__PURE__ */ __name$6(() => true, "IS_TRUE");
+__name$5(useDismissableLayerSurface, "useDismissableLayerSurface");
+var IS_TRUE = /* @__PURE__ */ __name$5(() => true, "IS_TRUE");
 function usePointerDownOutside(onPointerDownOutside, args) {
 	const { ownerDocument = globalThis?.document, deferPointerDownOutside = false, isDeferredPointerDownOutsideRef, dismissableSurfaces, shouldHandlePointerDownOutside = IS_TRUE } = args;
 	const handlePointerDownOutside = useCallbackRef$1(onPointerDownOutside);
-	const isPointerInsideReactTreeRef = import_react$1.useRef(false);
-	const isPointerDownOutsideRef = import_react$1.useRef(false);
-	const interceptedOutsideInteractionEventsRef = import_react$1.useRef(/* @__PURE__ */ new Map());
-	const handleClickRef = import_react$1.useRef((_event) => {});
-	import_react$1.useEffect(() => {
-		let isListening = true;
-		const timers = /* @__PURE__ */ new Set();
+	const isPointerInsideReactTreeRef = import_react.useRef(false);
+	const isPointerDownOutsideRef = import_react.useRef(false);
+	const interceptedOutsideInteractionEventsRef = import_react.useRef(/* @__PURE__ */ new Map());
+	const handleClickRef = import_react.useRef(() => {});
+	import_react.useEffect(() => {
 		function resetOutsideInteraction() {
 			isPointerDownOutsideRef.current = false;
 			isDeferredPointerDownOutsideRef.current = false;
 			interceptedOutsideInteractionEventsRef.current.clear();
 		}
-		__name$6(resetOutsideInteraction, "resetOutsideInteraction");
+		__name$5(resetOutsideInteraction, "resetOutsideInteraction");
 		function isOutsideInteractionIntercepted() {
 			return Array.from(interceptedOutsideInteractionEventsRef.current.values()).some(Boolean);
 		}
-		__name$6(isOutsideInteractionIntercepted, "isOutsideInteractionIntercepted");
+		__name$5(isOutsideInteractionIntercepted, "isOutsideInteractionIntercepted");
 		function handleInteractionCapture(event) {
 			if (!isPointerDownOutsideRef.current) return;
 			const target = event.target;
 			if (!(target instanceof Node && [...dismissableSurfaces].some((surface) => surface.contains(target)))) interceptedOutsideInteractionEventsRef.current.set(event.type, true);
-			if (event.type === "click") {
-				const timerId2 = window.setTimeout(() => {
-					timers.delete(timerId2);
-					if (isPointerDownOutsideRef.current) handleClickRef.current(event);
-				}, 0);
-				timers.add(timerId2);
-			}
+			if (event.type === "click") window.setTimeout(() => {
+				if (isPointerDownOutsideRef.current) handleClickRef.current();
+			}, 0);
 		}
-		__name$6(handleInteractionCapture, "handleInteractionCapture");
+		__name$5(handleInteractionCapture, "handleInteractionCapture");
 		function handleInteractionBubble(event) {
 			if (isPointerDownOutsideRef.current) interceptedOutsideInteractionEventsRef.current.set(event.type, false);
 		}
-		__name$6(handleInteractionBubble, "handleInteractionBubble");
-		const handlePointerDown = /* @__PURE__ */ __name$6((event) => {
+		__name$5(handleInteractionBubble, "handleInteractionBubble");
+		const handlePointerDown = /* @__PURE__ */ __name$5((event) => {
 			if (event.target && !isPointerInsideReactTreeRef.current) {
 				let handleAndDispatchPointerDownOutsideEvent2 = function() {
 					ownerDocument.removeEventListener("click", handleClickRef.current);
@@ -438,7 +384,7 @@ function usePointerDownOutside(onPointerDownOutside, args) {
 					resetOutsideInteraction();
 					if (!wasOutsideInteractionIntercepted) handleAndDispatchCustomEvent(POINTER_DOWN_OUTSIDE, handlePointerDownOutside, eventDetail, { discrete: true });
 				};
-				__name$6(handleAndDispatchPointerDownOutsideEvent2, "handleAndDispatchPointerDownOutsideEvent");
+				__name$5(handleAndDispatchPointerDownOutsideEvent2, "handleAndDispatchPointerDownOutsideEvent");
 				if (!shouldHandlePointerDownOutside(event.target)) {
 					ownerDocument.removeEventListener("click", handleClickRef.current);
 					resetOutsideInteraction();
@@ -452,15 +398,7 @@ function usePointerDownOutside(onPointerDownOutside, args) {
 				if (!deferPointerDownOutside || event.button !== 0) handleAndDispatchPointerDownOutsideEvent2();
 				else {
 					ownerDocument.removeEventListener("click", handleClickRef.current);
-					handleClickRef.current = (event2) => {
-						if (event2.isTrusted) {
-							handleAndDispatchPointerDownOutsideEvent2();
-							return;
-						}
-						queueMicrotask(() => {
-							if (isListening && isPointerDownOutsideRef.current) handleAndDispatchPointerDownOutsideEvent2();
-						});
-					};
+					handleClickRef.current = handleAndDispatchPointerDownOutsideEvent2;
 					ownerDocument.addEventListener("click", handleClickRef.current, { once: true });
 				}
 			} else {
@@ -482,14 +420,10 @@ function usePointerDownOutside(onPointerDownOutside, args) {
 			ownerDocument.addEventListener(eventName, handleInteractionBubble);
 		}
 		const timerId = window.setTimeout(() => {
-			timers.delete(timerId);
 			ownerDocument.addEventListener("pointerdown", handlePointerDown);
 		}, 0);
-		timers.add(timerId);
 		return () => {
-			isListening = false;
-			resetOutsideInteraction();
-			for (const timerId2 of timers) window.clearTimeout(timerId2);
+			window.clearTimeout(timerId);
 			ownerDocument.removeEventListener("pointerdown", handlePointerDown);
 			ownerDocument.removeEventListener("click", handleClickRef.current);
 			for (const eventName of outsideInteractionEvents) {
@@ -505,30 +439,30 @@ function usePointerDownOutside(onPointerDownOutside, args) {
 		dismissableSurfaces,
 		shouldHandlePointerDownOutside
 	]);
-	return { onPointerDownCapture: /* @__PURE__ */ __name$6(() => isPointerInsideReactTreeRef.current = true, "onPointerDownCapture") };
+	return { onPointerDownCapture: /* @__PURE__ */ __name$5(() => isPointerInsideReactTreeRef.current = true, "onPointerDownCapture") };
 }
-__name$6(usePointerDownOutside, "usePointerDownOutside");
+__name$5(usePointerDownOutside, "usePointerDownOutside");
 function useFocusOutside(onFocusOutside, ownerDocument = globalThis?.document) {
 	const handleFocusOutside = useCallbackRef$1(onFocusOutside);
-	const isFocusInsideReactTreeRef = import_react$1.useRef(false);
-	import_react$1.useEffect(() => {
-		const handleFocus = /* @__PURE__ */ __name$6((event) => {
+	const isFocusInsideReactTreeRef = import_react.useRef(false);
+	import_react.useEffect(() => {
+		const handleFocus = /* @__PURE__ */ __name$5((event) => {
 			if (event.target && !isFocusInsideReactTreeRef.current) handleAndDispatchCustomEvent(FOCUS_OUTSIDE, handleFocusOutside, { originalEvent: event }, { discrete: false });
 		}, "handleFocus");
 		ownerDocument.addEventListener("focusin", handleFocus);
 		return () => ownerDocument.removeEventListener("focusin", handleFocus);
 	}, [ownerDocument, handleFocusOutside]);
 	return {
-		onFocusCapture: /* @__PURE__ */ __name$6(() => isFocusInsideReactTreeRef.current = true, "onFocusCapture"),
-		onBlurCapture: /* @__PURE__ */ __name$6(() => isFocusInsideReactTreeRef.current = false, "onBlurCapture")
+		onFocusCapture: /* @__PURE__ */ __name$5(() => isFocusInsideReactTreeRef.current = true, "onFocusCapture"),
+		onBlurCapture: /* @__PURE__ */ __name$5(() => isFocusInsideReactTreeRef.current = false, "onBlurCapture")
 	};
 }
-__name$6(useFocusOutside, "useFocusOutside");
+__name$5(useFocusOutside, "useFocusOutside");
 function dispatchUpdate() {
 	const event = new CustomEvent(CONTEXT_UPDATE);
 	document.dispatchEvent(event);
 }
-__name$6(dispatchUpdate, "dispatchUpdate");
+__name$5(dispatchUpdate, "dispatchUpdate");
 function handleAndDispatchCustomEvent(name, handler, detail, { discrete }) {
 	const target = detail.originalEvent.target;
 	const event = new CustomEvent(name, {
@@ -540,10 +474,11 @@ function handleAndDispatchCustomEvent(name, handler, detail, { discrete }) {
 	if (discrete) dispatchDiscreteCustomEvent(target, event);
 	else target.dispatchEvent(event);
 }
-__name$6(handleAndDispatchCustomEvent, "handleAndDispatchCustomEvent");
-// node_modules/@radix-ui/react-focus-scope/dist/index.mjs
-var __defProp$5 = Object.defineProperty;
-var __name$5 = (target, value) => __defProp$5(target, "name", {
+__name$5(handleAndDispatchCustomEvent, "handleAndDispatchCustomEvent");
+//#endregion
+//#region node_modules/@radix-ui/react-focus-scope/dist/index.mjs
+var __defProp$4 = Object.defineProperty;
+var __name$4 = (target, value) => __defProp$4(target, "name", {
 	value,
 	configurable: true
 });
@@ -553,25 +488,14 @@ var EVENT_OPTIONS = {
 	bubbles: false,
 	cancelable: true
 };
-var FocusScope = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name$5(function FocusScope2(props, forwardedRef) {
-	const { loop = false, trapped = false, branches, onMountAutoFocus: onMountAutoFocusProp, onUnmountAutoFocus: onUnmountAutoFocusProp, ...scopeProps } = props;
-	const [container, setContainer] = import_react$1.useState(null);
+var FocusScope = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name$4(function FocusScope2(props, forwardedRef) {
+	const { loop = false, trapped = false, onMountAutoFocus: onMountAutoFocusProp, onUnmountAutoFocus: onUnmountAutoFocusProp, ...scopeProps } = props;
+	const [container, setContainer] = import_react.useState(null);
 	const onMountAutoFocus = useCallbackRef$1(onMountAutoFocusProp);
 	const onUnmountAutoFocus = useCallbackRef$1(onUnmountAutoFocusProp);
-	const lastFocusedElementRef = import_react$1.useRef(null);
+	const lastFocusedElementRef = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, setContainer);
-	const branchesRef = import_react$1.useRef(branches);
-	import_react$1.useEffect(() => {
-		branchesRef.current = branches;
-	});
-	const isTargetInScope = import_react$1.useCallback((target) => {
-		if (!target) return false;
-		if (container?.contains(target)) return true;
-		const branches2 = branchesRef.current;
-		if (!branches2) return false;
-		return branches2.some((branch) => branch.contains(target));
-	}, [container]);
-	const focusScope = import_react$1.useRef({
+	const focusScope = import_react.useRef({
 		paused: false,
 		pause() {
 			this.paused = true;
@@ -580,50 +504,44 @@ var FocusScope = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __nam
 			this.paused = false;
 		}
 	}).current;
-	import_react$1.useEffect(() => {
-		if (!trapped) return;
-		function handleFocusIn(event) {
-			if (focusScope.paused || !container) return;
-			const target = event.target;
-			if (isTargetInScope(target)) lastFocusedElementRef.current = target;
-			else focus(lastFocusedElementRef.current, { select: true });
+	import_react.useEffect(() => {
+		if (trapped) {
+			let handleFocusIn2 = function(event) {
+				if (focusScope.paused || !container) return;
+				const target = event.target;
+				if (container.contains(target)) lastFocusedElementRef.current = target;
+				else focus(lastFocusedElementRef.current, { select: true });
+			}, handleFocusOut2 = function(event) {
+				if (focusScope.paused || !container) return;
+				const relatedTarget = event.relatedTarget;
+				if (relatedTarget === null) return;
+				if (!container.contains(relatedTarget)) focus(lastFocusedElementRef.current, { select: true });
+			}, handleMutations2 = function(mutations) {
+				if (document.activeElement !== document.body) return;
+				for (const mutation of mutations) if (mutation.removedNodes.length > 0) focus(container);
+			};
+			__name$4(handleFocusIn2, "handleFocusIn");
+			__name$4(handleFocusOut2, "handleFocusOut");
+			__name$4(handleMutations2, "handleMutations");
+			document.addEventListener("focusin", handleFocusIn2);
+			document.addEventListener("focusout", handleFocusOut2);
+			const mutationObserver = new MutationObserver(handleMutations2);
+			if (container) mutationObserver.observe(container, {
+				childList: true,
+				subtree: true
+			});
+			return () => {
+				document.removeEventListener("focusin", handleFocusIn2);
+				document.removeEventListener("focusout", handleFocusOut2);
+				mutationObserver.disconnect();
+			};
 		}
-		__name$5(handleFocusIn, "handleFocusIn");
-		function handleFocusOut(event) {
-			if (focusScope.paused || !container) return;
-			const relatedTarget = event.relatedTarget;
-			if (relatedTarget === null) return;
-			if (!isTargetInScope(relatedTarget)) focus(lastFocusedElementRef.current, { select: true });
-		}
-		__name$5(handleFocusOut, "handleFocusOut");
-		function handleMutations(mutations) {
-			if (document.activeElement !== document.body) return;
-			if (isTargetInScope(lastFocusedElementRef.current)) return;
-			for (const mutation of mutations) if (mutation.removedNodes.length > 0) {
-				focus(container);
-				return;
-			}
-		}
-		__name$5(handleMutations, "handleMutations");
-		document.addEventListener("focusin", handleFocusIn);
-		document.addEventListener("focusout", handleFocusOut);
-		const mutationObserver = new MutationObserver(handleMutations);
-		if (container) mutationObserver.observe(container, {
-			childList: true,
-			subtree: true
-		});
-		return () => {
-			document.removeEventListener("focusin", handleFocusIn);
-			document.removeEventListener("focusout", handleFocusOut);
-			mutationObserver.disconnect();
-		};
 	}, [
 		trapped,
 		container,
-		focusScope.paused,
-		isTargetInScope
+		focusScope.paused
 	]);
-	import_react$1.useEffect(() => {
+	import_react.useEffect(() => {
 		if (container) {
 			focusScopesStack.add(focusScope);
 			const previouslyFocusedElement = document.activeElement;
@@ -638,13 +556,11 @@ var FocusScope = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __nam
 			}
 			return () => {
 				container.removeEventListener(AUTOFOCUS_ON_MOUNT, onMountAutoFocus);
-				const ownerDocument = container.ownerDocument;
-				const UnmountEvent = CustomEvent;
 				setTimeout(() => {
-					const unmountEvent = new UnmountEvent(AUTOFOCUS_ON_UNMOUNT, EVENT_OPTIONS);
+					const unmountEvent = new CustomEvent(AUTOFOCUS_ON_UNMOUNT, EVENT_OPTIONS);
 					container.addEventListener(AUTOFOCUS_ON_UNMOUNT, onUnmountAutoFocus);
 					container.dispatchEvent(unmountEvent);
-					if (!unmountEvent.defaultPrevented) focus(previouslyFocusedElement ?? ownerDocument.body, { select: true });
+					if (!unmountEvent.defaultPrevented) focus(previouslyFocusedElement ?? document.body, { select: true });
 					container.removeEventListener(AUTOFOCUS_ON_UNMOUNT, onUnmountAutoFocus);
 					focusScopesStack.remove(focusScope);
 				}, 0);
@@ -656,10 +572,9 @@ var FocusScope = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __nam
 		onUnmountAutoFocus,
 		focusScope
 	]);
-	const handleKeyDown = import_react$1.useCallback((event) => {
+	const handleKeyDown = import_react.useCallback((event) => {
 		if (!loop && !trapped) return;
 		if (focusScope.paused) return;
-		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
 		const isTabKey = event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey;
 		const focusedElement = document.activeElement;
 		if (isTabKey && focusedElement) {
@@ -680,42 +595,13 @@ var FocusScope = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __nam
 		trapped,
 		focusScope.paused
 	]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 		tabIndex: -1,
 		...scopeProps,
 		ref: composedRefs,
 		onKeyDown: handleKeyDown
 	});
 }, "FocusScope"));
-var FocusScopeBranchContext = import_react$1.createContext(null);
-function FocusScopeBranchProvider({ registry, children }) {
-	if (!registry) return children;
-	return /* @__PURE__ */ import_jsx_runtime.jsx(FocusScopeBranchContext.Provider, {
-		value: registry,
-		children
-	});
-}
-__name$5(FocusScopeBranchProvider, "FocusScopeBranchProvider");
-function useFocusScopeBranchRegistry() {
-	const [nodes, setNodes] = import_react$1.useState([]);
-	return {
-		nodes,
-		registry: import_react$1.useMemo(() => ({
-			add: /* @__PURE__ */ __name$5((node) => setNodes((prev) => prev.includes(node) ? prev : [...prev, node]), "add"),
-			remove: /* @__PURE__ */ __name$5((node) => setNodes((prev) => prev.filter((current) => current !== node)), "remove")
-		}), [])
-	};
-}
-__name$5(useFocusScopeBranchRegistry, "useFocusScopeBranchRegistry");
-function useFocusScopeBranch(node) {
-	const registry = import_react$1.useContext(FocusScopeBranchContext);
-	import_react$1.useEffect(() => {
-		if (!node || !registry) return;
-		registry.add(node);
-		return () => registry.remove(node);
-	}, [node, registry]);
-}
-__name$5(useFocusScopeBranch, "useFocusScopeBranch");
 function focusFirst(candidates, { select = false } = {}) {
 	const previouslyFocusedElement = document.activeElement;
 	for (const candidate of candidates) {
@@ -723,15 +609,15 @@ function focusFirst(candidates, { select = false } = {}) {
 		if (document.activeElement !== previouslyFocusedElement) return;
 	}
 }
-__name$5(focusFirst, "focusFirst");
+__name$4(focusFirst, "focusFirst");
 function getTabbableEdges(container) {
 	const candidates = getTabbableCandidates(container);
 	return [findVisible(candidates, container), findVisible(candidates.reverse(), container)];
 }
-__name$5(getTabbableEdges, "getTabbableEdges");
+__name$4(getTabbableEdges, "getTabbableEdges");
 function getTabbableCandidates(container) {
 	const nodes = [];
-	const walker = container.ownerDocument.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, { acceptNode: /* @__PURE__ */ __name$5((node) => {
+	const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, { acceptNode: /* @__PURE__ */ __name$4((node) => {
 		const isHiddenInput = node.tagName === "INPUT" && node.type === "hidden";
 		if (node.disabled || node.hidden || isHiddenInput) return NodeFilter.FILTER_SKIP;
 		return node.tabIndex >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
@@ -739,12 +625,12 @@ function getTabbableCandidates(container) {
 	while (walker.nextNode()) nodes.push(walker.currentNode);
 	return nodes;
 }
-__name$5(getTabbableCandidates, "getTabbableCandidates");
+__name$4(getTabbableCandidates, "getTabbableCandidates");
 function findVisible(elements, container) {
 	const canUseCheckVisibility = typeof container.checkVisibility === "function" && container.checkVisibility({ checkVisibilityCSS: true });
 	for (const element of elements) if (!(canUseCheckVisibility ? !element.checkVisibility({ checkVisibilityCSS: true }) : isHidden(element, { upTo: container }))) return element;
 }
-__name$5(findVisible, "findVisible");
+__name$4(findVisible, "findVisible");
 function isHidden(node, { upTo }) {
 	if (getComputedStyle(node).visibility === "hidden") return true;
 	while (node) {
@@ -754,19 +640,19 @@ function isHidden(node, { upTo }) {
 	}
 	return false;
 }
-__name$5(isHidden, "isHidden");
+__name$4(isHidden, "isHidden");
 function isSelectableInput(element) {
-	return element.tagName === "INPUT" && typeof element.select === "function";
+	return element instanceof HTMLInputElement && "select" in element;
 }
-__name$5(isSelectableInput, "isSelectableInput");
+__name$4(isSelectableInput, "isSelectableInput");
 function focus(element, { select = false } = {}) {
 	if (element && element.focus) {
-		const previouslyFocusedElement = (element.ownerDocument ?? document).activeElement;
+		const previouslyFocusedElement = document.activeElement;
 		element.focus({ preventScroll: true });
 		if (element !== previouslyFocusedElement && isSelectableInput(element) && select) element.select();
 	}
 }
-__name$5(focus, "focus");
+__name$4(focus, "focus");
 var focusScopesStack = createFocusScopesStack();
 function createFocusScopesStack() {
 	let stack = [];
@@ -783,95 +669,73 @@ function createFocusScopesStack() {
 		}
 	};
 }
-__name$5(createFocusScopesStack, "createFocusScopesStack");
+__name$4(createFocusScopesStack, "createFocusScopesStack");
 function arrayRemove(array, item) {
 	const updatedArray = [...array];
 	const index = updatedArray.indexOf(item);
 	if (index !== -1) updatedArray.splice(index, 1);
 	return updatedArray;
 }
-__name$5(arrayRemove, "arrayRemove");
+__name$4(arrayRemove, "arrayRemove");
 function removeLinks(items) {
 	return items.filter((item) => item.tagName !== "A");
 }
-__name$5(removeLinks, "removeLinks");
-// node_modules/@radix-ui/react-portal/dist/index.mjs
-var __defProp$4 = Object.defineProperty;
-var __name$4 = (target, value) => __defProp$4(target, "name", {
-	value,
-	configurable: true
-});
-var PortalContext = import_react$1.createContext(null);
-var Portal = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name$4(function Portal2(props, forwardedRef) {
-	const { container: containerProp, ...portalProps } = props;
-	const contextContainer = import_react$1.useContext(PortalContext);
-	if (!useIsHydrated()) return null;
-	const container = containerProp || contextContainer || globalThis?.document?.body || null;
-	return container ? import_react_dom.createPortal(/* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
-		...portalProps,
-		ref: forwardedRef
-	}), container) : null;
-}, "Portal"));
-var useSyncExternalStore = import_react$1[" useSyncExternalStore ".trim().toString()];
-function subscribe() {
-	return () => {};
-}
-__name$4(subscribe, "subscribe");
-function useIsHydratedModern() {
-	return useSyncExternalStore(subscribe, () => true, () => false);
-}
-__name$4(useIsHydratedModern, "useIsHydratedModern");
-function useIsHydratedLegacy() {
-	const [isHydrated, setIsHydrated] = import_react$1.useState(false);
-	useLayoutEffect2(() => setIsHydrated(true), []);
-	return isHydrated;
-}
-__name$4(useIsHydratedLegacy, "useIsHydratedLegacy");
-var useIsHydrated = typeof useSyncExternalStore === "function" ? useIsHydratedModern : useIsHydratedLegacy;
-// node_modules/@radix-ui/react-presence/dist/index.mjs
+__name$4(removeLinks, "removeLinks");
+//#endregion
+//#region node_modules/@radix-ui/react-portal/dist/index.mjs
 var __defProp$3 = Object.defineProperty;
 var __name$3 = (target, value) => __defProp$3(target, "name", {
 	value,
 	configurable: true
 });
+var Portal = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name$3(function Portal2(props, forwardedRef) {
+	const { container: containerProp, ...portalProps } = props;
+	const [mounted, setMounted] = import_react.useState(false);
+	useLayoutEffect2(() => setMounted(true), []);
+	const container = containerProp || mounted && globalThis?.document?.body;
+	return container ? import_react_dom.createPortal(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
+		...portalProps,
+		ref: forwardedRef
+	}), container) : null;
+}, "Portal"));
+//#endregion
+//#region node_modules/@radix-ui/react-presence/dist/index.mjs
+var __defProp$2 = Object.defineProperty;
+var __name$2 = (target, value) => __defProp$2(target, "name", {
+	value,
+	configurable: true
+});
 function useStateMachine(initialState, machine) {
-	const [state, setState] = import_react$1.useState(initialState);
-	const stateRef = import_react$1.useRef(state);
-	return [state, import_react$1.useCallback((event) => {
-		const nextState = machine[stateRef.current][event];
-		if (nextState !== void 0) {
-			stateRef.current = nextState;
-			setState(nextState);
-		}
-	}, [machine])];
+	return import_react.useReducer((state, event) => {
+		return machine[state][event] ?? state;
+	}, initialState);
 }
-__name$3(useStateMachine, "useStateMachine");
-var Presence = /* @__PURE__ */ __name$3((props) => {
+__name$2(useStateMachine, "useStateMachine");
+var Presence = /* @__PURE__ */ __name$2((props) => {
 	const { present, children } = props;
 	const presence = usePresence(present);
-	const child = typeof children === "function" ? children({ present: presence.isPresent }) : import_react$1.Children.only(children);
+	const child = typeof children === "function" ? children({ present: presence.isPresent }) : import_react.Children.only(children);
 	const ref = useStableComposedRefs(presence.ref, getElementRef(child));
-	return typeof children === "function" || presence.isPresent ? import_react$1.cloneElement(child, { ref }) : null;
+	return typeof children === "function" || presence.isPresent ? import_react.cloneElement(child, { ref }) : null;
 }, "Presence");
-var PRESENCE_MACHINE = {
-	mounted: {
-		UNMOUNT: "unmounted",
-		ANIMATION_OUT: "unmountSuspended"
-	},
-	unmountSuspended: {
-		MOUNT: "mounted",
-		ANIMATION_END: "unmounted"
-	},
-	unmounted: { MOUNT: "mounted" }
-};
 function usePresence(present) {
-	const [node, setNode] = import_react$1.useState();
-	const stylesRef = import_react$1.useRef(null);
-	const prevPresentRef = import_react$1.useRef(present);
-	const prevAnimationNameRef = import_react$1.useRef("none");
-	const mountAnimationNameRef = import_react$1.useRef(void 0);
-	const [state, send] = useStateMachine(present ? "mounted" : "unmounted", PRESENCE_MACHINE);
-	import_react$1.useEffect(() => {
+	const [node, setNode] = import_react.useState();
+	const stylesRef = import_react.useRef(null);
+	const prevPresentRef = import_react.useRef(present);
+	const prevAnimationNameRef = import_react.useRef("none");
+	const mountAnimationNameRef = import_react.useRef(void 0);
+	const [state, send] = useStateMachine(present ? "mounted" : "unmounted", {
+		mounted: {
+			UNMOUNT: "unmounted",
+			ANIMATION_OUT: "unmountSuspended"
+		},
+		unmountSuspended: {
+			MOUNT: "mounted",
+			ANIMATION_END: "unmounted"
+		},
+		unmounted: { MOUNT: "mounted" }
+	});
+	import_react.useEffect(() => {
 		if (state === "mounted") {
 			prevAnimationNameRef.current = mountAnimationNameRef.current ?? getAnimationName(stylesRef.current);
 			mountAnimationNameRef.current = void 0;
@@ -896,7 +760,7 @@ function usePresence(present) {
 		if (node) {
 			let timeoutId;
 			const ownerWindow = node.ownerDocument.defaultView ?? window;
-			const handleAnimationEnd = /* @__PURE__ */ __name$3((event) => {
+			const handleAnimationEnd = /* @__PURE__ */ __name$2((event) => {
 				const isCurrentAnimation = getAnimationName(stylesRef.current).includes(CSS.escape(event.animationName));
 				if (event.target === node && isCurrentAnimation) {
 					send("ANIMATION_END");
@@ -909,7 +773,7 @@ function usePresence(present) {
 					}
 				}
 			}, "handleAnimationEnd");
-			const handleAnimationStart = /* @__PURE__ */ __name$3((event) => {
+			const handleAnimationStart = /* @__PURE__ */ __name$2((event) => {
 				if (event.target === node) prevAnimationNameRef.current = getAnimationName(stylesRef.current);
 			}, "handleAnimationStart");
 			node.addEventListener("animationstart", handleAnimationStart);
@@ -925,7 +789,7 @@ function usePresence(present) {
 	}, [node, send]);
 	return {
 		isPresent: ["mounted", "unmountSuspended"].includes(state),
-		ref: import_react$1.useCallback((node2) => {
+		ref: import_react.useCallback((node2) => {
 			if (node2) {
 				const styles = getComputedStyle(node2);
 				stylesRef.current = styles;
@@ -935,16 +799,16 @@ function usePresence(present) {
 		}, [])
 	};
 }
-__name$3(usePresence, "usePresence");
+__name$2(usePresence, "usePresence");
 function setRef(ref, value) {
 	if (typeof ref === "function") return ref(value);
 	else if (ref !== null && ref !== void 0) ref.current = value;
 }
-__name$3(setRef, "setRef");
+__name$2(setRef, "setRef");
 function useStableComposedRefs(...refs) {
-	const refsRef = import_react$1.useRef(refs);
+	const refsRef = import_react.useRef(refs);
 	refsRef.current = refs;
-	return import_react$1.useCallback((node) => {
+	return import_react.useCallback((node) => {
 		const currentRefs = refsRef.current;
 		let hasCleanup = false;
 		const cleanups = currentRefs.map((ref) => {
@@ -961,11 +825,11 @@ function useStableComposedRefs(...refs) {
 		};
 	}, []);
 }
-__name$3(useStableComposedRefs, "useStableComposedRefs");
+__name$2(useStableComposedRefs, "useStableComposedRefs");
 function getAnimationName(styles) {
 	return styles?.animationName || "none";
 }
-__name$3(getAnimationName, "getAnimationName");
+__name$2(getAnimationName, "getAnimationName");
 function getElementRef(element) {
 	let getter = Object.getOwnPropertyDescriptor(element.props, "ref")?.get;
 	let mayWarn = getter && "isReactWarning" in getter && getter.isReactWarning;
@@ -975,10 +839,11 @@ function getElementRef(element) {
 	if (mayWarn) return element.props.ref;
 	return element.props.ref || element.ref;
 }
-__name$3(getElementRef, "getElementRef");
-// node_modules/@radix-ui/react-focus-guards/dist/index.mjs
-var __defProp$2 = Object.defineProperty;
-var __name$2 = (target, value) => __defProp$2(target, "name", {
+__name$2(getElementRef, "getElementRef");
+//#endregion
+//#region node_modules/@radix-ui/react-focus-guards/dist/index.mjs
+var __defProp$1 = Object.defineProperty;
+var __name$1 = (target, value) => __defProp$1(target, "name", {
 	value,
 	configurable: true
 });
@@ -988,9 +853,9 @@ function FocusGuards(props) {
 	useFocusGuards();
 	return props.children;
 }
-__name$2(FocusGuards, "FocusGuards");
+__name$1(FocusGuards, "FocusGuards");
 function useFocusGuards() {
-	import_react$1.useEffect(() => {
+	import_react.useEffect(() => {
 		if (!guards) guards = {
 			start: createFocusGuard(),
 			end: createFocusGuard()
@@ -1009,7 +874,7 @@ function useFocusGuards() {
 		};
 	}, []);
 }
-__name$2(useFocusGuards, "useFocusGuards");
+__name$1(useFocusGuards, "useFocusGuards");
 function createFocusGuard() {
 	const element = document.createElement("span");
 	element.setAttribute("data-radix-focus-guard", "");
@@ -1020,8 +885,9 @@ function createFocusGuard() {
 	element.style.pointerEvents = "none";
 	return element;
 }
-__name$2(createFocusGuard, "createFocusGuard");
-// node_modules/react-remove-scroll-bar/dist/es2015/constants.js
+__name$1(createFocusGuard, "createFocusGuard");
+//#endregion
+//#region node_modules/react-remove-scroll-bar/dist/es2015/constants.js
 var zeroRightClassName = "right-scroll-bar-position";
 var fullWidthClassName = "width-before-scroll-bar";
 var noScrollbarsClassName = "with-scroll-bars-hidden";
@@ -1030,7 +896,8 @@ var noScrollbarsClassName = "with-scroll-bars-hidden";
 * ! might be undefined ! use will fallback!
 */
 var removedBarSizeVariable = "--removed-body-scroll-bar-size";
-// node_modules/use-callback-ref/dist/es2015/assignRef.js
+//#endregion
+//#region node_modules/use-callback-ref/dist/es2015/assignRef.js
 /**
 * Assigns a value for a given ref, no matter of the ref format
 * @param {RefObject} ref - a callback function or ref object
@@ -1049,7 +916,8 @@ function assignRef(ref, value) {
 	else if (ref) ref.current = value;
 	return ref;
 }
-// node_modules/use-callback-ref/dist/es2015/useRef.js
+//#endregion
+//#region node_modules/use-callback-ref/dist/es2015/useRef.js
 /**
 * creates a MutableRef with ref change callback
 * @param initialValue - initial ref value
@@ -1065,7 +933,7 @@ function assignRef(ref, value) {
 * @returns {MutableRefObject}
 */
 function useCallbackRef(initialValue, callback) {
-	var ref = import_react.useState(function() {
+	var ref = (0, import_react.useState)(function() {
 		return {
 			value: initialValue,
 			callback,
@@ -1086,7 +954,8 @@ function useCallbackRef(initialValue, callback) {
 	ref.callback = callback;
 	return ref.facade;
 }
-// node_modules/use-callback-ref/dist/es2015/useMergeRef.js
+//#endregion
+//#region node_modules/use-callback-ref/dist/es2015/useMergeRef.js
 var useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react.useLayoutEffect : import_react.useEffect;
 var currentValues = /* @__PURE__ */ new WeakMap();
 /**
@@ -1126,7 +995,8 @@ function useMergeRefs(refs, defaultValue) {
 	}, [refs]);
 	return callbackRef;
 }
-// node_modules/use-sidecar/dist/es2015/medium.js
+//#endregion
+//#region node_modules/use-sidecar/dist/es2015/medium.js
 function ItoI(a) {
 	return a;
 }
@@ -1205,7 +1075,8 @@ function createSidecarMedium(options) {
 	}, options);
 	return medium;
 }
-// node_modules/use-sidecar/dist/es2015/exports.js
+//#endregion
+//#region node_modules/use-sidecar/dist/es2015/exports.js
 var SideCar = function(_a) {
 	var sideCar = _a.sideCar, rest = __rest(_a, ["sideCar"]);
 	if (!sideCar) throw new Error("Sidecar: please provide `sideCar` property to import the right car");
@@ -1218,9 +1089,11 @@ function exportSidecar(medium, exported) {
 	medium.useMedium(exported);
 	return SideCar;
 }
-// node_modules/react-remove-scroll/dist/es2015/medium.js
+//#endregion
+//#region node_modules/react-remove-scroll/dist/es2015/medium.js
 var effectCar = createSidecarMedium();
-// node_modules/react-remove-scroll/dist/es2015/UI.js
+//#endregion
+//#region node_modules/react-remove-scroll/dist/es2015/UI.js
 var nothing = function() {};
 /**
 * Removes scrollbar from the page and contain the scroll within the Lock
@@ -1275,10 +1148,15 @@ RemoveScroll.classNames = {
 	fullWidth: fullWidthClassName,
 	zeroRight: zeroRightClassName
 };
+//#endregion
+//#region node_modules/get-nonce/dist/es2015/index.js
+var currentNonce;
 var getNonce = function() {
+	if (currentNonce) return currentNonce;
 	if (typeof __webpack_nonce__ !== "undefined") return __webpack_nonce__;
 };
-// node_modules/react-style-singleton/dist/es2015/singleton.js
+//#endregion
+//#region node_modules/react-style-singleton/dist/es2015/singleton.js
 function makeStyleTag() {
 	if (!document) return null;
 	var tag = document.createElement("style");
@@ -1316,7 +1194,8 @@ var stylesheetSingleton = function() {
 		}
 	};
 };
-// node_modules/react-style-singleton/dist/es2015/hook.js
+//#endregion
+//#region node_modules/react-style-singleton/dist/es2015/hook.js
 /**
 * creates a hook to control style singleton
 * @see {@link styleSingleton} for a safer component version
@@ -1337,7 +1216,8 @@ var styleHookSingleton = function() {
 		}, [styles && isDynamic]);
 	};
 };
-// node_modules/react-style-singleton/dist/es2015/component.js
+//#endregion
+//#region node_modules/react-style-singleton/dist/es2015/component.js
 /**
 * create a Component to add styles on demand
 * - styles are added when first instance is mounted
@@ -1347,12 +1227,14 @@ var styleHookSingleton = function() {
 var styleSingleton = function() {
 	var useStyle = styleHookSingleton();
 	var Sheet = function(_a) {
-		useStyle(_a.styles, _a.dynamic);
+		var styles = _a.styles, dynamic = _a.dynamic;
+		useStyle(styles, dynamic);
 		return null;
 	};
 	return Sheet;
 };
-// node_modules/react-remove-scroll-bar/dist/es2015/utils.js
+//#endregion
+//#region node_modules/react-remove-scroll-bar/dist/es2015/utils.js
 var zeroGap = {
 	left: 0,
 	top: 0,
@@ -1386,7 +1268,8 @@ var getGapWidth = function(gapMode) {
 		gap: Math.max(0, windowWidth - documentWidth + offsets[2] - offsets[0])
 	};
 };
-// node_modules/react-remove-scroll-bar/dist/es2015/component.js
+//#endregion
+//#region node_modules/react-remove-scroll-bar/dist/es2015/component.js
 var Style = styleSingleton();
 var lockAttribute = "data-scroll-locked";
 var getStyles = function(_a, allowRelative, gapMode, important) {
@@ -1423,7 +1306,8 @@ var RemoveScrollBar = function(_a) {
 	}, [gapMode]);
 	return import_react.createElement(Style, { styles: getStyles(gap, !noRelative, gapMode, !noImportant ? "!important" : "") });
 };
-// node_modules/react-remove-scroll/dist/es2015/aggresiveCapture.js
+//#endregion
+//#region node_modules/react-remove-scroll/dist/es2015/aggresiveCapture.js
 var passiveSupported = false;
 if (typeof window !== "undefined") try {
 	var options = Object.defineProperty({}, "passive", { get: function() {
@@ -1436,7 +1320,8 @@ if (typeof window !== "undefined") try {
 	passiveSupported = false;
 }
 var nonPassive = passiveSupported ? { passive: false } : false;
-// node_modules/react-remove-scroll/dist/es2015/handleScroll.js
+//#endregion
+//#region node_modules/react-remove-scroll/dist/es2015/handleScroll.js
 var alwaysContainsScroll = function(node) {
 	return node.tagName === "TEXTAREA";
 };
@@ -1518,7 +1403,8 @@ var handleScroll = function(axis, endTarget, event, sourceDelta, noOverscroll) {
 	else if (!isDeltaPositive && (noOverscroll && Math.abs(availableScrollTop) < 1 || !noOverscroll && -delta > availableScrollTop)) shouldCancelScroll = true;
 	return shouldCancelScroll;
 };
-// node_modules/react-remove-scroll/dist/es2015/SideEffect.js
+//#endregion
+//#region node_modules/react-remove-scroll/dist/es2015/SideEffect.js
 var getTouchXY = function(event) {
 	return "changedTouches" in event ? [event.changedTouches[0].clientX, event.changedTouches[0].clientY] : [0, 0];
 };
@@ -1672,9 +1558,11 @@ function getOutermostShadowParent(node) {
 	}
 	return shadowParent;
 }
-// node_modules/react-remove-scroll/dist/es2015/sidecar.js
+//#endregion
+//#region node_modules/react-remove-scroll/dist/es2015/sidecar.js
 var sidecar_default = exportSidecar(effectCar, RemoveScrollSideCar);
-// node_modules/react-remove-scroll/dist/es2015/Combination.js
+//#endregion
+//#region node_modules/react-remove-scroll/dist/es2015/Combination.js
 var ReactRemoveScroll = import_react.forwardRef(function(props, ref) {
 	return import_react.createElement(RemoveScroll, __assign({}, props, {
 		ref,
@@ -1682,199 +1570,114 @@ var ReactRemoveScroll = import_react.forwardRef(function(props, ref) {
 	}));
 });
 ReactRemoveScroll.classNames = RemoveScroll.classNames;
-// node_modules/@radix-ui/utils/dist/aria-hidden.mjs
-var __defProp$1 = Object.defineProperty;
-var __name$1 = (target, value) => __defProp$1(target, "name", {
-	value,
-	configurable: true
-});
+//#endregion
+//#region node_modules/aria-hidden/dist/es2015/index.js
+var getDefaultParent = function(originalTarget) {
+	if (typeof document === "undefined") return null;
+	return (Array.isArray(originalTarget) ? originalTarget[0] : originalTarget).ownerDocument.body;
+};
 var counterMap = /* @__PURE__ */ new WeakMap();
 var uncontrolledNodes = /* @__PURE__ */ new WeakMap();
+var markerMap = {};
 var lockCount = 0;
-var markerMap = /* @__PURE__ */ new Map();
-var SKIPPED_ELEMENTS = /* @__PURE__ */ new Set([
-	"link",
-	"meta",
-	"noscript",
-	"script",
-	"style",
-	"template"
-]);
-var EXCLUDED_SELECTOR = "[aria-live], [data-radix-aria-hidden-exclude]";
-var EXCLUDED_ELEMENT_MOUNT_EVENT = "radix-aria-hidden-exclude-mount";
-var EXCLUDED_ELEMENT_UNMOUNT_EVENT = "radix-aria-hidden-exclude-unmount";
-function notifyExcludedElementMounted(element) {
-	element.dispatchEvent(new Event(EXCLUDED_ELEMENT_MOUNT_EVENT, {
-		bubbles: true,
-		composed: true
-	}));
-}
-__name$1(notifyExcludedElementMounted, "notifyExcludedElementMounted");
-function notifyExcludedElementUnmounting(element) {
-	element.dispatchEvent(new Event(EXCLUDED_ELEMENT_UNMOUNT_EVENT, {
-		bubbles: true,
-		composed: true
-	}));
-}
-__name$1(notifyExcludedElementUnmounting, "notifyExcludedElementUnmounting");
-function unwrapHost(node) {
+var unwrapHost = function(node) {
 	return node && (node.host || unwrapHost(node.parentNode));
-}
-__name$1(unwrapHost, "unwrapHost");
-function correctTargets(parent, targets) {
-	const correctedTargets = /* @__PURE__ */ new Set();
-	for (const target of targets) if (parent.contains(target)) correctedTargets.add(target);
-	else {
-		const correctedTarget = unwrapHost(target);
-		if (correctedTarget && parent.contains(correctedTarget)) correctedTargets.add(correctedTarget);
-	}
-	return correctedTargets;
-}
-__name$1(correctTargets, "correctTargets");
-function applyAttributeToOthers(originalTargets, parentNode, markerName, controlAttribute) {
-	const targets = correctTargets(parentNode, originalTargets);
-	const markerCounter = markerMap.get(markerName) ?? /* @__PURE__ */ new WeakMap();
-	markerMap.set(markerName, markerCounter);
-	const hiddenNodes = /* @__PURE__ */ new Set();
-	const visibleAncestors = /* @__PURE__ */ new WeakSet();
-	const keptTargets = new Set(targets);
-	for (const target of parentNode.querySelectorAll(EXCLUDED_SELECTOR)) keptTargets.add(target);
-	let elementsToKeep = /* @__PURE__ */ new Set();
-	let elementsToStop = /* @__PURE__ */ new Set();
-	let isReleased = false;
-	hideOutsideKeptTargets(parentNode, keptTargets);
-	lockCount++;
-	parentNode.addEventListener(EXCLUDED_ELEMENT_MOUNT_EVENT, handleExcludedElementMount);
-	parentNode.addEventListener(EXCLUDED_ELEMENT_UNMOUNT_EVENT, handleExcludedElementUnmount);
-	return () => {
-		isReleased = true;
-		parentNode.removeEventListener(EXCLUDED_ELEMENT_MOUNT_EVENT, handleExcludedElementMount);
-		parentNode.removeEventListener(EXCLUDED_ELEMENT_UNMOUNT_EVENT, handleExcludedElementUnmount);
-		for (const node of hiddenNodes) unhideNode(node);
-		lockCount--;
-		if (!lockCount) {
-			counterMap = /* @__PURE__ */ new WeakMap();
-			uncontrolledNodes = /* @__PURE__ */ new WeakMap();
-			markerMap.clear();
-		}
-	};
-	function hideOutsideKeptTargets(root, targetsToKeep) {
-		elementsToKeep = /* @__PURE__ */ new Set();
-		elementsToStop = new Set(keptTargets);
-		for (const target of targetsToKeep) keep(target);
-		deep(root);
-		elementsToKeep.clear();
-		elementsToStop.clear();
-	}
-	function hideNode(node) {
-		const attr = node.getAttribute(controlAttribute);
-		const alreadyHidden = controlAttribute === "inert" ? attr !== null : attr !== null && attr !== "false";
-		const counterValue = (counterMap.get(node) || 0) + 1;
-		const markerValue = (markerCounter.get(node) || 0) + 1;
-		counterMap.set(node, counterValue);
-		markerCounter.set(node, markerValue);
-		hiddenNodes.add(node);
-		if (counterValue === 1 && alreadyHidden) uncontrolledNodes.set(node, true);
-		if (markerValue === 1) node.setAttribute(markerName, "true");
-		if (!alreadyHidden) node.setAttribute(controlAttribute, "true");
-	}
-	function unhideNode(node) {
-		const counterValue = counterMap.get(node) - 1;
-		const markerValue = markerCounter.get(node) - 1;
-		counterMap.set(node, counterValue);
-		markerCounter.set(node, markerValue);
-		hiddenNodes.delete(node);
-		if (!counterValue) {
-			if (!uncontrolledNodes.has(node)) node.removeAttribute(controlAttribute);
-			uncontrolledNodes.delete(node);
-		}
-		if (!markerValue) node.removeAttribute(markerName);
-	}
-	function containsKeptTarget(node) {
-		for (const target of keptTargets) if (node.contains(target)) return true;
-		return false;
-	}
-	function isInsideKeptTarget(node) {
-		for (const target of keptTargets) if (target.contains(node)) return true;
-		return false;
-	}
-	function handleExcludedElementMount(event) {
-		const element = event.target;
-		let hiddenAncestor = null;
-		let isInsideVisibleAncestor = false;
-		let node = element;
-		while (node && node !== parentNode) {
-			if (hiddenNodes.has(node)) {
-				hiddenAncestor = node;
-				break;
-			}
-			if (visibleAncestors.has(node)) isInsideVisibleAncestor = true;
-			node = node.parentElement;
-		}
-		if (hiddenAncestor) {
-			keptTargets.add(element);
-			unhideNode(hiddenAncestor);
-			hideOutsideKeptTargets(hiddenAncestor, [element]);
-		} else if (isInsideVisibleAncestor) keptTargets.add(element);
-	}
-	function handleExcludedElementUnmount(event) {
-		const element = event.target;
-		if (!keptTargets.has(element)) return;
-		const ancestors = [];
-		let ancestor = element.parentElement;
-		while (ancestor && ancestor !== parentNode) {
-			ancestors.push(ancestor);
-			ancestor = ancestor.parentElement;
-		}
-		queueMicrotask(() => {
-			if (isReleased || element.isConnected) return;
-			keptTargets.delete(element);
-			let nodeToHide = null;
-			for (const ancestor2 of ancestors) {
-				if (!ancestor2.isConnected) continue;
-				if (containsKeptTarget(ancestor2) || isInsideKeptTarget(ancestor2)) break;
-				if (visibleAncestors.has(ancestor2)) nodeToHide = ancestor2;
-			}
-			if (!nodeToHide) return;
-			for (const node of hiddenNodes) if (nodeToHide.contains(node)) unhideNode(node);
-			hideNode(nodeToHide);
-		});
-	}
-	function keep(el) {
+};
+var correctTargets = function(parent, targets) {
+	return targets.map(function(target) {
+		if (parent.contains(target)) return target;
+		var correctedTarget = unwrapHost(target);
+		if (correctedTarget && parent.contains(correctedTarget)) return correctedTarget;
+		console.error("aria-hidden", target, "in not contained inside", parent, ". Doing nothing");
+		return null;
+	}).filter(function(x) {
+		return Boolean(x);
+	});
+};
+/**
+* Marks everything except given node(or nodes) as aria-hidden
+* @param {Element | Element[]} originalTarget - elements to keep on the page
+* @param [parentNode] - top element, defaults to document.body
+* @param {String} [markerName] - a special attribute to mark every node
+* @param {String} [controlAttribute] - html Attribute to control
+* @return {Undo} undo command
+*/
+var applyAttributeToOthers = function(originalTarget, parentNode, markerName, controlAttribute) {
+	var targets = correctTargets(parentNode, Array.isArray(originalTarget) ? originalTarget : [originalTarget]);
+	if (!markerMap[markerName]) markerMap[markerName] = /* @__PURE__ */ new WeakMap();
+	var markerCounter = markerMap[markerName];
+	var hiddenNodes = [];
+	var elementsToKeep = /* @__PURE__ */ new Set();
+	var elementsToStop = new Set(targets);
+	var keep = function(el) {
 		if (!el || elementsToKeep.has(el)) return;
 		elementsToKeep.add(el);
 		keep(el.parentNode);
-	}
-	function deep(parent) {
+	};
+	targets.forEach(keep);
+	var deep = function(parent) {
 		if (!parent || elementsToStop.has(parent)) return;
-		visibleAncestors.add(parent);
-		for (const node of parent.children) {
-			if (SKIPPED_ELEMENTS.has(node.localName)) continue;
+		Array.prototype.forEach.call(parent.children, function(node) {
 			if (elementsToKeep.has(node)) deep(node);
 			else try {
-				hideNode(node);
-			} catch (e) {}
+				var attr = node.getAttribute(controlAttribute);
+				var alreadyHidden = attr !== null && attr !== "false";
+				var counterValue = (counterMap.get(node) || 0) + 1;
+				var markerValue = (markerCounter.get(node) || 0) + 1;
+				counterMap.set(node, counterValue);
+				markerCounter.set(node, markerValue);
+				hiddenNodes.push(node);
+				if (counterValue === 1 && alreadyHidden) uncontrolledNodes.set(node, true);
+				if (markerValue === 1) node.setAttribute(markerName, "true");
+				if (!alreadyHidden) node.setAttribute(controlAttribute, "true");
+			} catch (e) {
+				console.error("aria-hidden: cannot operate on ", node, e);
+			}
+		});
+	};
+	deep(parentNode);
+	elementsToKeep.clear();
+	lockCount++;
+	return function() {
+		hiddenNodes.forEach(function(node) {
+			var counterValue = counterMap.get(node) - 1;
+			var markerValue = markerCounter.get(node) - 1;
+			counterMap.set(node, counterValue);
+			markerCounter.set(node, markerValue);
+			if (!counterValue) {
+				if (!uncontrolledNodes.has(node)) node.removeAttribute(controlAttribute);
+				uncontrolledNodes.delete(node);
+			}
+			if (!markerValue) node.removeAttribute(markerName);
+		});
+		lockCount--;
+		if (!lockCount) {
+			counterMap = /* @__PURE__ */ new WeakMap();
+			counterMap = /* @__PURE__ */ new WeakMap();
+			uncontrolledNodes = /* @__PURE__ */ new WeakMap();
+			markerMap = {};
 		}
-	}
-}
-__name$1(applyAttributeToOthers, "applyAttributeToOthers");
-function hideOthers(originalTargets, parentNode, markerName = "data-aria-hidden") {
-	return applyAttributeToOthers(originalTargets, parentNode, markerName, "aria-hidden");
-}
-__name$1(hideOthers, "hideOthers");
-function inertOthers(originalTargets, parentNode, markerName = "data-inert-ed") {
-	return applyAttributeToOthers(originalTargets, parentNode, markerName, "inert");
-}
-__name$1(inertOthers, "inertOthers");
-function supportsInert() {
-	return typeof HTMLElement !== "undefined" && HTMLElement.prototype.hasOwnProperty("inert");
-}
-__name$1(supportsInert, "supportsInert");
-function suppressOthers(originalTargets, parentNode, markerName = "data-suppressed") {
-	return (supportsInert() ? inertOthers : hideOthers)(originalTargets, parentNode, markerName);
-}
-__name$1(suppressOthers, "suppressOthers");
-// node_modules/@radix-ui/react-dialog/dist/index.mjs
+	};
+};
+/**
+* Marks everything except given node(or nodes) as aria-hidden
+* @param {Element | Element[]} originalTarget - elements to keep on the page
+* @param [parentNode] - top element, defaults to document.body
+* @param {String} [markerName] - a special attribute to mark every node
+* @return {Undo} undo command
+*/
+var hideOthers = function(originalTarget, parentNode, markerName) {
+	if (markerName === void 0) markerName = "data-aria-hidden";
+	var targets = Array.from(Array.isArray(originalTarget) ? originalTarget : [originalTarget]);
+	var activeParentNode = parentNode || getDefaultParent(originalTarget);
+	if (!activeParentNode) return function() {
+		return null;
+	};
+	targets.push.apply(targets, Array.from(activeParentNode.querySelectorAll("[aria-live], script")));
+	return applyAttributeToOthers(targets, activeParentNode, markerName, "aria-hidden");
+};
+//#endregion
+//#region node_modules/@radix-ui/react-dialog/dist/index.mjs
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", {
 	value,
@@ -1885,40 +1688,31 @@ var [createDialogContext, createDialogScope] = createContextScope(DIALOG_NAME);
 var [DialogProvider, useDialogContext] = createDialogContext(DIALOG_NAME);
 var Dialog = /* @__PURE__ */ __name((props) => {
 	const { __scopeDialog, children, open: openProp, defaultOpen, onOpenChange, modal = true } = props;
-	const triggerRef = import_react$1.useRef(null);
-	const contentRef = import_react$1.useRef(null);
-	const { nodes: branchNodes, registry: branchRegistry } = useFocusScopeBranchRegistry();
+	const triggerRef = import_react.useRef(null);
+	const contentRef = import_react.useRef(null);
 	const [open, setOpen] = useControllableState({
 		prop: openProp,
 		defaultProp: defaultOpen ?? false,
 		onChange: onOpenChange,
 		caller: DIALOG_NAME
 	});
-	const defaultTitleId = useId();
-	const defaultContentId = useId();
-	const [titleId, setTitleId] = import_react$1.useState(defaultTitleId);
-	const [contentId, setContentId] = import_react$1.useState(defaultContentId);
-	const [descriptionIds, setDescriptionIds] = import_react$1.useState(() => /* @__PURE__ */ new Set());
-	const [titleCount, setTitleCount] = import_react$1.useState(0);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(DialogProvider, {
+	const [titleCount, setTitleCount] = import_react.useState(0);
+	const [descriptionCount, setDescriptionCount] = import_react.useState(0);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogProvider, {
 		scope: __scopeDialog,
 		triggerRef,
 		contentRef,
-		contentId: contentId || defaultContentId,
-		setContentId,
-		titleId: titleId || defaultTitleId,
-		setTitleId,
-		descriptionIds,
-		setDescriptionIds,
+		contentId: useId(),
+		titleId: useId(),
+		descriptionId: useId(),
 		titlePresent: titleCount > 0,
-		descriptionPresent: descriptionIds.size > 0,
+		descriptionPresent: descriptionCount > 0,
 		setTitleCount,
+		setDescriptionCount,
 		open,
 		onOpenChange: setOpen,
-		onOpenToggle: import_react$1.useCallback(() => setOpen((prevOpen) => !prevOpen), [setOpen]),
+		onOpenToggle: import_react.useCallback(() => setOpen((prevOpen) => !prevOpen), [setOpen]),
 		modal,
-		branchNodes,
-		branchRegistry,
 		children
 	});
 }, "Dialog");
@@ -1927,12 +1721,12 @@ var [PortalProvider, usePortalContext] = createDialogContext(PORTAL_NAME, { forc
 var DialogPortal = /* @__PURE__ */ __name((props) => {
 	const { __scopeDialog, forceMount, children, container } = props;
 	const context = useDialogContext(PORTAL_NAME, __scopeDialog);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(PortalProvider, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PortalProvider, {
 		scope: __scopeDialog,
 		forceMount,
-		children: import_react$1.Children.map(children, (child) => /* @__PURE__ */ import_jsx_runtime.jsx(Presence, {
+		children: import_react.Children.map(children, (child) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 			present: forceMount || context.open,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(Portal, {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Portal, {
 				asChild: true,
 				container,
 				children: child
@@ -1941,29 +1735,28 @@ var DialogPortal = /* @__PURE__ */ __name((props) => {
 	});
 }, "DialogPortal");
 var OVERLAY_NAME = "DialogOverlay";
-var DialogOverlay = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogOverlay2(props, forwardedRef) {
+var DialogOverlay = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogOverlay2(props, forwardedRef) {
 	const portalContext = usePortalContext(OVERLAY_NAME, props.__scopeDialog);
 	const { forceMount = portalContext.forceMount, ...overlayProps } = props;
 	const context = useDialogContext(OVERLAY_NAME, props.__scopeDialog);
-	return context.modal ? /* @__PURE__ */ import_jsx_runtime.jsx(Presence, {
+	return context.modal ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 		present: forceMount || context.open,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(DialogOverlayImpl, {
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogOverlayImpl, {
 			...overlayProps,
 			ref: forwardedRef
 		})
 	}) : null;
 }, "DialogOverlay"));
 var Slot = createSlot("DialogOverlay.RemoveScroll");
-var DialogOverlayImpl = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogOverlayImpl2(props, forwardedRef) {
+var DialogOverlayImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogOverlayImpl2(props, forwardedRef) {
 	const { __scopeDialog, ...overlayProps } = props;
 	const context = useDialogContext(OVERLAY_NAME, __scopeDialog);
-	const registerDismissableSurface = useDismissableLayerSurface();
-	const composedRefs = useComposedRefs(forwardedRef, registerDismissableSurface);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(ReactRemoveScroll, {
+	const composedRefs = useComposedRefs(forwardedRef, useDismissableLayerSurface());
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ReactRemoveScroll, {
 		as: Slot,
 		allowPinchZoom: true,
-		shards: import_react$1.useMemo(() => [context.contentRef, ...context.branchNodes.map((node) => ({ current: node }))], [context.contentRef, context.branchNodes]),
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.div, {
+		shards: [context.contentRef],
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.div, {
 			"data-state": getState(context.open),
 			...overlayProps,
 			ref: composedRefs,
@@ -1975,33 +1768,30 @@ var DialogOverlayImpl = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ *
 	});
 }, "DialogOverlayImpl"));
 var CONTENT_NAME = "DialogContent";
-var DialogContent = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogContent2(props, forwardedRef) {
+var DialogContent = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogContent2(props, forwardedRef) {
 	const portalContext = usePortalContext(CONTENT_NAME, props.__scopeDialog);
 	const { forceMount = portalContext.forceMount, ...contentProps } = props;
 	const context = useDialogContext(CONTENT_NAME, props.__scopeDialog);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Presence, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 		present: forceMount || context.open,
-		children: context.modal ? /* @__PURE__ */ import_jsx_runtime.jsx(DialogContentModal, {
+		children: context.modal ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogContentModal, {
 			...contentProps,
 			ref: forwardedRef
-		}) : /* @__PURE__ */ import_jsx_runtime.jsx(DialogContentNonModal, {
+		}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogContentNonModal, {
 			...contentProps,
 			ref: forwardedRef
 		})
 	});
 }, "DialogContent"));
-var DialogContentModal = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogContentModal2(props, forwardedRef) {
+var DialogContentModal = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogContentModal2(props, forwardedRef) {
 	const context = useDialogContext(CONTENT_NAME, props.__scopeDialog);
-	const contentRef = import_react$1.useRef(null);
+	const contentRef = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, context.contentRef, contentRef);
-	import_react$1.useEffect(() => {
+	import_react.useEffect(() => {
 		const content = contentRef.current;
-		if (content) {
-			const ownerDocument = content.ownerDocument;
-			return hideOthers(/* @__PURE__ */ new Set([content]), ownerDocument.body);
-		}
+		if (content) return hideOthers(content);
 	}, []);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(DialogContentImpl, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogContentImpl, {
 		...props,
 		ref: composedRefs,
 		trapFocus: context.open,
@@ -2018,11 +1808,11 @@ var DialogContentModal = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ 
 		onFocusOutside: composeEventHandlers(props.onFocusOutside, (event) => event.preventDefault())
 	});
 }, "DialogContentModal"));
-var DialogContentNonModal = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogContentNonModal2(props, forwardedRef) {
+var DialogContentNonModal = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogContentNonModal2(props, forwardedRef) {
 	const context = useDialogContext(CONTENT_NAME, props.__scopeDialog);
-	const hasInteractedOutsideRef = import_react$1.useRef(false);
-	const hasPointerDownOutsideRef = import_react$1.useRef(false);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(DialogContentImpl, {
+	const hasInteractedOutsideRef = import_react.useRef(false);
+	const hasPointerDownOutsideRef = import_react.useRef(false);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogContentImpl, {
 		...props,
 		ref: forwardedRef,
 		trapFocus: false,
@@ -2048,110 +1838,73 @@ var DialogContentNonModal = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE
 		}
 	});
 }, "DialogContentNonModal"));
-var DialogContentImpl = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogContentImpl2(props, forwardedRef) {
-	const { __scopeDialog, trapFocus, onOpenAutoFocus, onCloseAutoFocus, "aria-describedby": ariaDescribedby, children, id: idProp, ...contentProps } = props;
+var DialogContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogContentImpl2(props, forwardedRef) {
+	const { __scopeDialog, trapFocus, onOpenAutoFocus, onCloseAutoFocus, ...contentProps } = props;
 	const context = useDialogContext(CONTENT_NAME, __scopeDialog);
 	useFocusGuards();
-	const { setContentId } = context;
-	useLayoutEffect2(() => {
-		setContentId(toValidId(idProp) || void 0);
-		return () => setContentId(void 0);
-	}, [idProp, setContentId]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(FocusScopeBranchProvider, {
-		registry: context.branchRegistry,
-		children: /* @__PURE__ */ import_jsx_runtime.jsx(FocusScope, {
-			asChild: true,
-			loop: true,
-			trapped: trapFocus,
-			branches: context.branchNodes,
-			onMountAutoFocus: onOpenAutoFocus,
-			onUnmountAutoFocus: onCloseAutoFocus,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(DismissableLayer, {
-				role: "dialog",
-				id: context.contentId,
-				"aria-labelledby": context.titlePresent ? context.titleId : void 0,
-				"aria-describedby": context.descriptionPresent ? concatAriaDescribedby(ariaDescribedby, ...context.descriptionIds) : ariaDescribedby,
-				"data-state": getState(context.open),
-				...contentProps,
-				ref: forwardedRef,
-				deferPointerDownOutside: true,
-				onDismiss: () => context.onOpenChange(false),
-				children
-			})
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FocusScope, {
+		asChild: true,
+		loop: true,
+		trapped: trapFocus,
+		onMountAutoFocus: onOpenAutoFocus,
+		onUnmountAutoFocus: onCloseAutoFocus,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DismissableLayer, {
+			role: "dialog",
+			id: context.contentId,
+			"aria-describedby": context.descriptionPresent ? context.descriptionId : void 0,
+			"aria-labelledby": context.titlePresent ? context.titleId : void 0,
+			"data-state": getState(context.open),
+			...contentProps,
+			ref: forwardedRef,
+			deferPointerDownOutside: true,
+			onDismiss: () => context.onOpenChange(false)
 		})
-	});
+	}) });
 }, "DialogContentImpl"));
-var DialogTitle = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogTitle2(props, forwardedRef) {
-	const { __scopeDialog, id: idProp, ...titleProps } = props;
-	const context = useDialogContext("DialogTitle", __scopeDialog);
-	const { setTitleCount, setTitleId } = context;
+var TITLE_NAME = "DialogTitle";
+var DialogTitle = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogTitle2(props, forwardedRef) {
+	const { __scopeDialog, ...titleProps } = props;
+	const context = useDialogContext(TITLE_NAME, __scopeDialog);
+	const { setTitleCount } = context;
 	useLayoutEffect2(() => {
 		setTitleCount((count) => count + 1);
 		return () => setTitleCount((count) => count - 1);
 	}, [setTitleCount]);
-	useLayoutEffect2(() => {
-		setTitleId(toValidId(idProp) || void 0);
-		return () => setTitleId(void 0);
-	}, [idProp, setTitleId]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.h2, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.h2, {
 		id: context.titleId,
 		...titleProps,
 		ref: forwardedRef
 	});
 }, "DialogTitle"));
-var DialogDescription = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogDescription2(props, forwardedRef) {
-	const { __scopeDialog, id: idProp, ...descriptionProps } = props;
-	const { setDescriptionIds } = useDialogContext("DialogDescription", __scopeDialog);
-	const generatedId = useId();
-	const id = toValidId(idProp) || generatedId;
+var DESCRIPTION_NAME = "DialogDescription";
+var DialogDescription = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogDescription2(props, forwardedRef) {
+	const { __scopeDialog, ...descriptionProps } = props;
+	const context = useDialogContext(DESCRIPTION_NAME, __scopeDialog);
+	const { setDescriptionCount } = context;
 	useLayoutEffect2(() => {
-		setDescriptionIds((descriptionIds) => {
-			if (descriptionIds.has(id)) return descriptionIds;
-			const newDescriptionIds = new Set(descriptionIds);
-			newDescriptionIds.add(id);
-			return newDescriptionIds;
-		});
-		return () => {
-			setDescriptionIds((descriptionIds) => {
-				const newDescriptionIds = new Set(descriptionIds);
-				newDescriptionIds.delete(id);
-				return newDescriptionIds.size === descriptionIds.size ? descriptionIds : newDescriptionIds;
-			});
-		};
-	}, [setDescriptionIds, id]);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.p, {
-		id,
+		setDescriptionCount((count) => count + 1);
+		return () => setDescriptionCount((count) => count - 1);
+	}, [setDescriptionCount]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.p, {
+		id: context.descriptionId,
 		...descriptionProps,
 		ref: forwardedRef
 	});
 }, "DialogDescription"));
 var CLOSE_NAME = "DialogClose";
-var DialogClose = /* @__PURE__ */ import_react$1.forwardRef(/* @__PURE__ */ __name(function DialogClose2(props, forwardedRef) {
+var DialogClose = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name(function DialogClose2(props, forwardedRef) {
 	const { __scopeDialog, ...closeProps } = props;
 	const context = useDialogContext(CLOSE_NAME, __scopeDialog);
-	return /* @__PURE__ */ import_jsx_runtime.jsx(Primitive.button, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive.button, {
 		type: "button",
 		...closeProps,
 		ref: forwardedRef,
 		onClick: composeEventHandlers(props.onClick, () => context.onOpenChange(false))
 	});
 }, "DialogClose"));
-function concatAriaDescribedby(...values) {
-	const ids = /* @__PURE__ */ new Set();
-	for (const value of values) {
-		if (typeof value !== "string") continue;
-		for (const id of value.trim().split(/\s+/)) if (id) ids.add(id);
-	}
-	return ids.size > 0 ? Array.from(ids).join(" ") : void 0;
-}
-__name(concatAriaDescribedby, "concatAriaDescribedby");
 function getState(open) {
 	return open ? "open" : "closed";
 }
 __name(getState, "getState");
-function toValidId(value) {
-	if (typeof value === "number") return String(value);
-	return value;
-}
-__name(toValidId, "toValidId");
-export { useControllableState as _, DialogOverlay as a, Primitive as b, hideOthers as c, Presence as d, Portal as f, useCallbackRef$1 as g, DismissableLayer as h, DialogDescription as i, ReactRemoveScroll as l, useFocusScopeBranch as m, DialogClose as n, DialogPortal as o, FocusScope as p, DialogContent as r, DialogTitle as s, Dialog as t, useFocusGuards as u, useId as v, composeEventHandlers as y };
+//#endregion
+export { useId as _, DialogOverlay as a, hideOthers as c, Presence as d, Portal as f, useControllableState as g, useCallbackRef$1 as h, DialogDescription as i, ReactRemoveScroll as l, DismissableLayer as m, DialogClose as n, DialogPortal as o, FocusScope as p, DialogContent as r, DialogTitle as s, Dialog as t, useFocusGuards as u, useLayoutEffect2 as v, Primitive as y };

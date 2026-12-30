@@ -1,22 +1,22 @@
-import EventEmitter$1, { EventEmitter } from "node:events";
-import net from "node:net";
-import urllib from "node:url";
-import util from "node:util";
-import fs from "node:fs";
+import { _ as detectExtension$1, a as detectExtension, c as encodeWords, d as isPlainText, f as parseHeaderValue, g as isProtoKey, h as copyOwnKeys, i as buildHeaderValue, l as foldLines, m as safeEncodeURIComponent, n as addressparser, o as detectMimeType, p as quoteString, r as parseAddress, s as encodeWord, u as hasLongerLines, v as Encoder$1, y as Encoder } from "./mailparser+[...].mjs";
 import nodeHTTP from "node:http";
-import nodeHTTPS from "node:https";
-import zlib from "node:zlib";
 import { PassThrough, Stream, Transform, finished, pipeline } from "node:stream";
-import dns from "node:dns";
-import os from "node:os";
-import path from "node:path";
+import nodeHTTPS from "node:https";
 import crypto from "node:crypto";
-import { n as addressparser } from "./mailparser+[...].mjs";
+import fs from "node:fs";
+import urllib from "node:url";
+import path from "node:path";
 import tls from "node:tls";
+import net from "node:net";
+import zlib from "node:zlib";
+import EventEmitter$1, { EventEmitter } from "node:events";
+import os from "node:os";
+import dns from "node:dns";
+import util from "node:util";
 import { spawn } from "node:child_process";
-// node_modules/nodemailer/dist/esm/punycode/index.js
+//#region node_modules/nodemailer/dist/esm/punycode/index.js
 /** Highest positive signed 32-bit float value */
-var maxInt = 0x7fffffff;
+var maxInt = 2147483647;
 /** Bootstring parameters */
 var base = 36;
 var tMin = 1;
@@ -37,7 +37,7 @@ var errors = {
 	"invalid-input": "Invalid input"
 };
 /** Convenience shortcuts */
-var baseMinusTMin = 35;
+var baseMinusTMin = base - tMin;
 var floor = Math.floor;
 var stringFromCharCode = String.fromCharCode;
 /**
@@ -205,7 +205,7 @@ var decode = function(input) {
 * @param input The string of Unicode symbols.
 * @returns The resulting Punycode string of ASCII-only symbols.
 */
-var encode$2 = function(input) {
+var encode = function(input) {
 	const output = [];
 	const codePoints = ucs2decode(input);
 	const inputLength = codePoints.length;
@@ -275,10 +275,11 @@ var toUnicode = function(input) {
 */
 var toASCII = function(input) {
 	return mapDomain(input, function(string) {
-		return regexNonASCII.test(string) ? "xn--" + encode$2(string) : string;
+		return regexNonASCII.test(string) ? "xn--" + encode(string) : string;
 	});
 };
-// node_modules/nodemailer/dist/esm/shared/url.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/shared/url.js
 var SLASHLESS_AUTHORITY = /^([a-zA-Z][a-zA-Z0-9+.-]*:)(?!\/\/)([\s\S]+)$/;
 /**
 * Drops the leading and trailing C0 controls and spaces, which the WHATWG parser strips
@@ -301,17 +302,37 @@ var LEGACY_TRIM = /^[\x00-\x20\u00a0\ufeff]+/;
 var AUTHORITY = /^([a-zA-Z0-9+.-]+:)?[\\/]{2}([^\\/?#]*)/;
 var FORBIDDEN_HOST_CHARS = /[\x00-\x20#/:<>?@[\\\]^|\x7f]/;
 var CONTROL_CHARS = /[\x00-\x1f\x7f]/;
+/**
+* The part of a URL that is safe to show in an error message or a log: the scheme, the host
+* and the path. The user name and password are secrets, and the query often holds one, the
+* signature of a storage URL for example
+*
+* @param value URL, valid or not
+* @returns The URL without credentials, query and fragment
+*/
+var redactUrl = (value) => {
+	try {
+		const url = new URL(value);
+		if (!/^(?:https?|file):$/.test(url.protocol) && /@|%40/.test(url.host + url.pathname + url.search + url.hash)) return url.protocol + "//[redacted]";
+		if (url.host || url.protocol === "file:") return url.protocol + "//" + url.host + url.pathname;
+	} catch (_err) {}
+	value = (value || "").toString();
+	if (/@|%40/.test(value)) return (/^[a-z][a-z0-9+.-]*:\/\//i.exec(value) || [""])[0] + "[redacted]";
+	return value.replace(/[?#][\s\S]*$/, "");
+};
+var HOST_AND_PORT = /^(?:\[[^[\]]*\]|[^[\]:\s]*)(?::[0-9]*)?$/;
 function invalidUrl(input) {
 	const err = /* @__PURE__ */ new TypeError("Invalid URL");
 	err.code = "ERR_INVALID_URL";
-	err.input = input;
+	err.input = redactUrl(input);
 	return err;
 }
 function legacyParse(input, parseQueryString, whatwgError, slashesDenoteHost) {
-	const parsed = urllib.parse(input, parseQueryString, slashesDenoteHost);
 	const authority = AUTHORITY.exec(input.replace(LEGACY_TRIM, ""));
+	const written = authority ? authority[2].slice(authority[2].lastIndexOf("@") + 1) : "";
+	if (authority && authority[1] && !HOST_AND_PORT.test(written)) throw whatwgError;
+	const parsed = urllib.parse(input, parseQueryString, slashesDenoteHost);
 	if (authority && (authority[1] || parsed.hostname !== null)) {
-		const written = authority[2].slice(authority[2].lastIndexOf("@") + 1);
 		if (!written || CONTROL_CHARS.test(written) || (parsed.host || "").toLowerCase() !== toASCII(written.toLowerCase())) throw whatwgError;
 		if (written.charAt(0) === "[" && !net.isIPv6(written.slice(1, written.indexOf("]")))) throw whatwgError;
 	} else if (parsed.hostname !== null) throw whatwgError;
@@ -345,7 +366,12 @@ var parse = (input, parseQueryString) => {
 	try {
 		u = new URL(normalized);
 	} catch (err) {
-		return legacyParse(normalized, parseQueryString, err);
+		try {
+			return legacyParse(normalized, parseQueryString, err);
+		} catch (legacyErr) {
+			if (legacyErr && typeof legacyErr === "object" && "input" in legacyErr) legacyErr.input = redactUrl(normalized);
+			throw legacyErr;
+		}
 	}
 	const hostname = normalizeHostname(u.hostname, u.href);
 	const port = u.port || null;
@@ -386,283 +412,16 @@ var parse = (input, parseQueryString) => {
 		query
 	};
 };
-var resolve$1 = (from, to) => {
-	try {
-		return new URL(to, from).href;
-	} catch (err) {
-		legacyParse(from, false, err, true);
-		legacyParse(to, false, err, true);
-		return urllib.resolve(from, to);
-	}
-};
-// node_modules/nodemailer/dist/esm/fetch/cookies.js
-var SESSION_TIMEOUT = 1800;
-var DATE_DELIMITERS = /[\x09\x20-\x2F\x3B-\x40\x5B-\x60\x7B-\x7E]+/;
-var TIME_TOKEN = /^(\d{1,2}):(\d{1,2}):(\d{1,2})(?:\D|$)/;
-var DAY_OF_MONTH_TOKEN = /^(\d{1,2})(?:\D|$)/;
-var MONTH_TOKEN = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
-var YEAR_TOKEN = /^(\d{2,4})(?:\D|$)/;
-var MONTHS = [
-	"jan",
-	"feb",
-	"mar",
-	"apr",
-	"may",
-	"jun",
-	"jul",
-	"aug",
-	"sep",
-	"oct",
-	"nov",
-	"dec"
-];
-/**
-* Parses a cookie date with the algorithm of RFC 6265 section 5.1.1. Unlike `new Date()`,
-* a two-digit year from 0 to 69 is read as 20xx and a date is always UTC, whether or not
-* it names a zone. A value the algorithm rejects is ignored, as browsers do, except for the
-* month-less fallback described below.
-*
-* @param value Value of the Expires attribute
-* @returns The date, or null if the value is not a valid cookie date
-*/
-function parseCookieDate(value) {
-	let time = null;
-	let dayOfMonth = null;
-	let month = null;
-	let year = null;
-	for (const token of value.split(DATE_DELIMITERS)) {
-		if (!token) continue;
-		let match;
-		if (!time && (match = TIME_TOKEN.exec(token))) time = [
-			Number(match[1]),
-			Number(match[2]),
-			Number(match[3])
-		];
-		else if (dayOfMonth === null && (match = DAY_OF_MONTH_TOKEN.exec(token))) dayOfMonth = Number(match[1]);
-		else if (month === null && (match = MONTH_TOKEN.exec(token))) month = MONTHS.indexOf(match[1].toLowerCase());
-		else if (year === null && (match = YEAR_TOKEN.exec(token))) year = Number(match[1]);
-	}
-	if (month === null) {
-		const fallback = new Date(value);
-		return isNaN(fallback.getTime()) ? null : fallback;
-	}
-	if (!time || dayOfMonth === null || year === null) return null;
-	if (year >= 70 && year <= 99) year += 1900;
-	else if (year >= 0 && year <= 69) year += 2e3;
-	const [hours, minutes, seconds] = time;
-	if (dayOfMonth < 1 || dayOfMonth > 31 || year < 1601 || hours > 23 || minutes > 59 || seconds > 59) return null;
-	const date = new Date(Date.UTC(year, month, dayOfMonth, hours, minutes, seconds));
-	if (date.getUTCDate() !== dayOfMonth) return null;
-	return date;
-}
-/**
-* Creates a biskviit cookie jar for managing cookie values in memory
-*
-* @constructor
-* @param [options] Optional options object
-*/
-var Cookies = class {
-	constructor(options) {
-		this.options = options || {};
-		this.cookies = [];
-	}
-	/**
-	* Stores a cookie string to the cookie storage
-	*
-	* @param cookieStr Value from the 'Set-Cookie:' header
-	* @param url Current URL
-	*/
-	set(cookieStr, url) {
-		const urlparts = parse(url || "");
-		const cookie = this.parse(cookieStr);
-		let domain;
-		if (cookie.domain) {
-			domain = cookie.domain.replace(/^\./, "");
-			if (urlparts.hostname.length < domain.length || domain.indexOf(".") < 0 || domain.endsWith(".") || net.isIP(urlparts.hostname) || !("." + urlparts.hostname).endsWith("." + domain)) cookie.domain = urlparts.hostname;
-		} else cookie.domain = urlparts.hostname;
-		if (!cookie.path) cookie.path = this.getPath(urlparts.pathname);
-		if (!cookie.expires) cookie.expires = new Date(Date.now() + (Number(this.options.sessionTimeout || SESSION_TIMEOUT) || SESSION_TIMEOUT) * 1e3);
-		if (urlparts.protocol !== "https:" && (cookie.secure || this.cookies.some((stored) => stored.secure && this.shadows(cookie, stored)))) return false;
-		return this.add(cookie);
-	}
-	/**
-	* Returns cookie string for the 'Cookie:' header.
-	*
-	* @param url URL to check for
-	* @returns Cookie header or empty string if no matches were found
-	*/
-	get(url) {
-		return this.list(url).map((cookie) => cookie.name + "=" + cookie.value).join("; ");
-	}
-	/**
-	* Lists all valied cookie objects for the specified URL
-	*
-	* @param url URL to check for
-	* @returns An array of cookie objects
-	*/
-	list(url) {
-		const result = [];
-		for (let i = this.cookies.length - 1; i >= 0; i--) {
-			const cookie = this.cookies[i];
-			if (this.isExpired(cookie)) {
-				this.cookies.splice(i, 1);
-				continue;
-			}
-			if (this.match(cookie, url)) result.unshift(cookie);
-		}
-		return result;
-	}
-	/**
-	* Parses cookie string from the 'Set-Cookie:' header
-	*
-	* @param cookieStr String from the 'Set-Cookie:' header
-	* @returns Cookie object
-	*/
-	parse(cookieStr) {
-		const cookie = {};
-		let hasNameValue = false;
-		let hasMaxAge = false;
-		(cookieStr || "").toString().split(";").forEach((cookiePart) => {
-			if (!cookiePart.trim()) return;
-			const valueParts = cookiePart.split("=");
-			const name = valueParts.shift().trim();
-			let value = valueParts.join("=").trim();
-			let domain;
-			if (!hasNameValue) {
-				hasNameValue = true;
-				if (name) {
-					cookie.name = name;
-					cookie.value = value;
-				}
-				return;
-			}
-			switch (name.toLowerCase()) {
-				case "expires": {
-					const expires = parseCookieDate(value);
-					if (expires && !hasMaxAge) cookie.expires = expires;
-					break;
-				}
-				case "path":
-					if (value.charAt(0) === "/") cookie.path = value;
-					else delete cookie.path;
-					break;
-				case "domain":
-					domain = value.toLowerCase();
-					if (domain.length && domain.charAt(0) !== ".") domain = "." + domain;
-					cookie.domain = domain;
-					break;
-				case "max-age":
-					cookie.expires = new Date(Date.now() + (Number(value) || 0) * 1e3);
-					hasMaxAge = true;
-					break;
-				case "secure":
-					cookie.secure = true;
-					break;
-				case "httponly": cookie.httponly = true;
-			}
-		});
-		return cookie;
-	}
-	/**
-	* Checks if a cookie object is valid for a specified URL
-	*
-	* @param cookie Cookie object
-	* @param url URL to check for
-	* @returns true if cookie is valid for specifiec URL
-	*/
-	match(cookie, url) {
-		const urlparts = parse(url || "");
-		if (urlparts.hostname !== cookie.domain && (cookie.domain.charAt(0) !== "." || ("." + urlparts.hostname).substr(-cookie.domain.length) !== cookie.domain)) return false;
-		const pathname = urlparts.pathname || "/";
-		const cookiePath = cookie.path;
-		if (!(pathname === cookiePath || pathname.startsWith(cookiePath) && (cookiePath.endsWith("/") || pathname.charAt(cookiePath.length) === "/"))) return false;
-		if (cookie.secure && urlparts.protocol !== "https:") return false;
-		return true;
-	}
-	/**
-	* Adds (or updates/removes if needed) a cookie object to the cookie storage
-	*
-	* @param cookie Cookie value to be stored
-	*/
-	add(cookie) {
-		if (!cookie || !cookie.name) return false;
-		for (let i = 0, len = this.cookies.length; i < len; i++) if (this.compare(this.cookies[i], cookie)) {
-			if (this.isExpired(cookie)) {
-				this.cookies.splice(i, 1);
-				return false;
-			}
-			this.cookies[i] = cookie;
-			return true;
-		}
-		if (!this.isExpired(cookie)) this.cookies.push(cookie);
-		return true;
-	}
-	/**
-	* Checks if two cookie objects are the same cookie. A cookie is identified by its
-	* name, domain and path (RFC 6265 section 5.3), the Secure and HttpOnly flags are
-	* attributes of the stored cookie that an update replaces
-	*
-	* @param a Cookie to check against
-	* @param b Cookie to check against
-	* @returns True, if the cookies are the same
-	*/
-	compare(a, b) {
-		return a.name === b.name && a.path === b.path && a.domain === b.domain;
-	}
-	/**
-	* Checks if a cookie a non-secure url sets would stand in for a stored one, which is what
-	* RFC 6265bis section 5.7 refuses when the stored cookie is Secure: the same name, either
-	* domain domain-matching the other, and the new path path-matching the stored one. Comparing
-	* as the same cookie was not enough. A cookie set with a Domain attribute is stored with a
-	* leading dot and a host-only one without, so adding or dropping the attribute, or naming a
-	* subdomain or a deeper path, left a second cookie of that name next to the Secure one, and
-	* both went out on the next https request
-	*
-	* @param cookie Cookie being set
-	* @param stored Cookie in the jar
-	* @returns True, if the new cookie would shadow the stored one
-	*/
-	shadows(cookie, stored) {
-		if (cookie.name !== stored.name) return false;
-		const a = (cookie.domain || "").replace(/^\./, "");
-		const b = (stored.domain || "").replace(/^\./, "");
-		if (a !== b && !a.endsWith("." + b) && !b.endsWith("." + a)) return false;
-		const path = cookie.path || "/";
-		const storedPath = stored.path || "/";
-		return path === storedPath || path.startsWith(storedPath) && (storedPath.endsWith("/") || path.charAt(storedPath.length) === "/");
-	}
-	/**
-	* Checks if a cookie is expired
-	*
-	* @param cookie Cookie object to check against
-	* @returns True, if the cookie is expired
-	*/
-	isExpired(cookie) {
-		return cookie.expires && cookie.expires < /* @__PURE__ */ new Date() || !cookie.value;
-	}
-	/**
-	* Returns the default path for an URL path argument, the default-path of
-	* RFC 6265 section 5.1.4. A cookie that carries no Path attribute is scoped
-	* to the directory of the URL it was set from
-	*
-	* @param pathname
-	* @returns Default path
-	*/
-	getPath(pathname) {
-		const pathParts = (pathname || "/").split("/");
-		pathParts.pop();
-		const path = pathParts.join("/").trim();
-		if (path.charAt(0) !== "/") return "/";
-		return path;
-	}
-};
-// node_modules/nodemailer/dist/esm/package-info.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/package-info.js
 var name = "nodemailer";
-var version = "10.6.7";
+var version = "11.4.1";
 var homepage = "https://nodemailer.com/";
-// node_modules/nodemailer/dist/esm/errors.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/errors.js
 var ECONNECTION = "ECONNECTION";
 var ETIMEDOUT = "ETIMEDOUT";
+var EENVELOPE = "EENVELOPE";
 var EOTP = "EOTP";
 var ESTREAM = "ESTREAM";
 var EABORT = "EABORT";
@@ -700,41 +459,12 @@ var isTransientError = (err) => err.responseCode === 421 || err.code === "ECONNE
 * @returns true for a permanent rejection
 */
 var isPermanentResponseCode = (responseCode) => responseCode >= 500 && responseCode < 600 && responseCode !== 503;
-// node_modules/nodemailer/dist/esm/shared/objects.js
-/**
-* Detects a key that can not be copied onto a plain object with `target[key] = value`.
-*
-* "__proto__" is the only one: assigning it runs the inherited setter and replaces the
-* prototype of the target instead of adding a property to it, so a caller can smuggle
-* values past validation that only inspects own keys. JSON.parse produces such a key
-* where an object literal can not. "constructor" and "prototype" have no such setter and
-* become ordinary own properties, so dropping them would only discard legitimate values.
-*
-* @param key Key to check
-* @returns true if the key must not be copied
-*/
-var isProtoKey = (key) => key === "__proto__";
-/**
-* Copies own enumerable keys from a source object to a target object. Every copy that
-* walks the keys of user supplied data goes through here, see isProtoKey.
-*
-* @param target Object to copy the keys to
-* @param source Object to copy the keys from
-* @param [skip] Optional predicate, return true to leave a key out
-* @returns The target object
-*/
-var copyOwnKeys = (target, source, skip) => {
-	Object.keys(source || {}).forEach((key) => {
-		if (isProtoKey(key) || skip && skip(key)) return;
-		target[key] = source[key];
-	});
-	return target;
-};
-// node_modules/nodemailer/dist/esm/fetch/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/fetch/index.js
 var MAX_REDIRECTS = 5;
-var DEFAULT_TIMEOUT = 6e4;
-var DEFAULT_MAX_TIME = 12e4;
-var DEFAULT_MAX_BYTES = 67108864;
+var DEFAULT_TIMEOUT = 60 * 1e3;
+var DEFAULT_MAX_TIME = 120 * 1e3;
+var DEFAULT_MAX_BYTES = 64 * 1024 * 1024;
 var TLS_OPTION_KEYS = [
 	"ALPNProtocols",
 	"ca",
@@ -759,243 +489,1270 @@ var TLS_OPTION_KEYS = [
 	"sigalgs"
 ];
 /**
-* Marks an error of the request as a fetch error, unless it is a permission model
-* denial, which keeps its own code (see ERR_ACCESS_DENIED)
+* Resolves a URL only if it is one this module is willing to request. Any scheme but http(s)
+* would otherwise be served over plain HTTP, possibly from an unintended host
 *
-* @param err Error to mark
+* @param value URL to parse, relative when a base is given
+* @param [base] URL to resolve against
+* @returns Parsed URL, or null if it is not a usable http(s) URL
 */
-function setFetchCode(err) {
-	if (err.code !== "ERR_ACCESS_DENIED") err.code = EFETCH;
+function parseFetchUrl(value, base) {
+	try {
+		const url = new URL(value, base);
+		return url.protocol === "http:" || url.protocol === "https:" ? url : null;
+	} catch (_err) {
+		return null;
+	}
 }
 /**
-* Resolves a URL only if it is one this module is willing to request.
-*
-* urllib.parse throws for a host that contains forbidden bytes, and it is called for
-* every URL that reaches nmfetch, including ones that arrive from a message attachment
-* or from a redirect Location header. An uncaught throw here takes the process down,
-* so a URL that does not parse is reported the same way as one with a scheme we refuse.
-*
-* @param url URL to parse
-* @returns Parsed URL, or false if it is not a usable http(s) URL
+* Adds the credentials a URL carries to the headers, in place of any other authorization
 */
-function parseFetchUrl(url) {
-	let parsed;
-	try {
-		parsed = parse(url);
-	} catch (_err) {
-		return false;
+function setUrlCredentials(headers, url) {
+	if (url.username || url.password) {
+		const auth = safeDecode(url.username) + (url.password ? ":" + safeDecode(url.password) : "");
+		headers.authorization = "Basic " + Buffer.from(auth).toString("base64");
 	}
-	if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
-	return parsed;
 }
-function fetchPort(parsed) {
-	return parsed.port ? Number(parsed.port) : parsed.protocol === "https:" ? 443 : 80;
-}
-function nmfetch(url, options) {
-	options = options || {};
-	options.fetchRes = options.fetchRes || new PassThrough();
-	options.cookies = options.cookies || new Cookies();
-	options.redirects = options.redirects || 0;
-	options.maxRedirects = isNaN(options.maxRedirects) ? MAX_REDIRECTS : options.maxRedirects;
-	if (!options.deadline) {
-		options.maxTime = typeof options.maxTime === "number" && options.maxTime >= 0 ? options.maxTime : DEFAULT_MAX_TIME;
-		options.deadline = options.maxTime ? Date.now() + options.maxTime : 0;
+function getOriginSettings(url, options) {
+	const headers = {};
+	const tls = copyOwnKeys({}, options.tls, (key) => !TLS_OPTION_KEYS.includes(key));
+	for (const [key, value] of Object.entries(options.headers || {})) {
+		const name = key.toLowerCase().trim();
+		if (!isProtoKey(name)) headers[name] = value;
 	}
-	const fetchRes = options.fetchRes;
-	const parsed = parseFetchUrl(url);
-	if (!parsed) {
-		if (options.body && typeof options.body.destroy === "function") {
-			options.body.on("error", () => false);
-			options.body.destroy();
-		}
-		setImmediate(() => {
-			const err = /* @__PURE__ */ new Error("Unsupported protocol for URL " + url);
-			err.code = EFETCH;
-			err.sourceUrl = url;
-			fetchRes.emit("error", err);
-		});
-		return fetchRes;
-	}
-	if (options.cookie) {
-		[].concat(options.cookie || []).forEach((cookie) => {
-			options.cookies.set(cookie, url);
-		});
-		options.cookie = false;
-	}
-	let method = (options.method || "").toString().trim().toUpperCase() || "GET";
-	let finished = false;
-	let cookies;
-	let body;
-	const handler = parsed.protocol === "https:" ? nodeHTTPS : nodeHTTP;
-	const headers = {
-		"accept-encoding": "gzip,deflate",
-		"user-agent": "nodemailer/" + version
-	};
-	Object.keys(options.headers || {}).forEach((key) => {
-		if (isProtoKey(key.toLowerCase().trim())) return;
-		headers[key.toLowerCase().trim()] = options.headers[key];
-	});
 	if (options.userAgent) headers["user-agent"] = options.userAgent;
-	if (parsed.auth) headers.Authorization = "Basic " + Buffer.from(parsed.auth).toString("base64");
-	if (cookies = options.cookies.get(url)) headers.cookie = cookies;
-	if (options.body) {
-		if (options.contentType !== false) headers["Content-Type"] = options.contentType || "application/x-www-form-urlencoded";
-		if (typeof options.body.pipe === "function") {
-			headers["Transfer-Encoding"] = "chunked";
-			body = options.body;
-			body.on("error", (err) => {
-				if (finished) return;
-				finished = true;
-				setFetchCode(err);
-				err.sourceUrl = url;
-				fetchRes.emit("error", err);
-			});
-		} else {
-			if (options.body instanceof Buffer) body = options.body;
-			else if (typeof options.body === "object") try {
-				body = Buffer.from(Object.keys(options.body).map((key) => {
-					const value = options.body[key].toString().trim();
-					return encodeURIComponent(key) + "=" + encodeURIComponent(value);
-				}).join("&"));
-			} catch (E) {
-				finished = true;
-				E.code = EFETCH;
-				E.sourceUrl = url;
-				setImmediate(() => fetchRes.emit("error", E));
-				return fetchRes;
-			}
-			else body = Buffer.from(options.body.toString().trim());
-			headers["Content-Type"] = options.contentType || "application/x-www-form-urlencoded";
-			headers["Content-Length"] = body.length;
-		}
-		method = (options.method || "").toString().trim().toUpperCase() || "POST";
-	}
-	let req;
-	const reqOptions = {
-		method,
-		host: parsed.hostname,
-		path: parsed.path,
-		port: fetchPort(parsed),
+	setUrlCredentials(headers, url);
+	if (typeof tls.servername !== "string") delete tls.servername;
+	return {
+		origin: url.origin,
 		headers,
-		rejectUnauthorized: true,
-		agent: false
+		tls
 	};
-	if (options.tls) Object.keys(options.tls).forEach((key) => {
-		if (TLS_OPTION_KEYS.includes(key)) reqOptions[key] = options.tls[key];
-	});
-	if (parsed.protocol === "https:" && parsed.hostname && parsed.hostname !== reqOptions.host && !net.isIP(parsed.hostname) && !reqOptions.servername) reqOptions.servername = parsed.hostname;
-	try {
-		req = handler.request(reqOptions);
-	} catch (E) {
-		finished = true;
-		setImmediate(() => {
-			setFetchCode(E);
-			E.sourceUrl = url;
-			fetchRes.emit("error", E);
+}
+function isStream(body) {
+	return !!body && typeof body.pipe === "function";
+}
+function encodeBody(body) {
+	if (Buffer.isBuffer(body) || isStream(body)) return body;
+	if (typeof body === "object") return Buffer.from(Object.entries(body).map(([key, value]) => encodeURIComponent(key) + "=" + encodeURIComponent(value.toString().trim())).join("&"));
+	return Buffer.from(body.toString().trim());
+}
+function createInflate(res) {
+	const encoding = (res.headers["content-encoding"] || "").trim().toLowerCase();
+	return [
+		"gzip",
+		"x-gzip",
+		"deflate"
+	].includes(encoding) ? zlib.createUnzip() : null;
+}
+function limit(value, fallback) {
+	return typeof value === "number" && value >= 0 ? value : fallback;
+}
+/**
+* A single nmfetch() call, with all the requests its redirects lead to. The first failure is
+* reported on the returned stream, everything after it is ignored
+*/
+var FetchRequest = class {
+	constructor(url, options) {
+		this.options = options;
+		this.fetchRes = new PassThrough();
+		this.url = url;
+		this.method = (options.method || "").toString().trim().toUpperCase() || (options.body ? "POST" : "GET");
+		this.settings = null;
+		this.redirects = 0;
+		this.finished = false;
+		this.req = null;
+		this.timeout = limit(options.timeout, DEFAULT_TIMEOUT);
+		this.maxTime = limit(options.maxTime, DEFAULT_MAX_TIME);
+		this.deadline = Date.now() + this.maxTime;
+		this.deadlineTimer = void 0;
+		if (isStream(options.body)) options.body.on("error", (err) => this.fail(err));
+		this.fetchRes.once("close", () => {
+			if (this.fetchRes.readableEnded) clearTimeout(this.deadlineTimer);
+			else if (this.finish()) this.release();
 		});
-		return fetchRes;
 	}
-	let deadlineTimer;
-	const clearDeadline = () => {
-		if (deadlineTimer) {
-			clearTimeout(deadlineTimer);
-			deadlineTimer = void 0;
-		}
-	};
-	const fail = (err, sourceUrl = url) => {
-		if (finished) return;
-		finished = true;
-		clearDeadline();
-		setFetchCode(err);
-		err.sourceUrl = sourceUrl;
-		fetchRes.emit("error", err);
-		req.abort();
-	};
-	const timeout = typeof options.timeout === "number" && options.timeout >= 0 ? options.timeout : DEFAULT_TIMEOUT;
-	if (timeout) req.setTimeout(timeout, () => fail(/* @__PURE__ */ new Error("Request Timeout")));
-	if (options.deadline) {
-		deadlineTimer = setTimeout(() => fail(/* @__PURE__ */ new Error("Request exceeded the allowed " + options.maxTime + " ms")), Math.max(options.deadline - Date.now(), 1));
-		deadlineTimer.unref();
-	}
-	req.on("error", (err) => fail(err));
-	fetchRes.once("close", () => {
-		clearDeadline();
-		if (finished || fetchRes.readableEnded) return;
-		finished = true;
-		req.destroy();
-	});
-	req.on("response", (res) => {
-		let inflate;
-		if (finished) return;
-		switch (res.headers["content-encoding"]) {
-			case "gzip":
-			case "deflate": inflate = zlib.createUnzip();
-		}
-		if (res.headers["set-cookie"]) [].concat(res.headers["set-cookie"] || []).forEach((cookie) => {
-			options.cookies.set(cookie, url);
+	start() {
+		if (this.finished) return;
+		const { body } = this.options;
+		const url = parseFetchUrl(this.url);
+		if (!url) return this.fail(/* @__PURE__ */ new Error("Unsupported protocol for URL " + redactUrl(this.url)));
+		this.attempt(() => {
+			this.settings = getOriginSettings(url, this.options);
+			this.request(url, body ? encodeBody(body) : null);
 		});
+	}
+	/**
+	* Runs a step that can throw, on a value that can not be encoded or a header Node.js refuses.
+	* Nothing that calls fail() may run in here, an exception of the caller's error listener
+	* would be hidden
+	*/
+	attempt(step) {
+		try {
+			step();
+		} catch (err) {
+			this.fail(err);
+		}
+	}
+	/** Marks the call as done, returns false if it already was */
+	finish() {
+		if (this.finished) return false;
+		this.finished = true;
+		clearTimeout(this.deadlineTimer);
+		return true;
+	}
+	release() {
+		this.req?.destroy();
+		if (isStream(this.options.body)) this.options.body.destroy();
+	}
+	fail(err) {
+		if (!this.finish()) return;
+		if (err.code !== "ERR_ACCESS_DENIED") err.code = EFETCH;
+		err.sourceUrl = redactUrl(this.url);
+		this.release();
+		this.fetchRes.emit("error", err);
+	}
+	armLimits(req) {
+		req.setTimeout(this.timeout);
+		if (this.maxTime) {
+			clearTimeout(this.deadlineTimer);
+			this.deadlineTimer = setTimeout(() => this.fail(/* @__PURE__ */ new Error("Request exceeded the allowed " + this.maxTime + " ms")), Math.max(this.deadline - Date.now(), 1));
+			this.deadlineTimer.unref();
+		}
+	}
+	/**
+	* Sends a single request
+	*
+	* @param url URL to request
+	* @param body Request body
+	*/
+	request(url, body) {
+		const headers = {
+			"accept-encoding": "gzip,deflate",
+			"user-agent": "nodemailer/" + version,
+			...this.settings?.headers
+		};
+		setUrlCredentials(headers, url);
+		if (body) {
+			if (this.options.contentType !== false || !isStream(body)) headers["content-type"] = this.options.contentType || "application/x-www-form-urlencoded";
+			if (isStream(body)) headers["transfer-encoding"] = "chunked";
+			else headers["content-length"] = body.length;
+		}
+		const req = (url.protocol === "https:" ? nodeHTTPS : nodeHTTP).request({
+			rejectUnauthorized: true,
+			...this.settings?.tls,
+			method: this.method,
+			host: url.hostname.replace(/^\[|\]$/g, ""),
+			port: url.port || void 0,
+			path: url.pathname + url.search,
+			headers,
+			agent: false
+		});
+		this.req = req;
+		req.on("error", (err) => req === this.req && this.fail(err));
+		req.on("timeout", () => req === this.req && this.fail(/* @__PURE__ */ new Error("Request Timeout")));
+		req.on("response", (res) => {
+			if (!this.finished) this.handleResponse(req, res, url);
+		});
+		req.on("upgrade", (_res, socket) => {
+			socket.destroy();
+			this.fail(/* @__PURE__ */ new Error("Unexpected protocol upgrade"));
+		});
+		this.armLimits(req);
+		if (body && isStream(body)) body.pipe(req);
+		else req.end(body || void 0);
+	}
+	handleResponse(req, res, url) {
+		const statusCode = res.statusCode;
 		if ([
 			301,
 			302,
 			303,
 			307,
 			308
-		].includes(res.statusCode) && res.headers.location) {
-			options.redirects++;
-			if (options.redirects > options.maxRedirects) return fail(/* @__PURE__ */ new Error("Maximum redirect count exceeded"));
-			options.method = "GET";
-			options.body = false;
-			let redirectUrl;
-			try {
-				redirectUrl = resolve$1(url, res.headers.location);
-			} catch (_err) {
-				redirectUrl = res.headers.location;
-			}
-			const redirectParsed = parseFetchUrl(redirectUrl);
-			if (!redirectParsed) return fail(/* @__PURE__ */ new Error("Unsupported protocol for URL " + redirectUrl), redirectUrl);
-			if (redirectParsed.protocol !== parsed.protocol || redirectParsed.hostname !== parsed.hostname || fetchPort(redirectParsed) !== fetchPort(parsed)) options.headers = {};
-			finished = true;
-			clearDeadline();
-			res.resume();
-			req.abort();
-			return nmfetch(redirectUrl, options);
+		].includes(statusCode) && res.headers.location) return this.redirect(req, res.headers.location, url);
+		this.fetchRes.statusCode = statusCode;
+		this.fetchRes.headers = res.headers;
+		if (statusCode >= 300 && !this.options.allowErrorResponse) return this.fail(/* @__PURE__ */ new Error("Invalid status code " + statusCode));
+		this.receive(req, res);
+	}
+	redirect(req, location, url) {
+		if (this.method !== "GET" && this.method !== "HEAD") return this.fail(/* @__PURE__ */ new Error("Unexpected redirect for a " + this.method + " request"));
+		if (++this.redirects > limit(this.options.maxRedirects, MAX_REDIRECTS)) return this.fail(/* @__PURE__ */ new Error("Maximum redirect count exceeded"));
+		const target = parseFetchUrl(location, url);
+		if (!target) {
+			this.url = location;
+			return this.fail(/* @__PURE__ */ new Error("Unsupported protocol for URL " + redactUrl(location)));
 		}
-		fetchRes.statusCode = res.statusCode;
-		fetchRes.headers = res.headers;
-		if (res.statusCode >= 300 && !options.allowErrorResponse) return fail(/* @__PURE__ */ new Error("Invalid status code " + res.statusCode));
-		res.on("error", (err) => fail(err));
-		res.once("end", () => clearDeadline());
-		const maxBytes = typeof options.maxBytes === "number" && options.maxBytes > 0 ? options.maxBytes : DEFAULT_MAX_BYTES;
+		if (url.protocol === "https:" && target.protocol === "http:") return this.fail(/* @__PURE__ */ new Error("Refused a redirect from https to " + redactUrl(target.href)));
+		if (this.settings?.origin !== target.origin) this.settings = null;
+		this.url = target.href;
+		req.destroy();
+		this.attempt(() => this.request(target, null));
+	}
+	receive(req, res) {
+		const { fetchRes } = this;
+		const maxBytes = limit(this.options.maxBytes || void 0, DEFAULT_MAX_BYTES);
+		const inflate = createInflate(res);
 		const source = inflate || res;
 		let received = 0;
+		res.on("error", (err) => this.fail(err));
+		res.once("end", () => clearTimeout(this.deadlineTimer));
 		source.on("data", (chunk) => {
 			received += chunk.length;
-			if (received <= maxBytes || finished) return;
-			source.unpipe(fetchRes);
-			fail(/* @__PURE__ */ new Error("Response size exceeds the allowed " + maxBytes + " bytes"));
+			if (received > maxBytes && !this.finished) {
+				source.unpipe(fetchRes);
+				this.fail(/* @__PURE__ */ new Error("Response size exceeds the allowed " + maxBytes + " bytes"));
+			}
 		});
 		if (inflate) {
-			res.pipe(inflate).pipe(fetchRes);
-			inflate.on("error", (err) => fail(err));
-		} else res.pipe(fetchRes);
-	});
-	setImmediate(() => {
-		if (body) try {
-			if (typeof body.pipe === "function") return body.pipe(req);
-			req.write(body);
-		} catch (err) {
-			return fail(err);
+			inflate.on("error", (err) => this.fail(err));
+			res.pipe(inflate);
 		}
-		req.end();
-	});
-	return fetchRes;
+		source.pipe(fetchRes);
+		this.trackReader(req, res, source);
+	}
+	/**
+	* Holds both time limits while the reader has not taken what was already received. Has to
+	* be called after the source is piped to fetchRes, which is what fills it
+	*/
+	trackReader(req, res, source) {
+		const { fetchRes } = this;
+		let behindSince = 0;
+		source.on("data", () => {
+			if (this.finished || behindSince || !fetchRes.writableNeedDrain) return;
+			behindSince = Date.now();
+			clearTimeout(this.deadlineTimer);
+			req.setTimeout(0);
+			fetchRes.once("drain", () => {
+				this.deadline += Date.now() - behindSince;
+				behindSince = 0;
+				if (!this.finished && !res.readableEnded) this.armLimits(req);
+			});
+		});
+	}
+};
+function nmfetch(url, options) {
+	const request = new FetchRequest(url, options || {});
+	setImmediate(() => request.start());
+	return request.fetchRes;
 }
-nmfetch.Cookies = Cookies;
 nmfetch.DEFAULT_TIMEOUT = DEFAULT_TIMEOUT;
 nmfetch.DEFAULT_MAX_TIME = DEFAULT_MAX_TIME;
-// node_modules/nodemailer/dist/esm/shared/index.js
-var DNS_TTL = 3e5;
-var CACHE_CLEANUP_INTERVAL = 3e4;
+//#endregion
+//#region node_modules/nodemailer/dist/esm/shared/config.js
+var rules = (list) => new Map(Object.entries(list));
+var ANY = { type: "any" };
+var BOOLEAN = { type: "boolean" };
+var URL_ANY = {
+	type: "any",
+	url: true
+};
+var URL_BOOLEAN = {
+	type: "boolean",
+	url: true
+};
+var URL_NUMBER = {
+	type: "number",
+	url: true
+};
+var URL_STRING = {
+	type: "string",
+	url: true
+};
+var SAFE_ON = {
+	type: "boolean",
+	url: true,
+	safe: true
+};
+var SAFE_OFF = {
+	type: "boolean",
+	url: true,
+	safe: false
+};
+var OPTIONS = rules({
+	host: URL_STRING,
+	port: URL_NUMBER,
+	secure: SAFE_ON,
+	service: URL_STRING,
+	name: URL_STRING,
+	localAddress: URL_STRING,
+	proxy: URL_STRING,
+	lmtp: URL_BOOLEAN,
+	allowInternalNetworkInterfaces: URL_BOOLEAN,
+	connectionTimeout: URL_NUMBER,
+	greetingTimeout: URL_NUMBER,
+	socketTimeout: URL_NUMBER,
+	socketCloseTimeout: {
+		type: "number",
+		url: true,
+		exact: true
+	},
+	dnsTimeout: URL_NUMBER,
+	maxResponseSize: { type: "number" },
+	url: ANY,
+	secured: BOOLEAN,
+	socket: ANY,
+	connection: ANY,
+	getSocket: ANY,
+	servername: URL_STRING,
+	ignoreTLS: SAFE_OFF,
+	requireTLS: SAFE_ON,
+	opportunisticTLS: SAFE_OFF,
+	authMethod: URL_STRING,
+	forceAuth: URL_BOOLEAN,
+	tls: ANY,
+	auth: ANY,
+	customAuth: ANY,
+	pool: URL_BOOLEAN,
+	maxConnections: URL_NUMBER,
+	maxMessages: URL_NUMBER,
+	maxRequeues: URL_NUMBER,
+	rateLimit: URL_NUMBER,
+	rateDelta: URL_NUMBER,
+	idleTimeout: {
+		type: "number",
+		url: true,
+		negative: true
+	},
+	logger: {
+		type: "switch",
+		url: true
+	},
+	debug: URL_BOOLEAN,
+	transactionLog: URL_BOOLEAN,
+	component: URL_STRING,
+	disableFileAccess: SAFE_ON,
+	disableUrlAccess: SAFE_ON,
+	maxRecipients: URL_NUMBER,
+	attachDataUrls: URL_BOOLEAN,
+	normalizeHeaderKey: ANY,
+	dkim: ANY,
+	sendmail: { type: "switch" },
+	path: ANY,
+	args: ANY,
+	newline: ANY,
+	streamTransport: BOOLEAN,
+	buffer: BOOLEAN,
+	jsonTransport: BOOLEAN,
+	skipEncoding: BOOLEAN,
+	SES: ANY
+});
+var TLS_OPTIONS = rules({
+	ca: URL_ANY,
+	cert: URL_ANY,
+	ciphers: URL_STRING,
+	crl: URL_ANY,
+	dhparam: URL_ANY,
+	ecdhCurve: URL_STRING,
+	honorCipherOrder: URL_BOOLEAN,
+	key: URL_ANY,
+	maxVersion: URL_STRING,
+	minDHSize: URL_NUMBER,
+	minVersion: URL_STRING,
+	passphrase: URL_STRING,
+	rejectUnauthorized: SAFE_ON,
+	secureOptions: URL_NUMBER,
+	secureProtocol: URL_STRING,
+	servername: URL_STRING,
+	sigalgs: URL_STRING,
+	allowPartialTrustChain: BOOLEAN,
+	ALPNProtocols: ANY,
+	checkServerIdentity: ANY,
+	lookup: ANY,
+	pfx: ANY,
+	pskCallback: ANY,
+	secureContext: ANY,
+	session: ANY,
+	timeout: ANY
+});
+var AUTH_OPTIONS = new Map("type user pass method options service clientId clientSecret refreshToken accessUrl accessToken privateKey expires timeout provisionCallback tls serviceClient serviceRequestTimeout scope component customHeaders requestTimeout customParams".split(" ").map((key) => [key, ANY]));
+var BOOLEAN_WORDS = /* @__PURE__ */ new Map([
+	["true", true],
+	["yes", true],
+	["on", true],
+	["1", true],
+	["false", false],
+	["no", false],
+	["off", false],
+	["0", false]
+]);
+/**
+* Checks if somebody who configured the transporter set an option. The options may be an
+* instance of a class or inherit from other options, so an inherited key counts. What sits on
+* Object.prototype does not, it can only come from a prototype pollution bug elsewhere in the
+* application (GHSA-cmwp-c7pw-77gh)
+*
+* @param options Options object
+* @param key Option name
+* @returns true if the option is set
+*/
+var isSet = (options, key) => !!options && (typeof options === "object" || typeof options === "function") && !isProtoKey(key) && (Object.hasOwn(options, key) || key in options && options[key] !== Object.prototype[key]);
+/**
+* Reads an option that isSet() accepts
+*
+* @param options Options object
+* @param key Option name
+* @returns The value, undefined if the option is not set
+*/
+var readOption = (options, key) => isSet(options, key) ? options[key] : void 0;
+/**
+* Converts a text value to the type of the option. The value itself is never a part of a
+* warning, it may be a secret in the wrong place
+*
+* @param key Option name for the warning
+* @param rule Rule of the option
+* @param text Value to convert
+* @param warnings List to add a warning to
+* @returns The converted value, undefined if there is nothing to set
+*/
+var readText = (key, rule, text, warnings) => {
+	if (rule.type === "any" || rule.type === "string") return text;
+	const word = text.trim().toLowerCase();
+	if (rule.type === "number") {
+		const value = Number(word === "infinity" ? Infinity : word || NaN);
+		if (!Number.isNaN(value)) return value;
+		if (word) warnings.push(`Option "${key}" is ignored, its value is not a number`);
+		return;
+	}
+	if (!word || BOOLEAN_WORDS.has(word)) return BOOLEAN_WORDS.get(word);
+	if (rule.type === "switch") return text;
+	const value = rule.safe ?? true;
+	warnings.push(`Option "${key}" has to be true or false, using ${value}`);
+	return value;
+};
+var setOwn = (target, key, value) => {
+	if (!isProtoKey(key)) Object.defineProperty(target, key, {
+		value,
+		enumerable: true,
+		configurable: true,
+		writable: true
+	});
+};
+/**
+* Converts the text values of an options object to the types of the options, and copies
+* inherited values to where a copy of the object keeps them
+*
+* @param source Options object
+* @param known Rules of the options
+* @param prefix Prefix of the option names in warnings
+* @param warnings List to add warnings to
+* @returns The same object if there was nothing to change, otherwise a copy
+*/
+var normalize = (source, known, prefix, warnings) => {
+	let target = source;
+	known.forEach((rule, key) => {
+		if (!isSet(source, key)) return;
+		const value = source[key];
+		let result = value;
+		if (typeof value === "string" && !rule.exact) result = readText(prefix + key, rule, value, warnings);
+		else if (!prefix && value && typeof value === "object" && (key === "tls" || key === "auth")) result = normalize(value, key === "tls" ? TLS_OPTIONS : AUTH_OPTIONS, key + ".", warnings);
+		if (Object.is(result, value) && Object.prototype.propertyIsEnumerable.call(source, key)) return;
+		if (target === source) {
+			target = prefix ? {} : Object.create(Object.getPrototypeOf(source));
+			Object.keys(source).forEach((ownKey) => setOwn(target, ownKey, source[ownKey]));
+		}
+		if (result === void 0) delete target[key];
+		else setOwn(target, key, result);
+	});
+	return target;
+};
+/**
+* Brings an options object to the form the transports expect: text like 'false' or '25' is
+* converted to the type of the option, and values from getters or from a parent object
+* become plain keys
+*
+* @param options Options object, not modified
+* @param warnings List to add warnings to
+* @returns The same object if there was nothing to change, otherwise a copy
+*/
+var normalizeOptions = (options, warnings) => normalize(options, OPTIONS, "", warnings);
+var hideKeys = (options, known) => {
+	const polluted = [...known.keys()].filter((key) => key in Object.prototype && !isSet(options, key));
+	return polluted.length ? Object.assign(copyOwnKeys({}, options), Object.fromEntries(polluted.map((key) => [key, void 0]))) : options;
+};
+/**
+* Hides the options that only a polluted Object.prototype sets from code that reads them as
+* plain properties
+*
+* @param options Options object, not modified
+* @returns The same object if there was nothing to hide, otherwise a copy
+*/
+var hidePolluted = (options) => {
+	const hidden = hideKeys(options, OPTIONS);
+	const { auth } = hidden;
+	const hiddenAuth = auth && typeof auth === "object" ? hideKeys(auth, AUTH_OPTIONS) : auth;
+	return hiddenAuth === auth ? hidden : {
+		...hidden,
+		auth: hiddenAuth
+	};
+};
+var refusal = (key, known, prefix) => {
+	const name = JSON.stringify((prefix + key).slice(0, 40));
+	if (known.has(key)) return `Option ${name} can not be set in a connection URL, use the options object`;
+	const similar = [...known].find(([option, rule]) => rule.url && option.toLowerCase() === key.toLowerCase());
+	return `Unknown option ${name} in the connection URL is ignored` + (similar ? `, did you mean "${prefix + similar[0]}"?` : "");
+};
+/**
+* Reads one parameter of a connection url
+*
+* @param param Name of the query parameter, 'tls.' prefix included
+* @param value Value of the parameter, a list if it was there more than once
+* @param warnings List to add a warning to
+* @returns Value of the option, undefined if the url does not set it
+*/
+var readUrlOption = (param, value, warnings) => {
+	const prefix = param.startsWith("tls.") ? "tls." : "";
+	const key = param.slice(prefix.length);
+	const known = prefix ? TLS_OPTIONS : OPTIONS;
+	const rule = known.get(key);
+	if (!rule || !rule.url) {
+		warnings.push(refusal(key, known, prefix));
+		return;
+	}
+	if (rule.type === "any") return value;
+	const isBoolean = rule.type === "boolean" || rule.type === "switch";
+	if (Array.isArray(value) || isBoolean && !value.trim()) {
+		if (rule.safe !== void 0) return rule.safe;
+		warnings.push(`Option "${param}" is ignored, it needs one value`);
+		return;
+	}
+	const result = readText(param, rule, value, warnings);
+	if (typeof result === "number" && (!Number.isFinite(result) || result < 0 && !rule.negative)) {
+		warnings.push(`Option "${param}" is ignored, its value is out of range`);
+		return;
+	}
+	if (rule.type === "switch" && typeof result !== "boolean") {
+		warnings.push(`Option "${param}" is ignored, it has to be true or false`);
+		return;
+	}
+	return result;
+};
+/**
+* Restores the protections of the options object that the connection url next to it switched
+* off. The url wins for everything else, but it can only make these stricter
+*
+* @param merged Options with the values of the url applied, modified in place
+* @param options Options object given to the transport
+* @returns The merged options
+*/
+var keepProtections = (merged, options) => {
+	const target = merged;
+	const source = options;
+	OPTIONS.forEach((rule, key) => {
+		if (rule.safe !== void 0 && isSet(source, key) && (rule.safe ? source[key] : source[key] === false)) target[key] = source[key];
+	});
+	const tls = isSet(source, "tls") && source.tls;
+	if (tls && typeof tls === "object" && target.tls !== tls) target.tls = copyOwnKeys({ ...target.tls }, tls, (key) => {
+		const value = tls[key];
+		return key === "servername" || value === void 0 || key === "rejectUnauthorized" && value === false;
+	});
+	const limit = isSet(source, "maxRecipients") ? Number(source.maxRecipients) : 0;
+	if (limit > 0 && !(target.maxRecipients > 0 && target.maxRecipients < limit)) target.maxRecipients = source.maxRecipients;
+	return merged;
+};
+//#endregion
+//#region node_modules/nodemailer/dist/esm/well-known/services.js
+var services = {
+	"126": {
+		"description": "126 Mail (NetEase)",
+		"host": "smtp.126.com",
+		"port": 465,
+		"secure": true
+	},
+	"163": {
+		"description": "163 Mail (NetEase)",
+		"host": "smtp.163.com",
+		"port": 465,
+		"secure": true
+	},
+	"1und1": {
+		"description": "1&1 Mail (German hosting provider)",
+		"host": "smtp.1und1.de",
+		"port": 465,
+		"secure": true,
+		"authMethod": "LOGIN"
+	},
+	"Aliyun": {
+		"description": "Alibaba Cloud Mail",
+		"domains": ["aliyun.com"],
+		"host": "smtp.aliyun.com",
+		"port": 465,
+		"secure": true
+	},
+	"AliyunQiye": {
+		"description": "Alibaba Cloud Enterprise Mail",
+		"host": "smtp.qiye.aliyun.com",
+		"port": 465,
+		"secure": true
+	},
+	"AOL": {
+		"description": "AOL Mail",
+		"domains": ["aol.com"],
+		"host": "smtp.aol.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Aruba": {
+		"description": "Aruba PEC (Italian email provider)",
+		"domains": ["aruba.it", "pec.aruba.it"],
+		"aliases": ["Aruba PEC"],
+		"host": "smtps.aruba.it",
+		"port": 465,
+		"secure": true,
+		"authMethod": "LOGIN"
+	},
+	"Bluewin": {
+		"description": "Bluewin (Swiss email provider)",
+		"host": "smtpauths.bluewin.ch",
+		"domains": ["bluewin.ch"],
+		"port": 465
+	},
+	"BOL": {
+		"description": "BOL Mail (Brazilian provider)",
+		"domains": ["bol.com.br"],
+		"host": "smtps.bol.com.br",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Bulko": {
+		"description": "Bulko SMTP relay",
+		"host": "smtp.bulko.io",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Coss": {
+		"description": "coss.com",
+		"host": "smtp.coss.com",
+		"port": 465,
+		"secure": true
+	},
+	"DebugMail": {
+		"description": "DebugMail (email testing service)",
+		"host": "debugmail.io",
+		"port": 25,
+		"requireTLS": true
+	},
+	"Disroot": {
+		"description": "Disroot (privacy-focused provider)",
+		"domains": ["disroot.org"],
+		"host": "disroot.org",
+		"port": 587,
+		"secure": false,
+		"authMethod": "LOGIN",
+		"requireTLS": true
+	},
+	"DynectEmail": {
+		"description": "Dyn Email Delivery",
+		"aliases": ["Dynect"],
+		"host": "smtp.dynect.net",
+		"port": 25,
+		"requireTLS": true
+	},
+	"ElasticEmail": {
+		"description": "Elastic Email",
+		"aliases": ["Elastic Email"],
+		"host": "smtp.elasticemail.com",
+		"port": 465,
+		"secure": true
+	},
+	"Ethereal": {
+		"description": "Ethereal Email (email testing service)",
+		"aliases": ["ethereal.email"],
+		"host": "smtp.ethereal.email",
+		"port": 587,
+		"requireTLS": true
+	},
+	"eusend": {
+		"description": "eusend",
+		"host": "smtp.eusend.dev",
+		"port": 465,
+		"secure": true
+	},
+	"FastMail": {
+		"description": "FastMail",
+		"domains": ["fastmail.com", "fastmail.fm"],
+		"host": "smtp.fastmail.com",
+		"port": 465,
+		"secure": true
+	},
+	"Feishu Mail": {
+		"description": "Feishu Mail (Lark)",
+		"aliases": ["Feishu", "FeishuMail"],
+		"domains": ["www.feishu.cn"],
+		"host": "smtp.feishu.cn",
+		"port": 465,
+		"secure": true
+	},
+	"Forward Email": {
+		"description": "Forward Email (email forwarding service)",
+		"aliases": ["FE", "ForwardEmail"],
+		"domains": ["forwardemail.net"],
+		"host": "smtp.forwardemail.net",
+		"port": 465,
+		"secure": true
+	},
+	"GandiMail": {
+		"description": "Gandi Mail",
+		"aliases": ["Gandi", "Gandi Mail"],
+		"host": "mail.gandi.net",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Gmail": {
+		"description": "Gmail",
+		"aliases": ["Google Mail"],
+		"domains": ["gmail.com", "googlemail.com"],
+		"host": "smtp.gmail.com",
+		"port": 465,
+		"secure": true
+	},
+	"GmailWorkspace": {
+		"description": "Gmail Workspace",
+		"aliases": ["Google Workspace Mail"],
+		"host": "smtp-relay.gmail.com",
+		"port": 465,
+		"secure": true
+	},
+	"GMX": {
+		"description": "GMX Mail",
+		"domains": ["gmx.com"],
+		"host": "mail.gmx.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"GMX.net": {
+		"description": "GMX Mail (Germany)",
+		"domains": ["gmx.net", "gmx.de"],
+		"host": "mail.gmx.net",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Godaddy": {
+		"description": "GoDaddy Email (US)",
+		"host": "smtpout.secureserver.net",
+		"port": 465,
+		"secure": true
+	},
+	"GodaddyAsia": {
+		"description": "GoDaddy Email (Asia)",
+		"host": "smtpout.asia.secureserver.net",
+		"port": 465,
+		"secure": true
+	},
+	"GodaddyEurope": {
+		"description": "GoDaddy Email (Europe)",
+		"host": "smtpout.europe.secureserver.net",
+		"port": 465,
+		"secure": true
+	},
+	"Groundmail": {
+		"description": "Groundmail",
+		"host": "smtp.groundmail.dev",
+		"port": 587,
+		"secure": false,
+		"requireTLS": true
+	},
+	"hot.ee": {
+		"description": "Hot.ee (Estonian email provider)",
+		"host": "mail.hot.ee",
+		"requireTLS": true
+	},
+	"Hotmail": {
+		"description": "Outlook.com / Hotmail",
+		"aliases": [
+			"Outlook",
+			"Outlook.com",
+			"Hotmail.com"
+		],
+		"domains": ["hotmail.com", "outlook.com"],
+		"host": "smtp-mail.outlook.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"iCloud": {
+		"description": "iCloud Mail",
+		"aliases": ["Me", "Mac"],
+		"domains": [
+			"icloud.com",
+			"me.com",
+			"mac.com"
+		],
+		"host": "smtp.mail.me.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Infomaniak": {
+		"description": "Infomaniak Mail (Swiss hosting provider)",
+		"host": "mail.infomaniak.com",
+		"domains": [
+			"ik.me",
+			"ikmail.com",
+			"etik.com"
+		],
+		"port": 587,
+		"requireTLS": true
+	},
+	"KolabNow": {
+		"description": "KolabNow (secure email service)",
+		"domains": ["kolabnow.com"],
+		"aliases": ["Kolab"],
+		"host": "smtp.kolabnow.com",
+		"port": 465,
+		"secure": true,
+		"authMethod": "LOGIN"
+	},
+	"Loopia": {
+		"description": "Loopia (Swedish hosting provider)",
+		"host": "mailcluster.loopia.se",
+		"port": 465
+	},
+	"Loops": {
+		"description": "Loops",
+		"host": "smtp.loops.so",
+		"port": 587,
+		"requireTLS": true
+	},
+	"mail.ee": {
+		"description": "Mail.ee (Estonian email provider)",
+		"host": "smtp.mail.ee",
+		"requireTLS": true
+	},
+	"Mail.ru": {
+		"description": "Mail.ru",
+		"host": "smtp.mail.ru",
+		"port": 465,
+		"secure": true
+	},
+	"Mailcatch.app": {
+		"description": "Mailcatch (email testing service)",
+		"host": "sandbox-smtp.mailcatch.app",
+		"port": 2525,
+		"requireTLS": true
+	},
+	"Maildev": {
+		"description": "MailDev (local email testing)",
+		"port": 1025,
+		"ignoreTLS": true
+	},
+	"MailerSend": {
+		"description": "MailerSend",
+		"host": "smtp.mailersend.net",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Mailgun": {
+		"description": "Mailgun",
+		"host": "smtp.mailgun.org",
+		"port": 465,
+		"secure": true
+	},
+	"Mailjet": {
+		"description": "Mailjet",
+		"host": "in.mailjet.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Mailosaur": {
+		"description": "Mailosaur (email testing service)",
+		"host": "mailosaur.io",
+		"port": 25,
+		"requireTLS": true
+	},
+	"MailSenpai": {
+		"description": "MailSenpai (SMTP Senpai, EU)",
+		"host": "relay.mailsenpai.com",
+		"port": 2525,
+		"secure": false,
+		"requireTLS": true
+	},
+	"Mailtrap": {
+		"description": "Mailtrap",
+		"host": "live.smtp.mailtrap.io",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Mandrill": {
+		"description": "Mandrill (by Mailchimp)",
+		"host": "smtp.mandrillapp.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Naver": {
+		"description": "Naver Mail (Korean email provider)",
+		"host": "smtp.naver.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"OhMySMTP": {
+		"description": "OhMySMTP (email delivery service)",
+		"host": "smtp.ohmysmtp.com",
+		"port": 587,
+		"secure": false,
+		"requireTLS": true
+	},
+	"One": {
+		"description": "One.com Email",
+		"host": "send.one.com",
+		"port": 465,
+		"secure": true
+	},
+	"Outlook365": {
+		"description": "Microsoft 365 / Office 365",
+		"host": "smtp.office365.com",
+		"port": 587,
+		"secure": false,
+		"requireTLS": true
+	},
+	"Oveyon": {
+		"description": "Oveyon",
+		"host": "smtp.oveyon.com",
+		"port": 587,
+		"secure": false,
+		"requireTLS": true
+	},
+	"Postmark": {
+		"description": "Postmark",
+		"aliases": ["PostmarkApp"],
+		"host": "smtp.postmarkapp.com",
+		"port": 2525,
+		"requireTLS": true
+	},
+	"Proton": {
+		"description": "Proton Mail",
+		"aliases": [
+			"ProtonMail",
+			"Proton.me",
+			"Protonmail.com",
+			"Protonmail.ch"
+		],
+		"domains": [
+			"proton.me",
+			"protonmail.com",
+			"pm.me",
+			"protonmail.ch"
+		],
+		"host": "smtp.protonmail.ch",
+		"port": 587,
+		"requireTLS": true
+	},
+	"qiye.aliyun": {
+		"description": "Alibaba Mail Enterprise Edition",
+		"host": "smtp.mxhichina.com",
+		"port": "465",
+		"secure": true
+	},
+	"QQ": {
+		"description": "QQ Mail",
+		"domains": ["qq.com"],
+		"host": "smtp.qq.com",
+		"port": 465,
+		"secure": true
+	},
+	"QQex": {
+		"description": "QQ Enterprise Mail",
+		"aliases": ["QQ Enterprise"],
+		"domains": ["exmail.qq.com"],
+		"host": "smtp.exmail.qq.com",
+		"port": 465,
+		"secure": true
+	},
+	"Rasket": {
+		"description": "Rasket",
+		"host": "smtp.rasket.com",
+		"port": 465,
+		"secure": true
+	},
+	"Resend": {
+		"description": "Resend",
+		"host": "smtp.resend.com",
+		"port": 465,
+		"secure": true
+	},
+	"Runbox": {
+		"description": "Runbox (Norwegian email provider)",
+		"domains": ["runbox.com"],
+		"host": "mail.runbox.com",
+		"port": 465,
+		"secure": true
+	},
+	"SendCloud": {
+		"description": "SendCloud (Chinese email delivery)",
+		"host": "smtp.sendcloud.net",
+		"port": 2525,
+		"requireTLS": true
+	},
+	"SendGrid": {
+		"description": "SendGrid",
+		"host": "smtp.sendgrid.net",
+		"port": 587,
+		"requireTLS": true
+	},
+	"SendinBlue": {
+		"description": "Brevo (formerly Sendinblue)",
+		"aliases": ["Brevo"],
+		"host": "smtp-relay.brevo.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Sendora": {
+		"description": "Sendora",
+		"host": "smtp.sendora.se",
+		"port": 465,
+		"secure": true
+	},
+	"SendPulse": {
+		"description": "SendPulse",
+		"host": "smtp-pulse.com",
+		"port": 465,
+		"secure": true
+	},
+	"Sequenzy": {
+		"description": "Sequenzy",
+		"host": "smtp.sequenzy.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES": {
+		"description": "AWS SES US East (N. Virginia)",
+		"host": "email-smtp.us-east-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-AP-NORTHEAST-1": {
+		"description": "AWS SES Asia Pacific (Tokyo)",
+		"host": "email-smtp.ap-northeast-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-AP-NORTHEAST-2": {
+		"description": "AWS SES Asia Pacific (Seoul)",
+		"host": "email-smtp.ap-northeast-2.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-AP-NORTHEAST-3": {
+		"description": "AWS SES Asia Pacific (Osaka)",
+		"host": "email-smtp.ap-northeast-3.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-AP-SOUTH-1": {
+		"description": "AWS SES Asia Pacific (Mumbai)",
+		"host": "email-smtp.ap-south-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-AP-SOUTHEAST-1": {
+		"description": "AWS SES Asia Pacific (Singapore)",
+		"host": "email-smtp.ap-southeast-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-AP-SOUTHEAST-2": {
+		"description": "AWS SES Asia Pacific (Sydney)",
+		"host": "email-smtp.ap-southeast-2.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-CA-CENTRAL-1": {
+		"description": "AWS SES Canada (Central)",
+		"host": "email-smtp.ca-central-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-EU-CENTRAL-1": {
+		"description": "AWS SES Europe (Frankfurt)",
+		"host": "email-smtp.eu-central-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-EU-NORTH-1": {
+		"description": "AWS SES Europe (Stockholm)",
+		"host": "email-smtp.eu-north-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-EU-WEST-1": {
+		"description": "AWS SES Europe (Ireland)",
+		"host": "email-smtp.eu-west-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-EU-WEST-2": {
+		"description": "AWS SES Europe (London)",
+		"host": "email-smtp.eu-west-2.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-EU-WEST-3": {
+		"description": "AWS SES Europe (Paris)",
+		"host": "email-smtp.eu-west-3.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-SA-EAST-1": {
+		"description": "AWS SES South America (São Paulo)",
+		"host": "email-smtp.sa-east-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-US-EAST-1": {
+		"description": "AWS SES US East (N. Virginia)",
+		"host": "email-smtp.us-east-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-US-EAST-2": {
+		"description": "AWS SES US East (Ohio)",
+		"host": "email-smtp.us-east-2.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-US-GOV-EAST-1": {
+		"description": "AWS SES GovCloud (US-East)",
+		"host": "email-smtp.us-gov-east-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-US-GOV-WEST-1": {
+		"description": "AWS SES GovCloud (US-West)",
+		"host": "email-smtp.us-gov-west-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-US-WEST-1": {
+		"description": "AWS SES US West (N. California)",
+		"host": "email-smtp.us-west-1.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"SES-US-WEST-2": {
+		"description": "AWS SES US West (Oregon)",
+		"host": "email-smtp.us-west-2.amazonaws.com",
+		"port": 465,
+		"secure": true
+	},
+	"Seznam": {
+		"description": "Seznam Email (Czech email provider)",
+		"aliases": ["Seznam Email"],
+		"domains": [
+			"seznam.cz",
+			"email.cz",
+			"post.cz",
+			"spoluzaci.cz"
+		],
+		"host": "smtp.seznam.cz",
+		"port": 465,
+		"secure": true
+	},
+	"SMTP2GO": {
+		"description": "SMTP2GO",
+		"host": "mail.smtp2go.com",
+		"port": 2525,
+		"requireTLS": true
+	},
+	"SpacePost": {
+		"description": "SpacePost",
+		"host": "smtp.spacepost.dev",
+		"port": 25976,
+		"secure": false,
+		"requireTLS": true
+	},
+	"Sparkpost": {
+		"description": "SparkPost",
+		"aliases": ["SparkPost", "SparkPost Mail"],
+		"domains": ["sparkpost.com"],
+		"host": "smtp.sparkpostmail.com",
+		"port": 587,
+		"secure": false,
+		"requireTLS": true
+	},
+	"Teneo": {
+		"description": "Teneo (SMTP relay service)",
+		"host": "tlsrelay.teneo.be",
+		"port": 587,
+		"requireTLS": true
+	},
+	"Tipimail": {
+		"description": "Tipimail (email delivery service)",
+		"host": "smtp.tipimail.com",
+		"port": 587,
+		"requireTLS": true
+	},
+	"TurboSMTP": {
+		"description": "TurboSMTP",
+		"host": "pro.turbo-smtp.com",
+		"port": 465,
+		"secure": true
+	},
+	"TurboSMTP-EU": {
+		"description": "TurboSMTP (EU region)",
+		"host": "pro.eu.turbo-smtp.com",
+		"port": 465,
+		"secure": true
+	},
+	"Yahoo": {
+		"description": "Yahoo Mail",
+		"domains": ["yahoo.com"],
+		"host": "smtp.mail.yahoo.com",
+		"port": 465,
+		"secure": true
+	},
+	"Yandex": {
+		"description": "Yandex Mail",
+		"domains": ["yandex.ru"],
+		"host": "smtp.yandex.ru",
+		"port": 465,
+		"secure": true
+	},
+	"Zoho": {
+		"description": "Zoho Mail",
+		"host": "smtp.zoho.com",
+		"port": 465,
+		"secure": true,
+		"authMethod": "LOGIN"
+	}
+};
+//#endregion
+//#region node_modules/nodemailer/dist/esm/well-known/index.js
+var normalized = {};
+Object.keys(services).forEach((key) => {
+	const service = services[key];
+	const normalizedService = normalizeService(service);
+	normalized[normalizeKey(key)] = normalizedService;
+	[].concat(service.aliases || []).forEach((alias) => {
+		normalized[normalizeKey(alias)] = normalizedService;
+	});
+	[].concat(service.domains || []).forEach((domain) => {
+		normalized[normalizeKey(domain)] = normalizedService;
+	});
+});
+function normalizeKey(key) {
+	return key.replace(/[^a-zA-Z0-9.-]/g, "").toLowerCase();
+}
+function normalizeService(service) {
+	const response = {};
+	Object.keys(service).forEach((key) => {
+		if (!["domains", "aliases"].includes(key)) response[key] = service[key];
+	});
+	return response;
+}
+/**
+* Resolves SMTP config for given key. Key can be a name (like 'Gmail'), alias (like 'Google Mail') or
+* an email address (like 'test@googlemail.com').
+*
+* @param key Service name, alias or an email address
+* @returns SMTP config or false if not found
+*/
+function wellKnown(key) {
+	key = normalizeKey(key.split("@").pop());
+	return normalized[key] || false;
+}
+//#endregion
+//#region node_modules/nodemailer/dist/esm/shared/index.js
+var DNS_TTL = 300 * 1e3;
+var CACHE_CLEANUP_INTERVAL = 30 * 1e3;
 var MAX_CACHE_SIZE = 1e3;
 var lastCacheCleanup = 0;
 var networkInterfaces;
@@ -1015,7 +1772,7 @@ var isFamilySupported = (family, allowInternal) => {
 	if (!addresses.length) return true;
 	return addresses.filter((i) => !i.internal || allowInternal).some((i) => i.family === "IPv" + family || i.family === family);
 };
-var resolve = (family, hostname, options, callback) => {
+var resolve$1 = (family, hostname, options, callback) => {
 	options = options || {};
 	if (!isFamilySupported(family, options.allowInternalNetworkInterfaces)) {
 		callback(null, []);
@@ -1152,7 +1909,7 @@ var resolveHostname = (options, callback) => {
 		}
 	};
 	for (const family of [4, 6]) {
-		const resolver = resolve(family, host, options, (err, addresses) => {
+		const resolver = resolve$1(family, host, options, (err, addresses) => {
 			if (family === 4) {
 				ipv4Error = err;
 				ipv4Addresses = addresses || [];
@@ -1165,50 +1922,59 @@ var resolveHostname = (options, callback) => {
 		if (resolver) resolvers.push(resolver);
 	}
 };
+var TLS_PORT = 465;
 /**
-* Parses connection url to a structured configuration object
+* Reads a connection url. The url itself is never a part of a warning, it has a password in it
 *
 * @param str Connection url
-* @return Configuration object
+* @param warnings List to add warnings to
+* @return Options and what is needed to merge them
 */
-var parseConnectionUrl = (str) => {
-	str = str || "";
+var readConnectionUrl = (str, warnings) => {
 	const options = {};
 	const url = parse(str, true);
+	const query = url.query || {};
+	if (!isNaN(url.port) && Number(url.port)) options.port = Number(url.port);
+	const plain = url.protocol === "smtp:" && Object.hasOwn(query, "secure") && readUrlOption("secure", query.secure, []) === false;
 	switch (url.protocol) {
 		case "smtp:":
-			options.secure = false;
+			options.secure = options.port === TLS_PORT && !plain;
 			break;
 		case "smtps:":
 			options.secure = true;
 			break;
-		case "direct:": options.direct = true;
+		case "direct:":
+			options.direct = true;
+			break;
+		default: if (str) warnings.push("A connection URL has to start with smtp:// or smtps://");
 	}
-	if (!isNaN(url.port) && Number(url.port)) options.port = Number(url.port);
 	if (url.hostname) options.host = url.hostname;
 	if (url.username || url.password) options.auth = {
 		user: url.username || "",
 		pass: url.password || ""
 	};
-	Object.keys(url.query || {}).forEach((key) => {
+	const ignored = [];
+	Object.keys(query).forEach((key) => {
+		const value = readUrlOption(key, query[key], ignored);
+		if (value === void 0) return;
 		let obj = options;
 		let lKey = key;
-		let value = url.query[key];
-		if (!isNaN(value)) value = Number(value);
-		switch (value) {
-			case "true":
-				value = true;
-				break;
-			case "false": value = false;
-		}
-		if (key.indexOf("tls.") === 0) {
-			lKey = key.substr(4);
-			if (!options.tls) options.tls = {};
+		if (key.startsWith("tls.")) {
+			lKey = key.slice(4);
+			if (!Object.hasOwn(options, "tls") || !options.tls) options.tls = {};
 			obj = options.tls;
-		} else if (key.indexOf(".") >= 0) return;
-		if (!isProtoKey(lKey) && !(lKey in obj)) obj[lKey] = value;
+		}
+		if (!Object.hasOwn(obj, lKey)) obj[lKey] = value;
+		else if (obj[lKey] !== value) ignored.push(`Option "${key}" is ignored, the connection URL sets it before the query` + (key === "secure" ? ", use smtps:// for TLS" : ""));
 	});
-	return options;
+	const hash = str.indexOf("#");
+	if ((url.pathname || "").includes("@") || hash >= 0 && str.includes("@", hash) || ignored.length && Object.keys(query).some((key) => (key + query[key]).includes("@"))) warnings.push("The connection URL has an \"@\" after the host, and a part of it is ignored. Escape \"/\", \"?\" and \"#\" in the user name and password, with encodeURIComponent() for example");
+	else warnings.push(...ignored);
+	return {
+		options,
+		plain,
+		protocol: url.protocol
+	};
 };
 /** @internal */
 var _logFunc = (logger, level, defaults, data, message, ...args) => {
@@ -1260,6 +2026,43 @@ var getLogger = (options, defaults) => {
 	return response;
 };
 /**
+* Percent-decodes a value the way the URL Standard does for the body of a data: URL: every
+* valid %XX escape is the byte it names and everything else is the UTF-8 encoding of the text.
+* An escape stands for a byte, not for UTF-8 text, so 'caf%E9' is the latin1 'caf\xE9' that
+* fetch() returns, where decodeURIComponent() throws. A '%' that does not start a valid
+* escape stays as it is.
+*
+* @param value Value to decode
+* @return The decoded bytes
+*/
+function percentDecode(value) {
+	const input = Buffer.from(value);
+	if (!value.includes("%")) return input;
+	let length = 0;
+	for (let i = 0; i < input.length; i++) {
+		if (input[i] === 37 && i + 2 < input.length) {
+			const high = hexValue(input[i + 1]);
+			const low = high >= 0 ? hexValue(input[i + 2]) : -1;
+			if (low >= 0) {
+				input[length++] = high * 16 + low;
+				i += 2;
+				continue;
+			}
+		}
+		input[length++] = input[i];
+	}
+	return input.subarray(0, length);
+}
+/**
+* @param code A byte
+* @return The value of the byte as a hex digit, -1 if it is none
+*/
+function hexValue(code) {
+	if (code >= 48 && code <= 57) return code - 48;
+	if (code >= 65 && code <= 70) return code - 65 + 10;
+	return code >= 97 && code <= 102 ? code - 97 + 10 : -1;
+}
+/**
 * Wrapper for creating a callback that either resolves or rejects a promise
 * based on input
 *
@@ -1304,14 +2107,8 @@ var parseDataURI = (uri) => {
 	}
 	let bufferData;
 	try {
-		if (encoding === "base64") {
-			const base64Data = data.includes("%") ? data.replace(/%([0-9a-f]{2})/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16))) : data;
-			bufferData = Buffer.from(base64Data, "base64");
-		} else try {
-			bufferData = Buffer.from(decodeURIComponent(data));
-		} catch (_decodeError) {
-			bufferData = Buffer.from(data);
-		}
+		if (encoding !== "base64") bufferData = percentDecode(data);
+		else bufferData = Buffer.from(data.includes("%") ? percentDecode(data).toString("latin1") : data, "base64");
 	} catch (_bufferError) {
 		bufferData = Buffer.alloc(0);
 	}
@@ -1353,7 +2150,7 @@ function resolveContentValue(data, key, options, callback) {
 			const url = content.href || content.path;
 			if (options.disableUrlAccess) {
 				setImmediate(() => {
-					const err = /* @__PURE__ */ new Error("Url access rejected for " + url);
+					const err = /* @__PURE__ */ new Error("Url access rejected for " + redactUrl(url));
 					err.code = EURLACCESS;
 					callback(err);
 				});
@@ -1383,6 +2180,20 @@ function resolveContentValue(data, key, options, callback) {
 	setImmediate(() => callback(null, content));
 }
 /**
+* The file name for an attachment that was given none, the last segment of its path or URL.
+* Recipients see it, so nothing but the path of a URL may end up in it: the user name, the
+* password and the query can be secrets, and a host is no file name either
+*
+* @param source Path or URL the content is loaded from
+* @returns File name, an empty string if the source has none
+*/
+var getSourceFilename = (source) => {
+	let path = (source || "").toString();
+	const isUrl = /^\s*https?:[\\/]*/i.exec(path);
+	if (isUrl) path = path.slice(isUrl[0].length).replace(/[?#][\s\S]*$/, "").replace(/^[^\\/]*/, "");
+	return path.split(/[/\\]/).pop().split("?").shift();
+};
+/**
 * Copies properties from source objects to target objects
 */
 var assign = function(...args) {
@@ -1390,12 +2201,87 @@ var assign = function(...args) {
 	args.forEach((source) => {
 		Object.keys(source || {}).forEach((key) => {
 			if (isProtoKey(key)) return;
-			if (["tls", "auth"].includes(key) && source[key] && typeof source[key] === "object") target[key] = copyOwnKeys(target[key] || {}, source[key]);
+			if (["tls", "auth"].includes(key) && source[key] && typeof source[key] === "object") target[key] = copyOwnKeys(Object.hasOwn(target, key) && target[key] || {}, source[key]);
 			else target[key] = source[key];
 		});
 	});
 	return target;
 };
+var reported = /* @__PURE__ */ new Set();
+/**
+* Tells about configuration that can not be used as it is. Goes to the logger of the options,
+* or to the console of the process, once for each message, if there is none
+*/
+var reportWarnings = (warnings, options) => {
+	if (!warnings.length) return;
+	const external = readOption(options, "logger");
+	const logger = getLogger({ logger: external }, { component: readOption(options, "component") || "config" });
+	warnings.forEach((message) => {
+		if (external) logger.warn({ tnx: "config" }, "%s", message);
+		else if (!reported.has(message) && reported.size < 100) {
+			reported.add(message);
+			if (typeof process !== "undefined" && typeof process.emitWarning === "function") process.emitWarning(message, "NodemailerWarning");
+		}
+	});
+};
+/**
+* Prepares an options object that has no connection url, see normalizeOptions in ./config.ts
+*
+* @param options Options object, not modified
+* @return The same object if there was nothing to change, otherwise a copy
+*/
+var normalizeTransportOptions = (options) => {
+	const warnings = [];
+	const normalized = normalizeOptions(options, warnings);
+	reportWarnings(warnings, normalized);
+	return normalized;
+};
+/**
+* Builds the options of a transport from the places they can come from: the options object,
+* the connection url, which wins over it but can not switch off its protections, and the
+* settings of a well-known service. A service named in the options object wins over
+* everything, one named in the url has the same limits as the url
+*
+* @param input Options object or connection url
+* @param [preferUrlService] The service of the url wins over the one of the options object
+* @return A new options object
+*/
+var resolveTransportOptions = (input, preferUrlService) => {
+	const warnings = [];
+	const options = typeof input === "string" || input instanceof URL ? { url: input } : normalizeOptions(input, warnings);
+	const written = readOption(options, "url");
+	const url = written ? readConnectionUrl(String(written).trim(), warnings) : void 0;
+	const merged = assign(false, options, url && url.options);
+	const ownService = !(preferUrlService && url && url.options.service) && readOption(options, "service");
+	const service = ownService || url && url.options.service;
+	const serviceOptions = service ? wellKnown(String(service)) : false;
+	if (url) {
+		const { auth } = url.options;
+		const ownAuth = readOption(options, "auth");
+		if (auth && ownAuth && typeof ownAuth === "object") ["user", "pass"].forEach((key) => {
+			if (!auth[key] && ownAuth[key]) merged.auth[key] = ownAuth[key];
+		});
+		if (ownService) keepProtections(merged, options);
+	}
+	assign(merged, serviceOptions);
+	if (url && url.protocol === "smtp:" && !(serviceOptions && "secure" in serviceOptions)) merged.secure = readOption(options, "secure") ?? (Number(merged.port) === TLS_PORT && !url.plain);
+	if (url && !ownService) keepProtections(merged, options);
+	if ((url || service) && !serviceOptions && ![
+		"host",
+		"socket",
+		"connection",
+		"getSocket"
+	].some((key) => readOption(merged, key))) warnings.push((service ? `Unknown service ${JSON.stringify(String(service).slice(0, 100))} and no host` : "No host in the connection URL") + ", connecting to localhost");
+	reportWarnings(warnings, merged);
+	return merged;
+};
+/**
+* The options of an SMTP transport, see resolveTransportOptions
+*
+* @param options Options object or connection url
+* @return A new options object that does not show what a polluted Object.prototype sets
+*/
+var resolveSMTPOptions = (options) => hidePolluted(resolveTransportOptions(options));
 var encodeXText = (str) => {
 	if (!/[^\x21-\x2A\x2C-\x3C\x3E-\x7E]/.test(str)) return str;
 	const buf = Buffer.from(str);
@@ -1517,6 +2403,7 @@ function createDefaultLogger(levels) {
 	return logger;
 }
 var URL_PARSER_UNSAFE = /[/\\?#%\x00-\x20\x7F]/;
+var NON_ASCII = /[^\x00-\x7F]/;
 var MAX_DOMAIN_LENGTH = 253;
 var MAX_LABEL_LENGTH = 63;
 /**
@@ -1545,9 +2432,10 @@ function exceedsDomainLimits(domain) {
 * U+00AD in 'compa\u00ADny.com' encoded to 'xn--company-pka.com' where a validator reads
 * 'company.com', which let an allow-listed domain be checked and a different one mailed.
 *
-* Anything the URL parser does not accept as a hostname, an address literal such as
-* '[127.0.0.1]' included, comes back empty and falls through to the bundled codec, which
-* leaves those as they were supplied apart from lowercasing them.
+* Anything the URL parser does not accept as a hostname comes back empty. An ASCII value, an
+* address literal such as '[127.0.0.1]' included, falls through to the bundled codec, which
+* leaves it as it was supplied apart from lowercasing it. A non-ASCII value is returned as
+* supplied, because the codec would encode it into an A-label no conformant reader produces.
 *
 * The mapper gets the domain as supplied, since UTS-46 does its own case mapping and
 * toLowerCase() differs from it: it turns U+1E9E into U+00DF where Node 20 and 22 map it
@@ -1559,3432 +2447,19 @@ function exceedsDomainLimits(domain) {
 * @return Encoded domain
 */
 function normalizeDomain(domain, toUnicode$1) {
-	if (typeof urllib.domainToASCII === "function" && typeof urllib.domainToUnicode === "function" && !URL_PARSER_UNSAFE.test(domain)) {
+	const hasMapper = typeof urllib.domainToASCII === "function" && typeof urllib.domainToUnicode === "function";
+	if (hasMapper && !URL_PARSER_UNSAFE.test(domain)) {
 		const ascii = urllib.domainToASCII(domain);
 		const mapped = ascii && toUnicode$1 ? urllib.domainToUnicode(ascii) : ascii;
 		if (mapped) return mapped;
 	}
 	domain = domain.toLowerCase();
+	if (hasMapper && NON_ASCII.test(domain)) return domain;
 	if (exceedsDomainLimits(domain)) return domain;
 	return toUnicode$1 ? toUnicode(domain) : toASCII(domain);
 }
-// node_modules/nodemailer/dist/esm/mime-funcs/mime-types.js
-var defaultMimeType = "application/octet-stream";
-var defaultExtension = "bin";
-var mimeTypes = /* @__PURE__ */ new Map([
-	["application/acad", "dwg"],
-	["application/applixware", "aw"],
-	["application/arj", "arj"],
-	["application/atom+xml", "xml"],
-	["application/atomcat+xml", "atomcat"],
-	["application/atomsvc+xml", "atomsvc"],
-	["application/base64", ["mm", "mme"]],
-	["application/binhex", "hqx"],
-	["application/binhex4", "hqx"],
-	["application/book", ["book", "boo"]],
-	["application/ccxml+xml,", "ccxml"],
-	["application/cdf", "cdf"],
-	["application/cdmi-capability", "cdmia"],
-	["application/cdmi-container", "cdmic"],
-	["application/cdmi-domain", "cdmid"],
-	["application/cdmi-object", "cdmio"],
-	["application/cdmi-queue", "cdmiq"],
-	["application/clariscad", "ccad"],
-	["application/commonground", "dp"],
-	["application/cu-seeme", "cu"],
-	["application/davmount+xml", "davmount"],
-	["application/drafting", "drw"],
-	["application/dsptype", "tsp"],
-	["application/dssc+der", "dssc"],
-	["application/dssc+xml", "xdssc"],
-	["application/dxf", "dxf"],
-	["application/ecmascript", ["js", "es"]],
-	["application/emma+xml", "emma"],
-	["application/envoy", "evy"],
-	["application/epub+zip", "epub"],
-	["application/excel", [
-		"xls",
-		"xl",
-		"xla",
-		"xlb",
-		"xlc",
-		"xld",
-		"xlk",
-		"xll",
-		"xlm",
-		"xlt",
-		"xlv",
-		"xlw"
-	]],
-	["application/exi", "exi"],
-	["application/font-tdpfr", "pfr"],
-	["application/fractals", "fif"],
-	["application/freeloader", "frl"],
-	["application/futuresplash", "spl"],
-	["application/geo+json", "geojson"],
-	["application/gnutar", "tgz"],
-	["application/groupwise", "vew"],
-	["application/hlp", "hlp"],
-	["application/hta", "hta"],
-	["application/hyperstudio", "stk"],
-	["application/i-deas", "unv"],
-	["application/iges", ["iges", "igs"]],
-	["application/inf", "inf"],
-	["application/internet-property-stream", "acx"],
-	["application/ipfix", "ipfix"],
-	["application/java", "class"],
-	["application/java-archive", "jar"],
-	["application/java-byte-code", "class"],
-	["application/java-serialized-object", "ser"],
-	["application/java-vm", "class"],
-	["application/javascript", "js"],
-	["application/json", "json"],
-	["application/lha", "lha"],
-	["application/lzx", "lzx"],
-	["application/mac-binary", "bin"],
-	["application/mac-binhex", "hqx"],
-	["application/mac-binhex40", "hqx"],
-	["application/mac-compactpro", "cpt"],
-	["application/macbinary", "bin"],
-	["application/mads+xml", "mads"],
-	["application/marc", "mrc"],
-	["application/marcxml+xml", "mrcx"],
-	["application/mathematica", "ma"],
-	["application/mathml+xml", "mathml"],
-	["application/mbedlet", "mbd"],
-	["application/mbox", "mbox"],
-	["application/mcad", "mcd"],
-	["application/mediaservercontrol+xml", "mscml"],
-	["application/metalink4+xml", "meta4"],
-	["application/mets+xml", "mets"],
-	["application/mime", "aps"],
-	["application/mods+xml", "mods"],
-	["application/mp21", "m21"],
-	["application/mp4", "mp4"],
-	["application/mspowerpoint", [
-		"ppt",
-		"pot",
-		"pps",
-		"ppz"
-	]],
-	["application/msword", [
-		"doc",
-		"dot",
-		"w6w",
-		"wiz",
-		"word"
-	]],
-	["application/mswrite", "wri"],
-	["application/mxf", "mxf"],
-	["application/netmc", "mcp"],
-	["application/octet-stream", ["*"]],
-	["application/oda", "oda"],
-	["application/oebps-package+xml", "opf"],
-	["application/ogg", "ogx"],
-	["application/olescript", "axs"],
-	["application/onenote", "onetoc"],
-	["application/patch-ops-error+xml", "xer"],
-	["application/pdf", "pdf"],
-	["application/pgp-encrypted", "asc"],
-	["application/pgp-signature", "pgp"],
-	["application/pics-rules", "prf"],
-	["application/pkcs-12", "p12"],
-	["application/pkcs-crl", "crl"],
-	["application/pkcs10", "p10"],
-	["application/pkcs7-mime", ["p7c", "p7m"]],
-	["application/pkcs7-signature", "p7s"],
-	["application/pkcs8", "p8"],
-	["application/pkix-attr-cert", "ac"],
-	["application/pkix-cert", ["cer", "crt"]],
-	["application/pkix-crl", "crl"],
-	["application/pkix-pkipath", "pkipath"],
-	["application/pkixcmp", "pki"],
-	["application/plain", "text"],
-	["application/pls+xml", "pls"],
-	["application/postscript", [
-		"ps",
-		"ai",
-		"eps"
-	]],
-	["application/powerpoint", "ppt"],
-	["application/pro_eng", ["part", "prt"]],
-	["application/prs.cww", "cww"],
-	["application/pskc+xml", "pskcxml"],
-	["application/rdf+xml", "rdf"],
-	["application/reginfo+xml", "rif"],
-	["application/relax-ng-compact-syntax", "rnc"],
-	["application/resource-lists+xml", "rl"],
-	["application/resource-lists-diff+xml", "rld"],
-	["application/ringing-tones", "rng"],
-	["application/rls-services+xml", "rs"],
-	["application/rsd+xml", "rsd"],
-	["application/rss+xml", "xml"],
-	["application/rtf", ["rtf", "rtx"]],
-	["application/sbml+xml", "sbml"],
-	["application/scvp-cv-request", "scq"],
-	["application/scvp-cv-response", "scs"],
-	["application/scvp-vp-request", "spq"],
-	["application/scvp-vp-response", "spp"],
-	["application/sdp", "sdp"],
-	["application/sea", "sea"],
-	["application/set", "set"],
-	["application/set-payment-initiation", "setpay"],
-	["application/set-registration-initiation", "setreg"],
-	["application/shf+xml", "shf"],
-	["application/sla", "stl"],
-	["application/smil", ["smi", "smil"]],
-	["application/smil+xml", "smi"],
-	["application/solids", "sol"],
-	["application/sounder", "sdr"],
-	["application/sparql-query", "rq"],
-	["application/sparql-results+xml", "srx"],
-	["application/srgs", "gram"],
-	["application/srgs+xml", "grxml"],
-	["application/sru+xml", "sru"],
-	["application/ssml+xml", "ssml"],
-	["application/step", ["step", "stp"]],
-	["application/streamingmedia", "ssm"],
-	["application/tei+xml", "tei"],
-	["application/thraud+xml", "tfi"],
-	["application/timestamped-data", "tsd"],
-	["application/toolbook", "tbk"],
-	["application/vda", "vda"],
-	["application/vnd.3gpp.pic-bw-large", "plb"],
-	["application/vnd.3gpp.pic-bw-small", "psb"],
-	["application/vnd.3gpp.pic-bw-var", "pvb"],
-	["application/vnd.3gpp2.tcap", "tcap"],
-	["application/vnd.3m.post-it-notes", "pwn"],
-	["application/vnd.accpac.simply.aso", "aso"],
-	["application/vnd.accpac.simply.imp", "imp"],
-	["application/vnd.acucobol", "acu"],
-	["application/vnd.acucorp", "atc"],
-	["application/vnd.adobe.air-application-installer-package+zip", "air"],
-	["application/vnd.adobe.fxp", "fxp"],
-	["application/vnd.adobe.xdp+xml", "xdp"],
-	["application/vnd.adobe.xfdf", "xfdf"],
-	["application/vnd.ahead.space", "ahead"],
-	["application/vnd.airzip.filesecure.azf", "azf"],
-	["application/vnd.airzip.filesecure.azs", "azs"],
-	["application/vnd.amazon.ebook", "azw"],
-	["application/vnd.americandynamics.acc", "acc"],
-	["application/vnd.amiga.ami", "ami"],
-	["application/vnd.android.package-archive", "apk"],
-	["application/vnd.anser-web-certificate-issue-initiation", "cii"],
-	["application/vnd.anser-web-funds-transfer-initiation", "fti"],
-	["application/vnd.antix.game-component", "atx"],
-	["application/vnd.apple.installer+xml", "mpkg"],
-	["application/vnd.apple.mpegurl", "m3u8"],
-	["application/vnd.aristanetworks.swi", "swi"],
-	["application/vnd.audiograph", "aep"],
-	["application/vnd.blueice.multipass", "mpm"],
-	["application/vnd.bmi", "bmi"],
-	["application/vnd.businessobjects", "rep"],
-	["application/vnd.chemdraw+xml", "cdxml"],
-	["application/vnd.chipnuts.karaoke-mmd", "mmd"],
-	["application/vnd.cinderella", "cdy"],
-	["application/vnd.claymore", "cla"],
-	["application/vnd.cloanto.rp9", "rp9"],
-	["application/vnd.clonk.c4group", "c4g"],
-	["application/vnd.cluetrust.cartomobile-config", "c11amc"],
-	["application/vnd.cluetrust.cartomobile-config-pkg", "c11amz"],
-	["application/vnd.commonspace", "csp"],
-	["application/vnd.contact.cmsg", "cdbcmsg"],
-	["application/vnd.cosmocaller", "cmc"],
-	["application/vnd.crick.clicker", "clkx"],
-	["application/vnd.crick.clicker.keyboard", "clkk"],
-	["application/vnd.crick.clicker.palette", "clkp"],
-	["application/vnd.crick.clicker.template", "clkt"],
-	["application/vnd.crick.clicker.wordbank", "clkw"],
-	["application/vnd.criticaltools.wbs+xml", "wbs"],
-	["application/vnd.ctc-posml", "pml"],
-	["application/vnd.cups-ppd", "ppd"],
-	["application/vnd.curl.car", "car"],
-	["application/vnd.curl.pcurl", "pcurl"],
-	["application/vnd.data-vision.rdz", "rdz"],
-	["application/vnd.denovo.fcselayout-link", "fe_launch"],
-	["application/vnd.dna", "dna"],
-	["application/vnd.dolby.mlp", "mlp"],
-	["application/vnd.dpgraph", "dpg"],
-	["application/vnd.dreamfactory", "dfac"],
-	["application/vnd.dvb.ait", "ait"],
-	["application/vnd.dvb.service", "svc"],
-	["application/vnd.dynageo", "geo"],
-	["application/vnd.ecowin.chart", "mag"],
-	["application/vnd.enliven", "nml"],
-	["application/vnd.epson.esf", "esf"],
-	["application/vnd.epson.msf", "msf"],
-	["application/vnd.epson.quickanime", "qam"],
-	["application/vnd.epson.salt", "slt"],
-	["application/vnd.epson.ssf", "ssf"],
-	["application/vnd.eszigno3+xml", "es3"],
-	["application/vnd.ezpix-album", "ez2"],
-	["application/vnd.ezpix-package", "ez3"],
-	["application/vnd.fdf", "fdf"],
-	["application/vnd.fdsn.seed", "seed"],
-	["application/vnd.flographit", "gph"],
-	["application/vnd.fluxtime.clip", "ftc"],
-	["application/vnd.framemaker", "fm"],
-	["application/vnd.frogans.fnc", "fnc"],
-	["application/vnd.frogans.ltf", "ltf"],
-	["application/vnd.fsc.weblaunch", "fsc"],
-	["application/vnd.fujitsu.oasys", "oas"],
-	["application/vnd.fujitsu.oasys2", "oa2"],
-	["application/vnd.fujitsu.oasys3", "oa3"],
-	["application/vnd.fujitsu.oasysgp", "fg5"],
-	["application/vnd.fujitsu.oasysprs", "bh2"],
-	["application/vnd.fujixerox.ddd", "ddd"],
-	["application/vnd.fujixerox.docuworks", "xdw"],
-	["application/vnd.fujixerox.docuworks.binder", "xbd"],
-	["application/vnd.fuzzysheet", "fzs"],
-	["application/vnd.genomatix.tuxedo", "txd"],
-	["application/vnd.geogebra.file", "ggb"],
-	["application/vnd.geogebra.tool", "ggt"],
-	["application/vnd.geometry-explorer", "gex"],
-	["application/vnd.geonext", "gxt"],
-	["application/vnd.geoplan", "g2w"],
-	["application/vnd.geospace", "g3w"],
-	["application/vnd.gmx", "gmx"],
-	["application/vnd.google-earth.kml+xml", "kml"],
-	["application/vnd.google-earth.kmz", "kmz"],
-	["application/vnd.grafeq", "gqf"],
-	["application/vnd.groove-account", "gac"],
-	["application/vnd.groove-help", "ghf"],
-	["application/vnd.groove-identity-message", "gim"],
-	["application/vnd.groove-injector", "grv"],
-	["application/vnd.groove-tool-message", "gtm"],
-	["application/vnd.groove-tool-template", "tpl"],
-	["application/vnd.groove-vcard", "vcg"],
-	["application/vnd.hal+xml", "hal"],
-	["application/vnd.handheld-entertainment+xml", "zmm"],
-	["application/vnd.hbci", "hbci"],
-	["application/vnd.hhe.lesson-player", "les"],
-	["application/vnd.hp-hpgl", [
-		"hgl",
-		"hpg",
-		"hpgl"
-	]],
-	["application/vnd.hp-hpid", "hpid"],
-	["application/vnd.hp-hps", "hps"],
-	["application/vnd.hp-jlyt", "jlt"],
-	["application/vnd.hp-pcl", "pcl"],
-	["application/vnd.hp-pclxl", "pclxl"],
-	["application/vnd.hydrostatix.sof-data", "sfd-hdstx"],
-	["application/vnd.hzn-3d-crossword", "x3d"],
-	["application/vnd.ibm.minipay", "mpy"],
-	["application/vnd.ibm.modcap", "afp"],
-	["application/vnd.ibm.rights-management", "irm"],
-	["application/vnd.ibm.secure-container", "sc"],
-	["application/vnd.iccprofile", "icc"],
-	["application/vnd.igloader", "igl"],
-	["application/vnd.immervision-ivp", "ivp"],
-	["application/vnd.immervision-ivu", "ivu"],
-	["application/vnd.insors.igm", "igm"],
-	["application/vnd.intercon.formnet", "xpw"],
-	["application/vnd.intergeo", "i2g"],
-	["application/vnd.intu.qbo", "qbo"],
-	["application/vnd.intu.qfx", "qfx"],
-	["application/vnd.ipunplugged.rcprofile", "rcprofile"],
-	["application/vnd.irepository.package+xml", "irp"],
-	["application/vnd.is-xpr", "xpr"],
-	["application/vnd.isac.fcs", "fcs"],
-	["application/vnd.jam", "jam"],
-	["application/vnd.jcp.javame.midlet-rms", "rms"],
-	["application/vnd.jisp", "jisp"],
-	["application/vnd.joost.joda-archive", "joda"],
-	["application/vnd.kahootz", "ktz"],
-	["application/vnd.kde.karbon", "karbon"],
-	["application/vnd.kde.kchart", "chrt"],
-	["application/vnd.kde.kformula", "kfo"],
-	["application/vnd.kde.kivio", "flw"],
-	["application/vnd.kde.kontour", "kon"],
-	["application/vnd.kde.kpresenter", "kpr"],
-	["application/vnd.kde.kspread", "ksp"],
-	["application/vnd.kde.kword", "kwd"],
-	["application/vnd.kenameaapp", "htke"],
-	["application/vnd.kidspiration", "kia"],
-	["application/vnd.kinar", "kne"],
-	["application/vnd.koan", "skp"],
-	["application/vnd.kodak-descriptor", "sse"],
-	["application/vnd.las.las+xml", "lasxml"],
-	["application/vnd.llamagraphics.life-balance.desktop", "lbd"],
-	["application/vnd.llamagraphics.life-balance.exchange+xml", "lbe"],
-	["application/vnd.lotus-1-2-3", "123"],
-	["application/vnd.lotus-approach", "apr"],
-	["application/vnd.lotus-freelance", "pre"],
-	["application/vnd.lotus-notes", "nsf"],
-	["application/vnd.lotus-organizer", "org"],
-	["application/vnd.lotus-screencam", "scm"],
-	["application/vnd.lotus-wordpro", "lwp"],
-	["application/vnd.macports.portpkg", "portpkg"],
-	["application/vnd.mcd", "mcd"],
-	["application/vnd.medcalcdata", "mc1"],
-	["application/vnd.mediastation.cdkey", "cdkey"],
-	["application/vnd.mfer", "mwf"],
-	["application/vnd.mfmp", "mfm"],
-	["application/vnd.micrografx.flo", "flo"],
-	["application/vnd.micrografx.igx", "igx"],
-	["application/vnd.mif", "mif"],
-	["application/vnd.mobius.daf", "daf"],
-	["application/vnd.mobius.dis", "dis"],
-	["application/vnd.mobius.mbk", "mbk"],
-	["application/vnd.mobius.mqy", "mqy"],
-	["application/vnd.mobius.msl", "msl"],
-	["application/vnd.mobius.plc", "plc"],
-	["application/vnd.mobius.txf", "txf"],
-	["application/vnd.mophun.application", "mpn"],
-	["application/vnd.mophun.certificate", "mpc"],
-	["application/vnd.mozilla.xul+xml", "xul"],
-	["application/vnd.ms-artgalry", "cil"],
-	["application/vnd.ms-cab-compressed", "cab"],
-	["application/vnd.ms-excel", [
-		"xls",
-		"xla",
-		"xlc",
-		"xlm",
-		"xlt",
-		"xlw",
-		"xlb",
-		"xll"
-	]],
-	["application/vnd.ms-excel.addin.macroenabled.12", "xlam"],
-	["application/vnd.ms-excel.sheet.binary.macroenabled.12", "xlsb"],
-	["application/vnd.ms-excel.sheet.macroenabled.12", "xlsm"],
-	["application/vnd.ms-excel.template.macroenabled.12", "xltm"],
-	["application/vnd.ms-fontobject", "eot"],
-	["application/vnd.ms-htmlhelp", "chm"],
-	["application/vnd.ms-ims", "ims"],
-	["application/vnd.ms-lrm", "lrm"],
-	["application/vnd.ms-officetheme", "thmx"],
-	["application/vnd.ms-outlook", "msg"],
-	["application/vnd.ms-pki.certstore", "sst"],
-	["application/vnd.ms-pki.pko", "pko"],
-	["application/vnd.ms-pki.seccat", "cat"],
-	["application/vnd.ms-pki.stl", "stl"],
-	["application/vnd.ms-pkicertstore", "sst"],
-	["application/vnd.ms-pkiseccat", "cat"],
-	["application/vnd.ms-pkistl", "stl"],
-	["application/vnd.ms-powerpoint", [
-		"ppt",
-		"pot",
-		"pps",
-		"ppa",
-		"pwz"
-	]],
-	["application/vnd.ms-powerpoint.addin.macroenabled.12", "ppam"],
-	["application/vnd.ms-powerpoint.presentation.macroenabled.12", "pptm"],
-	["application/vnd.ms-powerpoint.slide.macroenabled.12", "sldm"],
-	["application/vnd.ms-powerpoint.slideshow.macroenabled.12", "ppsm"],
-	["application/vnd.ms-powerpoint.template.macroenabled.12", "potm"],
-	["application/vnd.ms-project", "mpp"],
-	["application/vnd.ms-word.document.macroenabled.12", "docm"],
-	["application/vnd.ms-word.template.macroenabled.12", "dotm"],
-	["application/vnd.ms-works", [
-		"wks",
-		"wcm",
-		"wdb",
-		"wps"
-	]],
-	["application/vnd.ms-wpl", "wpl"],
-	["application/vnd.ms-xpsdocument", "xps"],
-	["application/vnd.mseq", "mseq"],
-	["application/vnd.musician", "mus"],
-	["application/vnd.muvee.style", "msty"],
-	["application/vnd.neurolanguage.nlu", "nlu"],
-	["application/vnd.noblenet-directory", "nnd"],
-	["application/vnd.noblenet-sealer", "nns"],
-	["application/vnd.noblenet-web", "nnw"],
-	["application/vnd.nokia.configuration-message", "ncm"],
-	["application/vnd.nokia.n-gage.data", "ngdat"],
-	["application/vnd.nokia.n-gage.symbian.install", "n-gage"],
-	["application/vnd.nokia.radio-preset", "rpst"],
-	["application/vnd.nokia.radio-presets", "rpss"],
-	["application/vnd.nokia.ringing-tone", "rng"],
-	["application/vnd.novadigm.edm", "edm"],
-	["application/vnd.novadigm.edx", "edx"],
-	["application/vnd.novadigm.ext", "ext"],
-	["application/vnd.oasis.opendocument.chart", "odc"],
-	["application/vnd.oasis.opendocument.chart-template", "otc"],
-	["application/vnd.oasis.opendocument.database", "odb"],
-	["application/vnd.oasis.opendocument.formula", "odf"],
-	["application/vnd.oasis.opendocument.formula-template", "odft"],
-	["application/vnd.oasis.opendocument.graphics", "odg"],
-	["application/vnd.oasis.opendocument.graphics-template", "otg"],
-	["application/vnd.oasis.opendocument.image", "odi"],
-	["application/vnd.oasis.opendocument.image-template", "oti"],
-	["application/vnd.oasis.opendocument.presentation", "odp"],
-	["application/vnd.oasis.opendocument.presentation-template", "otp"],
-	["application/vnd.oasis.opendocument.spreadsheet", "ods"],
-	["application/vnd.oasis.opendocument.spreadsheet-template", "ots"],
-	["application/vnd.oasis.opendocument.text", "odt"],
-	["application/vnd.oasis.opendocument.text-master", "odm"],
-	["application/vnd.oasis.opendocument.text-template", "ott"],
-	["application/vnd.oasis.opendocument.text-web", "oth"],
-	["application/vnd.olpc-sugar", "xo"],
-	["application/vnd.oma.dd2+xml", "dd2"],
-	["application/vnd.openofficeorg.extension", "oxt"],
-	["application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx"],
-	["application/vnd.openxmlformats-officedocument.presentationml.slide", "sldx"],
-	["application/vnd.openxmlformats-officedocument.presentationml.slideshow", "ppsx"],
-	["application/vnd.openxmlformats-officedocument.presentationml.template", "potx"],
-	["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"],
-	["application/vnd.openxmlformats-officedocument.spreadsheetml.template", "xltx"],
-	["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"],
-	["application/vnd.openxmlformats-officedocument.wordprocessingml.template", "dotx"],
-	["application/vnd.osgeo.mapguide.package", "mgp"],
-	["application/vnd.osgi.dp", "dp"],
-	["application/vnd.palm", "pdb"],
-	["application/vnd.pawaafile", "paw"],
-	["application/vnd.pg.format", "str"],
-	["application/vnd.pg.osasli", "ei6"],
-	["application/vnd.picsel", "efif"],
-	["application/vnd.pmi.widget", "wg"],
-	["application/vnd.pocketlearn", "plf"],
-	["application/vnd.powerbuilder6", "pbd"],
-	["application/vnd.previewsystems.box", "box"],
-	["application/vnd.proteus.magazine", "mgz"],
-	["application/vnd.publishare-delta-tree", "qps"],
-	["application/vnd.pvi.ptid1", "ptid"],
-	["application/vnd.quark.quarkxpress", "qxd"],
-	["application/vnd.realvnc.bed", "bed"],
-	["application/vnd.recordare.musicxml", "mxl"],
-	["application/vnd.recordare.musicxml+xml", "musicxml"],
-	["application/vnd.rig.cryptonote", "cryptonote"],
-	["application/vnd.rim.cod", "cod"],
-	["application/vnd.rn-realmedia", "rm"],
-	["application/vnd.rn-realplayer", "rnx"],
-	["application/vnd.route66.link66+xml", "link66"],
-	["application/vnd.sailingtracker.track", "st"],
-	["application/vnd.seemail", "see"],
-	["application/vnd.sema", "sema"],
-	["application/vnd.semd", "semd"],
-	["application/vnd.semf", "semf"],
-	["application/vnd.shana.informed.formdata", "ifm"],
-	["application/vnd.shana.informed.formtemplate", "itp"],
-	["application/vnd.shana.informed.interchange", "iif"],
-	["application/vnd.shana.informed.package", "ipk"],
-	["application/vnd.simtech-mindmapper", "twd"],
-	["application/vnd.smaf", "mmf"],
-	["application/vnd.smart.teacher", "teacher"],
-	["application/vnd.solent.sdkm+xml", "sdkm"],
-	["application/vnd.spotfire.dxp", "dxp"],
-	["application/vnd.spotfire.sfs", "sfs"],
-	["application/vnd.stardivision.calc", "sdc"],
-	["application/vnd.stardivision.draw", "sda"],
-	["application/vnd.stardivision.impress", "sdd"],
-	["application/vnd.stardivision.math", "smf"],
-	["application/vnd.stardivision.writer", "sdw"],
-	["application/vnd.stardivision.writer-global", "sgl"],
-	["application/vnd.stepmania.stepchart", "sm"],
-	["application/vnd.sun.xml.calc", "sxc"],
-	["application/vnd.sun.xml.calc.template", "stc"],
-	["application/vnd.sun.xml.draw", "sxd"],
-	["application/vnd.sun.xml.draw.template", "std"],
-	["application/vnd.sun.xml.impress", "sxi"],
-	["application/vnd.sun.xml.impress.template", "sti"],
-	["application/vnd.sun.xml.math", "sxm"],
-	["application/vnd.sun.xml.writer", "sxw"],
-	["application/vnd.sun.xml.writer.global", "sxg"],
-	["application/vnd.sun.xml.writer.template", "stw"],
-	["application/vnd.sus-calendar", "sus"],
-	["application/vnd.svd", "svd"],
-	["application/vnd.symbian.install", "sis"],
-	["application/vnd.syncml+xml", "xsm"],
-	["application/vnd.syncml.dm+wbxml", "bdm"],
-	["application/vnd.syncml.dm+xml", "xdm"],
-	["application/vnd.tao.intent-module-archive", "tao"],
-	["application/vnd.tmobile-livetv", "tmo"],
-	["application/vnd.trid.tpt", "tpt"],
-	["application/vnd.triscape.mxs", "mxs"],
-	["application/vnd.trueapp", "tra"],
-	["application/vnd.ufdl", "ufd"],
-	["application/vnd.uiq.theme", "utz"],
-	["application/vnd.umajin", "umj"],
-	["application/vnd.unity", "unityweb"],
-	["application/vnd.uoml+xml", "uoml"],
-	["application/vnd.vcx", "vcx"],
-	["application/vnd.visio", "vsd"],
-	["application/vnd.visionary", "vis"],
-	["application/vnd.vsf", "vsf"],
-	["application/vnd.wap.wbxml", "wbxml"],
-	["application/vnd.wap.wmlc", "wmlc"],
-	["application/vnd.wap.wmlscriptc", "wmlsc"],
-	["application/vnd.webturbo", "wtb"],
-	["application/vnd.wolfram.player", "nbp"],
-	["application/vnd.wordperfect", "wpd"],
-	["application/vnd.wqd", "wqd"],
-	["application/vnd.wt.stf", "stf"],
-	["application/vnd.xara", ["web", "xar"]],
-	["application/vnd.xfdl", "xfdl"],
-	["application/vnd.yamaha.hv-dic", "hvd"],
-	["application/vnd.yamaha.hv-script", "hvs"],
-	["application/vnd.yamaha.hv-voice", "hvp"],
-	["application/vnd.yamaha.openscoreformat", "osf"],
-	["application/vnd.yamaha.openscoreformat.osfpvg+xml", "osfpvg"],
-	["application/vnd.yamaha.smaf-audio", "saf"],
-	["application/vnd.yamaha.smaf-phrase", "spf"],
-	["application/vnd.yellowriver-custom-menu", "cmp"],
-	["application/vnd.zul", "zir"],
-	["application/vnd.zzazz.deck+xml", "zaz"],
-	["application/vocaltec-media-desc", "vmd"],
-	["application/vocaltec-media-file", "vmf"],
-	["application/voicexml+xml", "vxml"],
-	["application/widget", "wgt"],
-	["application/winhlp", "hlp"],
-	["application/wordperfect", [
-		"wp",
-		"wp5",
-		"wp6",
-		"wpd"
-	]],
-	["application/wordperfect6.0", ["w60", "wp5"]],
-	["application/wordperfect6.1", "w61"],
-	["application/wsdl+xml", "wsdl"],
-	["application/wspolicy+xml", "wspolicy"],
-	["application/x-123", "wk1"],
-	["application/x-7z-compressed", "7z"],
-	["application/x-abiword", "abw"],
-	["application/x-ace-compressed", "ace"],
-	["application/x-aim", "aim"],
-	["application/x-authorware-bin", "aab"],
-	["application/x-authorware-map", "aam"],
-	["application/x-authorware-seg", "aas"],
-	["application/x-bcpio", "bcpio"],
-	["application/x-binary", "bin"],
-	["application/x-binhex40", "hqx"],
-	["application/x-bittorrent", "torrent"],
-	["application/x-bsh", [
-		"bsh",
-		"sh",
-		"shar"
-	]],
-	["application/x-bytecode.elisp", "elc"],
-	["application/x-bytecode.python", "pyc"],
-	["application/x-bzip", "bz"],
-	["application/x-bzip2", ["boz", "bz2"]],
-	["application/x-cdf", "cdf"],
-	["application/x-cdlink", "vcd"],
-	["application/x-chat", ["cha", "chat"]],
-	["application/x-chess-pgn", "pgn"],
-	["application/x-cmu-raster", "ras"],
-	["application/x-cocoa", "cco"],
-	["application/x-compactpro", "cpt"],
-	["application/x-compress", "z"],
-	["application/x-compressed", [
-		"tgz",
-		"gz",
-		"z",
-		"zip"
-	]],
-	["application/x-conference", "nsc"],
-	["application/x-cpio", "cpio"],
-	["application/x-cpt", "cpt"],
-	["application/x-csh", "csh"],
-	["application/x-debian-package", "deb"],
-	["application/x-deepv", "deepv"],
-	["application/x-director", [
-		"dir",
-		"dcr",
-		"dxr"
-	]],
-	["application/x-doom", "wad"],
-	["application/x-dtbncx+xml", "ncx"],
-	["application/x-dtbook+xml", "dtb"],
-	["application/x-dtbresource+xml", "res"],
-	["application/x-dvi", "dvi"],
-	["application/x-elc", "elc"],
-	["application/x-envoy", ["env", "evy"]],
-	["application/x-esrehber", "es"],
-	["application/x-excel", [
-		"xls",
-		"xla",
-		"xlb",
-		"xlc",
-		"xld",
-		"xlk",
-		"xll",
-		"xlm",
-		"xlt",
-		"xlv",
-		"xlw"
-	]],
-	["application/x-font-bdf", "bdf"],
-	["application/x-font-ghostscript", "gsf"],
-	["application/x-font-linux-psf", "psf"],
-	["application/x-font-otf", "otf"],
-	["application/x-font-pcf", "pcf"],
-	["application/x-font-snf", "snf"],
-	["application/x-font-ttf", "ttf"],
-	["application/x-font-type1", "pfa"],
-	["application/x-font-woff", "woff"],
-	["application/x-frame", "mif"],
-	["application/x-freelance", "pre"],
-	["application/x-futuresplash", "spl"],
-	["application/x-gnumeric", "gnumeric"],
-	["application/x-gsp", "gsp"],
-	["application/x-gss", "gss"],
-	["application/x-gtar", "gtar"],
-	["application/x-gzip", ["gz", "gzip"]],
-	["application/x-hdf", "hdf"],
-	["application/x-helpfile", ["help", "hlp"]],
-	["application/x-httpd-imap", "imap"],
-	["application/x-ima", "ima"],
-	["application/x-internet-signup", ["ins", "isp"]],
-	["application/x-internett-signup", "ins"],
-	["application/x-inventor", "iv"],
-	["application/x-ip2", "ip"],
-	["application/x-iphone", "iii"],
-	["application/x-java-class", "class"],
-	["application/x-java-commerce", "jcm"],
-	["application/x-java-jnlp-file", "jnlp"],
-	["application/x-javascript", "js"],
-	["application/x-koan", [
-		"skd",
-		"skm",
-		"skp",
-		"skt"
-	]],
-	["application/x-ksh", "ksh"],
-	["application/x-latex", ["latex", "ltx"]],
-	["application/x-lha", "lha"],
-	["application/x-lisp", "lsp"],
-	["application/x-livescreen", "ivy"],
-	["application/x-lotus", "wq1"],
-	["application/x-lotusscreencam", "scm"],
-	["application/x-lzh", "lzh"],
-	["application/x-lzx", "lzx"],
-	["application/x-mac-binhex40", "hqx"],
-	["application/x-macbinary", "bin"],
-	["application/x-magic-cap-package-1.0", "mc$"],
-	["application/x-mathcad", "mcd"],
-	["application/x-meme", "mm"],
-	["application/x-midi", ["mid", "midi"]],
-	["application/x-mif", "mif"],
-	["application/x-mix-transfer", "nix"],
-	["application/x-mobipocket-ebook", "prc"],
-	["application/x-mplayer2", "asx"],
-	["application/x-ms-application", "application"],
-	["application/x-ms-wmd", "wmd"],
-	["application/x-ms-wmz", "wmz"],
-	["application/x-ms-xbap", "xbap"],
-	["application/x-msaccess", "mdb"],
-	["application/x-msbinder", "obd"],
-	["application/x-mscardfile", "crd"],
-	["application/x-msclip", "clp"],
-	["application/x-msdownload", ["exe", "dll"]],
-	["application/x-msexcel", [
-		"xls",
-		"xla",
-		"xlw"
-	]],
-	["application/x-msmediaview", [
-		"mvb",
-		"m13",
-		"m14"
-	]],
-	["application/x-msmetafile", "wmf"],
-	["application/x-msmoney", "mny"],
-	["application/x-mspowerpoint", "ppt"],
-	["application/x-mspublisher", "pub"],
-	["application/x-msschedule", "scd"],
-	["application/x-msterminal", "trm"],
-	["application/x-mswrite", "wri"],
-	["application/x-navi-animation", "ani"],
-	["application/x-navidoc", "nvd"],
-	["application/x-navimap", "map"],
-	["application/x-navistyle", "stl"],
-	["application/x-netcdf", ["cdf", "nc"]],
-	["application/x-newton-compatible-pkg", "pkg"],
-	["application/x-nokia-9000-communicator-add-on-software", "aos"],
-	["application/x-omc", "omc"],
-	["application/x-omcdatamaker", "omcd"],
-	["application/x-omcregerator", "omcr"],
-	["application/x-pagemaker", ["pm4", "pm5"]],
-	["application/x-pcl", "pcl"],
-	["application/x-perfmon", [
-		"pma",
-		"pmc",
-		"pml",
-		"pmr",
-		"pmw"
-	]],
-	["application/x-pixclscript", "plx"],
-	["application/x-pkcs10", "p10"],
-	["application/x-pkcs12", ["p12", "pfx"]],
-	["application/x-pkcs7-certificates", ["p7b", "spc"]],
-	["application/x-pkcs7-certreqresp", "p7r"],
-	["application/x-pkcs7-mime", ["p7m", "p7c"]],
-	["application/x-pkcs7-signature", ["p7s", "p7a"]],
-	["application/x-pointplus", "css"],
-	["application/x-portable-anymap", "pnm"],
-	["application/x-project", [
-		"mpc",
-		"mpt",
-		"mpv",
-		"mpx"
-	]],
-	["application/x-qpro", "wb1"],
-	["application/x-rar-compressed", "rar"],
-	["application/x-rtf", "rtf"],
-	["application/x-sdp", "sdp"],
-	["application/x-sea", "sea"],
-	["application/x-seelogo", "sl"],
-	["application/x-sh", "sh"],
-	["application/x-shar", ["shar", "sh"]],
-	["application/x-shockwave-flash", "swf"],
-	["application/x-silverlight-app", "xap"],
-	["application/x-sit", "sit"],
-	["application/x-sprite", ["spr", "sprite"]],
-	["application/x-stuffit", "sit"],
-	["application/x-stuffitx", "sitx"],
-	["application/x-sv4cpio", "sv4cpio"],
-	["application/x-sv4crc", "sv4crc"],
-	["application/x-tar", "tar"],
-	["application/x-tbook", ["sbk", "tbk"]],
-	["application/x-tcl", "tcl"],
-	["application/x-tex", "tex"],
-	["application/x-tex-tfm", "tfm"],
-	["application/x-texinfo", ["texi", "texinfo"]],
-	["application/x-troff", [
-		"roff",
-		"t",
-		"tr"
-	]],
-	["application/x-troff-man", "man"],
-	["application/x-troff-me", "me"],
-	["application/x-troff-ms", "ms"],
-	["application/x-troff-msvideo", "avi"],
-	["application/x-ustar", "ustar"],
-	["application/x-visio", [
-		"vsd",
-		"vst",
-		"vsw"
-	]],
-	["application/x-vnd.audioexplosion.mzz", "mzz"],
-	["application/x-vnd.ls-xpix", "xpix"],
-	["application/x-vrml", "vrml"],
-	["application/x-wais-source", ["src", "wsrc"]],
-	["application/x-winhelp", "hlp"],
-	["application/x-wintalk", "wtk"],
-	["application/x-world", ["wrl", "svr"]],
-	["application/x-wpwin", "wpd"],
-	["application/x-wri", "wri"],
-	["application/x-x509-ca-cert", [
-		"cer",
-		"crt",
-		"der"
-	]],
-	["application/x-x509-user-cert", "crt"],
-	["application/x-xfig", "fig"],
-	["application/x-xpinstall", "xpi"],
-	["application/x-zip-compressed", "zip"],
-	["application/xcap-diff+xml", "xdf"],
-	["application/xenc+xml", "xenc"],
-	["application/xhtml+xml", "xhtml"],
-	["application/xml", "xml"],
-	["application/xml-dtd", "dtd"],
-	["application/xop+xml", "xop"],
-	["application/xslt+xml", "xslt"],
-	["application/xspf+xml", "xspf"],
-	["application/xv+xml", "mxml"],
-	["application/yang", "yang"],
-	["application/yin+xml", "yin"],
-	["application/ynd.ms-pkipko", "pko"],
-	["application/zip", "zip"],
-	["audio/adpcm", "adp"],
-	["audio/aiff", [
-		"aiff",
-		"aif",
-		"aifc"
-	]],
-	["audio/basic", ["snd", "au"]],
-	["audio/it", "it"],
-	["audio/make", [
-		"funk",
-		"my",
-		"pfunk"
-	]],
-	["audio/make.my.funk", "pfunk"],
-	["audio/mid", ["mid", "rmi"]],
-	["audio/midi", [
-		"midi",
-		"kar",
-		"mid"
-	]],
-	["audio/mod", "mod"],
-	["audio/mp4", "mp4a"],
-	["audio/mpeg", [
-		"mpga",
-		"mp3",
-		"m2a",
-		"mp2",
-		"mpa",
-		"mpg"
-	]],
-	["audio/mpeg3", "mp3"],
-	["audio/nspaudio", ["la", "lma"]],
-	["audio/ogg", "oga"],
-	["audio/s3m", "s3m"],
-	["audio/tsp-audio", "tsi"],
-	["audio/tsplayer", "tsp"],
-	["audio/vnd.dece.audio", "uva"],
-	["audio/vnd.digital-winds", "eol"],
-	["audio/vnd.dra", "dra"],
-	["audio/vnd.dts", "dts"],
-	["audio/vnd.dts.hd", "dtshd"],
-	["audio/vnd.lucent.voice", "lvp"],
-	["audio/vnd.ms-playready.media.pya", "pya"],
-	["audio/vnd.nuera.ecelp4800", "ecelp4800"],
-	["audio/vnd.nuera.ecelp7470", "ecelp7470"],
-	["audio/vnd.nuera.ecelp9600", "ecelp9600"],
-	["audio/vnd.qcelp", "qcp"],
-	["audio/vnd.rip", "rip"],
-	["audio/voc", "voc"],
-	["audio/voxware", "vox"],
-	["audio/wav", "wav"],
-	["audio/webm", "weba"],
-	["audio/x-aac", "aac"],
-	["audio/x-adpcm", "snd"],
-	["audio/x-aiff", [
-		"aiff",
-		"aif",
-		"aifc"
-	]],
-	["audio/x-au", "au"],
-	["audio/x-gsm", ["gsd", "gsm"]],
-	["audio/x-jam", "jam"],
-	["audio/x-liveaudio", "lam"],
-	["audio/x-mid", ["mid", "midi"]],
-	["audio/x-midi", ["midi", "mid"]],
-	["audio/x-mod", "mod"],
-	["audio/x-mpeg", "mp2"],
-	["audio/x-mpeg-3", "mp3"],
-	["audio/x-mpegurl", "m3u"],
-	["audio/x-mpequrl", "m3u"],
-	["audio/x-ms-wax", "wax"],
-	["audio/x-ms-wma", "wma"],
-	["audio/x-nspaudio", ["la", "lma"]],
-	["audio/x-pn-realaudio", [
-		"ra",
-		"ram",
-		"rm",
-		"rmm",
-		"rmp"
-	]],
-	["audio/x-pn-realaudio-plugin", [
-		"ra",
-		"rmp",
-		"rpm"
-	]],
-	["audio/x-psid", "sid"],
-	["audio/x-realaudio", "ra"],
-	["audio/x-twinvq", "vqf"],
-	["audio/x-twinvq-plugin", ["vqe", "vql"]],
-	["audio/x-vnd.audioexplosion.mjuicemediafile", "mjf"],
-	["audio/x-voc", "voc"],
-	["audio/x-wav", "wav"],
-	["audio/xm", "xm"],
-	["chemical/x-cdx", "cdx"],
-	["chemical/x-cif", "cif"],
-	["chemical/x-cmdf", "cmdf"],
-	["chemical/x-cml", "cml"],
-	["chemical/x-csml", "csml"],
-	["chemical/x-pdb", ["pdb", "xyz"]],
-	["chemical/x-xyz", "xyz"],
-	["drawing/x-dwf", "dwf"],
-	["i-world/i-vrml", "ivr"],
-	["image/bmp", ["bmp", "bm"]],
-	["image/cgm", "cgm"],
-	["image/cis-cod", "cod"],
-	["image/cmu-raster", ["ras", "rast"]],
-	["image/fif", "fif"],
-	["image/florian", ["flo", "turbot"]],
-	["image/g3fax", "g3"],
-	["image/gif", "gif"],
-	["image/ief", ["ief", "iefs"]],
-	["image/jpeg", [
-		"jpeg",
-		"jpe",
-		"jpg",
-		"jfif",
-		"jfif-tbnl"
-	]],
-	["image/jutvision", "jut"],
-	["image/ktx", "ktx"],
-	["image/naplps", ["nap", "naplps"]],
-	["image/pict", ["pic", "pict"]],
-	["image/pipeg", "jfif"],
-	["image/pjpeg", [
-		"jfif",
-		"jpe",
-		"jpeg",
-		"jpg"
-	]],
-	["image/png", ["png", "x-png"]],
-	["image/prs.btif", "btif"],
-	["image/svg+xml", "svg"],
-	["image/tiff", ["tif", "tiff"]],
-	["image/vasa", "mcf"],
-	["image/vnd.adobe.photoshop", "psd"],
-	["image/vnd.dece.graphic", "uvi"],
-	["image/vnd.djvu", "djvu"],
-	["image/vnd.dvb.subtitle", "sub"],
-	["image/vnd.dwg", [
-		"dwg",
-		"dxf",
-		"svf"
-	]],
-	["image/vnd.dxf", "dxf"],
-	["image/vnd.fastbidsheet", "fbs"],
-	["image/vnd.fpx", "fpx"],
-	["image/vnd.fst", "fst"],
-	["image/vnd.fujixerox.edmics-mmr", "mmr"],
-	["image/vnd.fujixerox.edmics-rlc", "rlc"],
-	["image/vnd.ms-modi", "mdi"],
-	["image/vnd.net-fpx", ["fpx", "npx"]],
-	["image/vnd.rn-realflash", "rf"],
-	["image/vnd.rn-realpix", "rp"],
-	["image/vnd.wap.wbmp", "wbmp"],
-	["image/vnd.xiff", "xif"],
-	["image/webp", "webp"],
-	["image/x-cmu-raster", "ras"],
-	["image/x-cmx", "cmx"],
-	["image/x-dwg", [
-		"dwg",
-		"dxf",
-		"svf"
-	]],
-	["image/x-freehand", "fh"],
-	["image/x-icon", "ico"],
-	["image/x-jg", "art"],
-	["image/x-jps", "jps"],
-	["image/x-niff", ["niff", "nif"]],
-	["image/x-pcx", "pcx"],
-	["image/x-pict", ["pct", "pic"]],
-	["image/x-portable-anymap", "pnm"],
-	["image/x-portable-bitmap", "pbm"],
-	["image/x-portable-graymap", "pgm"],
-	["image/x-portable-greymap", "pgm"],
-	["image/x-portable-pixmap", "ppm"],
-	["image/x-quicktime", [
-		"qif",
-		"qti",
-		"qtif"
-	]],
-	["image/x-rgb", "rgb"],
-	["image/x-tiff", ["tif", "tiff"]],
-	["image/x-windows-bmp", "bmp"],
-	["image/x-xbitmap", "xbm"],
-	["image/x-xbm", "xbm"],
-	["image/x-xpixmap", ["xpm", "pm"]],
-	["image/x-xwd", "xwd"],
-	["image/x-xwindowdump", "xwd"],
-	["image/xbm", "xbm"],
-	["image/xpm", "xpm"],
-	["message/rfc822", [
-		"eml",
-		"mht",
-		"mhtml",
-		"nws",
-		"mime"
-	]],
-	["model/iges", ["iges", "igs"]],
-	["model/mesh", "msh"],
-	["model/vnd.collada+xml", "dae"],
-	["model/vnd.dwf", "dwf"],
-	["model/vnd.gdl", "gdl"],
-	["model/vnd.gtw", "gtw"],
-	["model/vnd.mts", "mts"],
-	["model/vnd.vtu", "vtu"],
-	["model/vrml", [
-		"vrml",
-		"wrl",
-		"wrz"
-	]],
-	["model/x-pov", "pov"],
-	["multipart/x-gzip", "gzip"],
-	["multipart/x-ustar", "ustar"],
-	["multipart/x-zip", "zip"],
-	["music/crescendo", ["mid", "midi"]],
-	["music/x-karaoke", "kar"],
-	["paleovu/x-pv", "pvu"],
-	["text/asp", "asp"],
-	["text/calendar", "ics"],
-	["text/css", "css"],
-	["text/csv", "csv"],
-	["text/ecmascript", "js"],
-	["text/h323", "323"],
-	["text/html", [
-		"html",
-		"htm",
-		"stm",
-		"acgi",
-		"htmls",
-		"htx",
-		"shtml"
-	]],
-	["text/iuls", "uls"],
-	["text/javascript", "js"],
-	["text/mcf", "mcf"],
-	["text/n3", "n3"],
-	["text/pascal", "pas"],
-	["text/plain", [
-		"txt",
-		"bas",
-		"c",
-		"h",
-		"c++",
-		"cc",
-		"com",
-		"conf",
-		"cxx",
-		"def",
-		"f",
-		"f90",
-		"for",
-		"g",
-		"hh",
-		"idc",
-		"jav",
-		"java",
-		"list",
-		"log",
-		"lst",
-		"m",
-		"mar",
-		"pl",
-		"sdml",
-		"text"
-	]],
-	["text/plain-bas", "par"],
-	["text/prs.lines.tag", "dsc"],
-	["text/richtext", [
-		"rtx",
-		"rt",
-		"rtf"
-	]],
-	["text/scriplet", "wsc"],
-	["text/scriptlet", "sct"],
-	["text/sgml", ["sgm", "sgml"]],
-	["text/tab-separated-values", "tsv"],
-	["text/troff", "t"],
-	["text/turtle", "ttl"],
-	["text/uri-list", [
-		"uni",
-		"unis",
-		"uri",
-		"uris"
-	]],
-	["text/vnd.abc", "abc"],
-	["text/vnd.curl", "curl"],
-	["text/vnd.curl.dcurl", "dcurl"],
-	["text/vnd.curl.mcurl", "mcurl"],
-	["text/vnd.curl.scurl", "scurl"],
-	["text/vnd.fly", "fly"],
-	["text/vnd.fmi.flexstor", "flx"],
-	["text/vnd.graphviz", "gv"],
-	["text/vnd.in3d.3dml", "3dml"],
-	["text/vnd.in3d.spot", "spot"],
-	["text/vnd.rn-realtext", "rt"],
-	["text/vnd.sun.j2me.app-descriptor", "jad"],
-	["text/vnd.wap.wml", "wml"],
-	["text/vnd.wap.wmlscript", "wmls"],
-	["text/webviewhtml", "htt"],
-	["text/x-asm", ["asm", "s"]],
-	["text/x-audiosoft-intra", "aip"],
-	["text/x-c", [
-		"c",
-		"cc",
-		"cpp"
-	]],
-	["text/x-component", "htc"],
-	["text/x-fortran", [
-		"for",
-		"f",
-		"f77",
-		"f90"
-	]],
-	["text/x-h", ["h", "hh"]],
-	["text/x-java-source", ["java", "jav"]],
-	["text/x-java-source,java", "java"],
-	["text/x-la-asf", "lsx"],
-	["text/x-m", "m"],
-	["text/x-pascal", "p"],
-	["text/x-script", "hlb"],
-	["text/x-script.csh", "csh"],
-	["text/x-script.elisp", "el"],
-	["text/x-script.guile", "scm"],
-	["text/x-script.ksh", "ksh"],
-	["text/x-script.lisp", "lsp"],
-	["text/x-script.perl", "pl"],
-	["text/x-script.perl-module", "pm"],
-	["text/x-script.phyton", "py"],
-	["text/x-script.rexx", "rexx"],
-	["text/x-script.scheme", "scm"],
-	["text/x-script.sh", "sh"],
-	["text/x-script.tcl", "tcl"],
-	["text/x-script.tcsh", "tcsh"],
-	["text/x-script.zsh", "zsh"],
-	["text/x-server-parsed-html", ["shtml", "ssi"]],
-	["text/x-setext", "etx"],
-	["text/x-sgml", ["sgm", "sgml"]],
-	["text/x-speech", ["spc", "talk"]],
-	["text/x-uil", "uil"],
-	["text/x-uuencode", ["uu", "uue"]],
-	["text/x-vcalendar", "vcs"],
-	["text/x-vcard", "vcf"],
-	["text/xml", "xml"],
-	["video/3gpp", "3gp"],
-	["video/3gpp2", "3g2"],
-	["video/animaflex", "afl"],
-	["video/avi", "avi"],
-	["video/avs-video", "avs"],
-	["video/dl", "dl"],
-	["video/fli", "fli"],
-	["video/gl", "gl"],
-	["video/h261", "h261"],
-	["video/h263", "h263"],
-	["video/h264", "h264"],
-	["video/jpeg", "jpgv"],
-	["video/jpm", "jpm"],
-	["video/mj2", "mj2"],
-	["video/mp4", "mp4"],
-	["video/mpeg", [
-		"mpeg",
-		"mp2",
-		"mpa",
-		"mpe",
-		"mpg",
-		"mpv2",
-		"m1v",
-		"m2v",
-		"mp3"
-	]],
-	["video/msvideo", "avi"],
-	["video/ogg", "ogv"],
-	["video/quicktime", [
-		"mov",
-		"qt",
-		"moov"
-	]],
-	["video/vdo", "vdo"],
-	["video/vivo", ["viv", "vivo"]],
-	["video/vnd.dece.hd", "uvh"],
-	["video/vnd.dece.mobile", "uvm"],
-	["video/vnd.dece.pd", "uvp"],
-	["video/vnd.dece.sd", "uvs"],
-	["video/vnd.dece.video", "uvv"],
-	["video/vnd.fvt", "fvt"],
-	["video/vnd.mpegurl", "mxu"],
-	["video/vnd.ms-playready.media.pyv", "pyv"],
-	["video/vnd.rn-realvideo", "rv"],
-	["video/vnd.uvvu.mp4", "uvu"],
-	["video/vnd.vivo", ["viv", "vivo"]],
-	["video/vosaic", "vos"],
-	["video/webm", "webm"],
-	["video/x-amt-demorun", "xdr"],
-	["video/x-amt-showrun", "xsr"],
-	["video/x-atomic3d-feature", "fmf"],
-	["video/x-dl", "dl"],
-	["video/x-dv", ["dif", "dv"]],
-	["video/x-f4v", "f4v"],
-	["video/x-fli", "fli"],
-	["video/x-flv", "flv"],
-	["video/x-gl", "gl"],
-	["video/x-isvideo", "isu"],
-	["video/x-la-asf", ["lsf", "lsx"]],
-	["video/x-m4v", "m4v"],
-	["video/x-motion-jpeg", "mjpg"],
-	["video/x-mpeg", ["mp3", "mp2"]],
-	["video/x-mpeq2a", "mp2"],
-	["video/x-ms-asf", [
-		"asf",
-		"asr",
-		"asx"
-	]],
-	["video/x-ms-asf-plugin", "asx"],
-	["video/x-ms-wm", "wm"],
-	["video/x-ms-wmv", "wmv"],
-	["video/x-ms-wmx", "wmx"],
-	["video/x-ms-wvx", "wvx"],
-	["video/x-msvideo", "avi"],
-	["video/x-qtc", "qtc"],
-	["video/x-scm", "scm"],
-	["video/x-sgi-movie", ["movie", "mv"]],
-	["windows/metafile", "wmf"],
-	["www/mime", "mime"],
-	["x-conference/x-cooltalk", "ice"],
-	["x-music/x-midi", ["mid", "midi"]],
-	["x-world/x-3dmf", [
-		"3dm",
-		"3dmf",
-		"qd3",
-		"qd3d"
-	]],
-	["x-world/x-svr", "svr"],
-	["x-world/x-vrml", [
-		"flr",
-		"vrml",
-		"wrl",
-		"wrz",
-		"xaf",
-		"xof"
-	]],
-	["x-world/x-vrt", "vrt"],
-	["xgl/drawing", "xgz"],
-	["xgl/movie", "xmz"]
-]);
-var extensions = /* @__PURE__ */ new Map([
-	["123", "application/vnd.lotus-1-2-3"],
-	["323", "text/h323"],
-	["*", "application/octet-stream"],
-	["3dm", "x-world/x-3dmf"],
-	["3dmf", "x-world/x-3dmf"],
-	["3dml", "text/vnd.in3d.3dml"],
-	["3g2", "video/3gpp2"],
-	["3gp", "video/3gpp"],
-	["7z", "application/x-7z-compressed"],
-	["a", "application/octet-stream"],
-	["aab", "application/x-authorware-bin"],
-	["aac", "audio/x-aac"],
-	["aam", "application/x-authorware-map"],
-	["aas", "application/x-authorware-seg"],
-	["abc", "text/vnd.abc"],
-	["abw", "application/x-abiword"],
-	["ac", "application/pkix-attr-cert"],
-	["acc", "application/vnd.americandynamics.acc"],
-	["ace", "application/x-ace-compressed"],
-	["acgi", "text/html"],
-	["acu", "application/vnd.acucobol"],
-	["acx", "application/internet-property-stream"],
-	["adp", "audio/adpcm"],
-	["aep", "application/vnd.audiograph"],
-	["afl", "video/animaflex"],
-	["afp", "application/vnd.ibm.modcap"],
-	["ahead", "application/vnd.ahead.space"],
-	["ai", "application/postscript"],
-	["aif", ["audio/aiff", "audio/x-aiff"]],
-	["aifc", ["audio/aiff", "audio/x-aiff"]],
-	["aiff", ["audio/aiff", "audio/x-aiff"]],
-	["aim", "application/x-aim"],
-	["aip", "text/x-audiosoft-intra"],
-	["air", "application/vnd.adobe.air-application-installer-package+zip"],
-	["ait", "application/vnd.dvb.ait"],
-	["ami", "application/vnd.amiga.ami"],
-	["ani", "application/x-navi-animation"],
-	["aos", "application/x-nokia-9000-communicator-add-on-software"],
-	["apk", "application/vnd.android.package-archive"],
-	["application", "application/x-ms-application"],
-	["apr", "application/vnd.lotus-approach"],
-	["aps", "application/mime"],
-	["arc", "application/octet-stream"],
-	["arj", ["application/arj", "application/octet-stream"]],
-	["art", "image/x-jg"],
-	["asf", "video/x-ms-asf"],
-	["asm", "text/x-asm"],
-	["aso", "application/vnd.accpac.simply.aso"],
-	["asp", "text/asp"],
-	["asr", "video/x-ms-asf"],
-	["asx", [
-		"video/x-ms-asf",
-		"application/x-mplayer2",
-		"video/x-ms-asf-plugin"
-	]],
-	["atc", "application/vnd.acucorp"],
-	["atomcat", "application/atomcat+xml"],
-	["atomsvc", "application/atomsvc+xml"],
-	["atx", "application/vnd.antix.game-component"],
-	["au", ["audio/basic", "audio/x-au"]],
-	["avi", [
-		"video/avi",
-		"video/msvideo",
-		"application/x-troff-msvideo",
-		"video/x-msvideo"
-	]],
-	["avs", "video/avs-video"],
-	["aw", "application/applixware"],
-	["axs", "application/olescript"],
-	["azf", "application/vnd.airzip.filesecure.azf"],
-	["azs", "application/vnd.airzip.filesecure.azs"],
-	["azw", "application/vnd.amazon.ebook"],
-	["bas", "text/plain"],
-	["bcpio", "application/x-bcpio"],
-	["bdf", "application/x-font-bdf"],
-	["bdm", "application/vnd.syncml.dm+wbxml"],
-	["bed", "application/vnd.realvnc.bed"],
-	["bh2", "application/vnd.fujitsu.oasysprs"],
-	["bin", [
-		"application/octet-stream",
-		"application/mac-binary",
-		"application/macbinary",
-		"application/x-macbinary",
-		"application/x-binary"
-	]],
-	["bm", "image/bmp"],
-	["bmi", "application/vnd.bmi"],
-	["bmp", ["image/bmp", "image/x-windows-bmp"]],
-	["boo", "application/book"],
-	["book", "application/book"],
-	["box", "application/vnd.previewsystems.box"],
-	["boz", "application/x-bzip2"],
-	["bsh", "application/x-bsh"],
-	["btif", "image/prs.btif"],
-	["bz", "application/x-bzip"],
-	["bz2", "application/x-bzip2"],
-	["c", ["text/plain", "text/x-c"]],
-	["c++", "text/plain"],
-	["c11amc", "application/vnd.cluetrust.cartomobile-config"],
-	["c11amz", "application/vnd.cluetrust.cartomobile-config-pkg"],
-	["c4g", "application/vnd.clonk.c4group"],
-	["cab", "application/vnd.ms-cab-compressed"],
-	["car", "application/vnd.curl.car"],
-	["cat", ["application/vnd.ms-pkiseccat", "application/vnd.ms-pki.seccat"]],
-	["cc", ["text/plain", "text/x-c"]],
-	["ccad", "application/clariscad"],
-	["cco", "application/x-cocoa"],
-	["ccxml", "application/ccxml+xml,"],
-	["cdbcmsg", "application/vnd.contact.cmsg"],
-	["cdf", [
-		"application/cdf",
-		"application/x-cdf",
-		"application/x-netcdf"
-	]],
-	["cdkey", "application/vnd.mediastation.cdkey"],
-	["cdmia", "application/cdmi-capability"],
-	["cdmic", "application/cdmi-container"],
-	["cdmid", "application/cdmi-domain"],
-	["cdmio", "application/cdmi-object"],
-	["cdmiq", "application/cdmi-queue"],
-	["cdx", "chemical/x-cdx"],
-	["cdxml", "application/vnd.chemdraw+xml"],
-	["cdy", "application/vnd.cinderella"],
-	["cer", ["application/pkix-cert", "application/x-x509-ca-cert"]],
-	["cgm", "image/cgm"],
-	["cha", "application/x-chat"],
-	["chat", "application/x-chat"],
-	["chm", "application/vnd.ms-htmlhelp"],
-	["chrt", "application/vnd.kde.kchart"],
-	["cif", "chemical/x-cif"],
-	["cii", "application/vnd.anser-web-certificate-issue-initiation"],
-	["cil", "application/vnd.ms-artgalry"],
-	["cla", "application/vnd.claymore"],
-	["class", [
-		"application/octet-stream",
-		"application/java",
-		"application/java-byte-code",
-		"application/java-vm",
-		"application/x-java-class"
-	]],
-	["clkk", "application/vnd.crick.clicker.keyboard"],
-	["clkp", "application/vnd.crick.clicker.palette"],
-	["clkt", "application/vnd.crick.clicker.template"],
-	["clkw", "application/vnd.crick.clicker.wordbank"],
-	["clkx", "application/vnd.crick.clicker"],
-	["clp", "application/x-msclip"],
-	["cmc", "application/vnd.cosmocaller"],
-	["cmdf", "chemical/x-cmdf"],
-	["cml", "chemical/x-cml"],
-	["cmp", "application/vnd.yellowriver-custom-menu"],
-	["cmx", "image/x-cmx"],
-	["cod", ["image/cis-cod", "application/vnd.rim.cod"]],
-	["com", ["application/octet-stream", "text/plain"]],
-	["conf", "text/plain"],
-	["cpio", "application/x-cpio"],
-	["cpp", "text/x-c"],
-	["cpt", [
-		"application/mac-compactpro",
-		"application/x-compactpro",
-		"application/x-cpt"
-	]],
-	["crd", "application/x-mscardfile"],
-	["crl", ["application/pkix-crl", "application/pkcs-crl"]],
-	["crt", [
-		"application/pkix-cert",
-		"application/x-x509-user-cert",
-		"application/x-x509-ca-cert"
-	]],
-	["cryptonote", "application/vnd.rig.cryptonote"],
-	["csh", ["text/x-script.csh", "application/x-csh"]],
-	["csml", "chemical/x-csml"],
-	["csp", "application/vnd.commonspace"],
-	["css", ["text/css", "application/x-pointplus"]],
-	["csv", "text/csv"],
-	["cu", "application/cu-seeme"],
-	["curl", "text/vnd.curl"],
-	["cww", "application/prs.cww"],
-	["cxx", "text/plain"],
-	["dae", "model/vnd.collada+xml"],
-	["daf", "application/vnd.mobius.daf"],
-	["davmount", "application/davmount+xml"],
-	["dcr", "application/x-director"],
-	["dcurl", "text/vnd.curl.dcurl"],
-	["dd2", "application/vnd.oma.dd2+xml"],
-	["ddd", "application/vnd.fujixerox.ddd"],
-	["deb", "application/x-debian-package"],
-	["deepv", "application/x-deepv"],
-	["def", "text/plain"],
-	["der", "application/x-x509-ca-cert"],
-	["dfac", "application/vnd.dreamfactory"],
-	["dif", "video/x-dv"],
-	["dir", "application/x-director"],
-	["dis", "application/vnd.mobius.dis"],
-	["djvu", "image/vnd.djvu"],
-	["dl", ["video/dl", "video/x-dl"]],
-	["dll", "application/x-msdownload"],
-	["dms", "application/octet-stream"],
-	["dna", "application/vnd.dna"],
-	["doc", "application/msword"],
-	["docm", "application/vnd.ms-word.document.macroenabled.12"],
-	["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
-	["dot", "application/msword"],
-	["dotm", "application/vnd.ms-word.template.macroenabled.12"],
-	["dotx", "application/vnd.openxmlformats-officedocument.wordprocessingml.template"],
-	["dp", ["application/commonground", "application/vnd.osgi.dp"]],
-	["dpg", "application/vnd.dpgraph"],
-	["dra", "audio/vnd.dra"],
-	["drw", "application/drafting"],
-	["dsc", "text/prs.lines.tag"],
-	["dssc", "application/dssc+der"],
-	["dtb", "application/x-dtbook+xml"],
-	["dtd", "application/xml-dtd"],
-	["dts", "audio/vnd.dts"],
-	["dtshd", "audio/vnd.dts.hd"],
-	["dump", "application/octet-stream"],
-	["dv", "video/x-dv"],
-	["dvi", "application/x-dvi"],
-	["dwf", ["model/vnd.dwf", "drawing/x-dwf"]],
-	["dwg", [
-		"application/acad",
-		"image/vnd.dwg",
-		"image/x-dwg"
-	]],
-	["dxf", [
-		"application/dxf",
-		"image/vnd.dwg",
-		"image/vnd.dxf",
-		"image/x-dwg"
-	]],
-	["dxp", "application/vnd.spotfire.dxp"],
-	["dxr", "application/x-director"],
-	["ecelp4800", "audio/vnd.nuera.ecelp4800"],
-	["ecelp7470", "audio/vnd.nuera.ecelp7470"],
-	["ecelp9600", "audio/vnd.nuera.ecelp9600"],
-	["edm", "application/vnd.novadigm.edm"],
-	["edx", "application/vnd.novadigm.edx"],
-	["efif", "application/vnd.picsel"],
-	["ei6", "application/vnd.pg.osasli"],
-	["el", "text/x-script.elisp"],
-	["elc", ["application/x-elc", "application/x-bytecode.elisp"]],
-	["eml", "message/rfc822"],
-	["emma", "application/emma+xml"],
-	["env", "application/x-envoy"],
-	["eol", "audio/vnd.digital-winds"],
-	["eot", "application/vnd.ms-fontobject"],
-	["eps", "application/postscript"],
-	["epub", "application/epub+zip"],
-	["es", ["application/ecmascript", "application/x-esrehber"]],
-	["es3", "application/vnd.eszigno3+xml"],
-	["esf", "application/vnd.epson.esf"],
-	["etx", "text/x-setext"],
-	["evy", ["application/envoy", "application/x-envoy"]],
-	["exe", ["application/octet-stream", "application/x-msdownload"]],
-	["exi", "application/exi"],
-	["ext", "application/vnd.novadigm.ext"],
-	["ez2", "application/vnd.ezpix-album"],
-	["ez3", "application/vnd.ezpix-package"],
-	["f", ["text/plain", "text/x-fortran"]],
-	["f4v", "video/x-f4v"],
-	["f77", "text/x-fortran"],
-	["f90", ["text/plain", "text/x-fortran"]],
-	["fbs", "image/vnd.fastbidsheet"],
-	["fcs", "application/vnd.isac.fcs"],
-	["fdf", "application/vnd.fdf"],
-	["fe_launch", "application/vnd.denovo.fcselayout-link"],
-	["fg5", "application/vnd.fujitsu.oasysgp"],
-	["fh", "image/x-freehand"],
-	["fif", ["application/fractals", "image/fif"]],
-	["fig", "application/x-xfig"],
-	["fli", ["video/fli", "video/x-fli"]],
-	["flo", ["image/florian", "application/vnd.micrografx.flo"]],
-	["flr", "x-world/x-vrml"],
-	["flv", "video/x-flv"],
-	["flw", "application/vnd.kde.kivio"],
-	["flx", "text/vnd.fmi.flexstor"],
-	["fly", "text/vnd.fly"],
-	["fm", "application/vnd.framemaker"],
-	["fmf", "video/x-atomic3d-feature"],
-	["fnc", "application/vnd.frogans.fnc"],
-	["for", ["text/plain", "text/x-fortran"]],
-	["fpx", ["image/vnd.fpx", "image/vnd.net-fpx"]],
-	["frl", "application/freeloader"],
-	["fsc", "application/vnd.fsc.weblaunch"],
-	["fst", "image/vnd.fst"],
-	["ftc", "application/vnd.fluxtime.clip"],
-	["fti", "application/vnd.anser-web-funds-transfer-initiation"],
-	["funk", "audio/make"],
-	["fvt", "video/vnd.fvt"],
-	["fxp", "application/vnd.adobe.fxp"],
-	["fzs", "application/vnd.fuzzysheet"],
-	["g", "text/plain"],
-	["g2w", "application/vnd.geoplan"],
-	["g3", "image/g3fax"],
-	["g3w", "application/vnd.geospace"],
-	["gac", "application/vnd.groove-account"],
-	["gdl", "model/vnd.gdl"],
-	["geo", "application/vnd.dynageo"],
-	["geojson", "application/geo+json"],
-	["gex", "application/vnd.geometry-explorer"],
-	["ggb", "application/vnd.geogebra.file"],
-	["ggt", "application/vnd.geogebra.tool"],
-	["ghf", "application/vnd.groove-help"],
-	["gif", "image/gif"],
-	["gim", "application/vnd.groove-identity-message"],
-	["gl", ["video/gl", "video/x-gl"]],
-	["gmx", "application/vnd.gmx"],
-	["gnumeric", "application/x-gnumeric"],
-	["gph", "application/vnd.flographit"],
-	["gqf", "application/vnd.grafeq"],
-	["gram", "application/srgs"],
-	["grv", "application/vnd.groove-injector"],
-	["grxml", "application/srgs+xml"],
-	["gsd", "audio/x-gsm"],
-	["gsf", "application/x-font-ghostscript"],
-	["gsm", "audio/x-gsm"],
-	["gsp", "application/x-gsp"],
-	["gss", "application/x-gss"],
-	["gtar", "application/x-gtar"],
-	["gtm", "application/vnd.groove-tool-message"],
-	["gtw", "model/vnd.gtw"],
-	["gv", "text/vnd.graphviz"],
-	["gxt", "application/vnd.geonext"],
-	["gz", ["application/x-gzip", "application/x-compressed"]],
-	["gzip", ["multipart/x-gzip", "application/x-gzip"]],
-	["h", ["text/plain", "text/x-h"]],
-	["h261", "video/h261"],
-	["h263", "video/h263"],
-	["h264", "video/h264"],
-	["hal", "application/vnd.hal+xml"],
-	["hbci", "application/vnd.hbci"],
-	["hdf", "application/x-hdf"],
-	["help", "application/x-helpfile"],
-	["hgl", "application/vnd.hp-hpgl"],
-	["hh", ["text/plain", "text/x-h"]],
-	["hlb", "text/x-script"],
-	["hlp", [
-		"application/winhlp",
-		"application/hlp",
-		"application/x-helpfile",
-		"application/x-winhelp"
-	]],
-	["hpg", "application/vnd.hp-hpgl"],
-	["hpgl", "application/vnd.hp-hpgl"],
-	["hpid", "application/vnd.hp-hpid"],
-	["hps", "application/vnd.hp-hps"],
-	["hqx", [
-		"application/mac-binhex40",
-		"application/binhex",
-		"application/binhex4",
-		"application/mac-binhex",
-		"application/x-binhex40",
-		"application/x-mac-binhex40"
-	]],
-	["hta", "application/hta"],
-	["htc", "text/x-component"],
-	["htke", "application/vnd.kenameaapp"],
-	["htm", "text/html"],
-	["html", "text/html"],
-	["htmls", "text/html"],
-	["htt", "text/webviewhtml"],
-	["htx", "text/html"],
-	["hvd", "application/vnd.yamaha.hv-dic"],
-	["hvp", "application/vnd.yamaha.hv-voice"],
-	["hvs", "application/vnd.yamaha.hv-script"],
-	["i2g", "application/vnd.intergeo"],
-	["icc", "application/vnd.iccprofile"],
-	["ice", "x-conference/x-cooltalk"],
-	["ico", "image/x-icon"],
-	["ics", "text/calendar"],
-	["idc", "text/plain"],
-	["ief", "image/ief"],
-	["iefs", "image/ief"],
-	["ifm", "application/vnd.shana.informed.formdata"],
-	["iges", ["application/iges", "model/iges"]],
-	["igl", "application/vnd.igloader"],
-	["igm", "application/vnd.insors.igm"],
-	["igs", ["application/iges", "model/iges"]],
-	["igx", "application/vnd.micrografx.igx"],
-	["iif", "application/vnd.shana.informed.interchange"],
-	["iii", "application/x-iphone"],
-	["ima", "application/x-ima"],
-	["imap", "application/x-httpd-imap"],
-	["imp", "application/vnd.accpac.simply.imp"],
-	["ims", "application/vnd.ms-ims"],
-	["inf", "application/inf"],
-	["ins", ["application/x-internet-signup", "application/x-internett-signup"]],
-	["ip", "application/x-ip2"],
-	["ipfix", "application/ipfix"],
-	["ipk", "application/vnd.shana.informed.package"],
-	["irm", "application/vnd.ibm.rights-management"],
-	["irp", "application/vnd.irepository.package+xml"],
-	["isp", "application/x-internet-signup"],
-	["isu", "video/x-isvideo"],
-	["it", "audio/it"],
-	["itp", "application/vnd.shana.informed.formtemplate"],
-	["iv", "application/x-inventor"],
-	["ivp", "application/vnd.immervision-ivp"],
-	["ivr", "i-world/i-vrml"],
-	["ivu", "application/vnd.immervision-ivu"],
-	["ivy", "application/x-livescreen"],
-	["jad", "text/vnd.sun.j2me.app-descriptor"],
-	["jam", ["application/vnd.jam", "audio/x-jam"]],
-	["jar", "application/java-archive"],
-	["jav", ["text/plain", "text/x-java-source"]],
-	["java", [
-		"text/plain",
-		"text/x-java-source,java",
-		"text/x-java-source"
-	]],
-	["jcm", "application/x-java-commerce"],
-	["jfif", [
-		"image/pipeg",
-		"image/jpeg",
-		"image/pjpeg"
-	]],
-	["jfif-tbnl", "image/jpeg"],
-	["jisp", "application/vnd.jisp"],
-	["jlt", "application/vnd.hp-jlyt"],
-	["jnlp", "application/x-java-jnlp-file"],
-	["joda", "application/vnd.joost.joda-archive"],
-	["jpe", ["image/jpeg", "image/pjpeg"]],
-	["jpeg", ["image/jpeg", "image/pjpeg"]],
-	["jpg", ["image/jpeg", "image/pjpeg"]],
-	["jpgv", "video/jpeg"],
-	["jpm", "video/jpm"],
-	["jps", "image/x-jps"],
-	["js", [
-		"application/javascript",
-		"application/ecmascript",
-		"text/javascript",
-		"text/ecmascript",
-		"application/x-javascript"
-	]],
-	["json", "application/json"],
-	["jut", "image/jutvision"],
-	["kar", ["audio/midi", "music/x-karaoke"]],
-	["karbon", "application/vnd.kde.karbon"],
-	["kfo", "application/vnd.kde.kformula"],
-	["kia", "application/vnd.kidspiration"],
-	["kml", "application/vnd.google-earth.kml+xml"],
-	["kmz", "application/vnd.google-earth.kmz"],
-	["kne", "application/vnd.kinar"],
-	["kon", "application/vnd.kde.kontour"],
-	["kpr", "application/vnd.kde.kpresenter"],
-	["ksh", ["application/x-ksh", "text/x-script.ksh"]],
-	["ksp", "application/vnd.kde.kspread"],
-	["ktx", "image/ktx"],
-	["ktz", "application/vnd.kahootz"],
-	["kwd", "application/vnd.kde.kword"],
-	["la", ["audio/nspaudio", "audio/x-nspaudio"]],
-	["lam", "audio/x-liveaudio"],
-	["lasxml", "application/vnd.las.las+xml"],
-	["latex", "application/x-latex"],
-	["lbd", "application/vnd.llamagraphics.life-balance.desktop"],
-	["lbe", "application/vnd.llamagraphics.life-balance.exchange+xml"],
-	["les", "application/vnd.hhe.lesson-player"],
-	["lha", [
-		"application/octet-stream",
-		"application/lha",
-		"application/x-lha"
-	]],
-	["lhx", "application/octet-stream"],
-	["link66", "application/vnd.route66.link66+xml"],
-	["list", "text/plain"],
-	["lma", ["audio/nspaudio", "audio/x-nspaudio"]],
-	["log", "text/plain"],
-	["lrm", "application/vnd.ms-lrm"],
-	["lsf", "video/x-la-asf"],
-	["lsp", ["application/x-lisp", "text/x-script.lisp"]],
-	["lst", "text/plain"],
-	["lsx", ["video/x-la-asf", "text/x-la-asf"]],
-	["ltf", "application/vnd.frogans.ltf"],
-	["ltx", "application/x-latex"],
-	["lvp", "audio/vnd.lucent.voice"],
-	["lwp", "application/vnd.lotus-wordpro"],
-	["lzh", ["application/octet-stream", "application/x-lzh"]],
-	["lzx", [
-		"application/lzx",
-		"application/octet-stream",
-		"application/x-lzx"
-	]],
-	["m", ["text/plain", "text/x-m"]],
-	["m13", "application/x-msmediaview"],
-	["m14", "application/x-msmediaview"],
-	["m1v", "video/mpeg"],
-	["m21", "application/mp21"],
-	["m2a", "audio/mpeg"],
-	["m2v", "video/mpeg"],
-	["m3u", ["audio/x-mpegurl", "audio/x-mpequrl"]],
-	["m3u8", "application/vnd.apple.mpegurl"],
-	["m4v", "video/x-m4v"],
-	["ma", "application/mathematica"],
-	["mads", "application/mads+xml"],
-	["mag", "application/vnd.ecowin.chart"],
-	["man", "application/x-troff-man"],
-	["map", "application/x-navimap"],
-	["mar", "text/plain"],
-	["mathml", "application/mathml+xml"],
-	["mbd", "application/mbedlet"],
-	["mbk", "application/vnd.mobius.mbk"],
-	["mbox", "application/mbox"],
-	["mc$", "application/x-magic-cap-package-1.0"],
-	["mc1", "application/vnd.medcalcdata"],
-	["mcd", [
-		"application/mcad",
-		"application/vnd.mcd",
-		"application/x-mathcad"
-	]],
-	["mcf", ["image/vasa", "text/mcf"]],
-	["mcp", "application/netmc"],
-	["mcurl", "text/vnd.curl.mcurl"],
-	["mdb", "application/x-msaccess"],
-	["mdi", "image/vnd.ms-modi"],
-	["me", "application/x-troff-me"],
-	["meta4", "application/metalink4+xml"],
-	["mets", "application/mets+xml"],
-	["mfm", "application/vnd.mfmp"],
-	["mgp", "application/vnd.osgeo.mapguide.package"],
-	["mgz", "application/vnd.proteus.magazine"],
-	["mht", "message/rfc822"],
-	["mhtml", "message/rfc822"],
-	["mid", [
-		"audio/mid",
-		"audio/midi",
-		"music/crescendo",
-		"x-music/x-midi",
-		"audio/x-midi",
-		"application/x-midi",
-		"audio/x-mid"
-	]],
-	["midi", [
-		"audio/midi",
-		"music/crescendo",
-		"x-music/x-midi",
-		"audio/x-midi",
-		"application/x-midi",
-		"audio/x-mid"
-	]],
-	["mif", [
-		"application/vnd.mif",
-		"application/x-mif",
-		"application/x-frame"
-	]],
-	["mime", ["message/rfc822", "www/mime"]],
-	["mj2", "video/mj2"],
-	["mjf", "audio/x-vnd.audioexplosion.mjuicemediafile"],
-	["mjpg", "video/x-motion-jpeg"],
-	["mlp", "application/vnd.dolby.mlp"],
-	["mm", ["application/base64", "application/x-meme"]],
-	["mmd", "application/vnd.chipnuts.karaoke-mmd"],
-	["mme", "application/base64"],
-	["mmf", "application/vnd.smaf"],
-	["mmr", "image/vnd.fujixerox.edmics-mmr"],
-	["mny", "application/x-msmoney"],
-	["mod", ["audio/mod", "audio/x-mod"]],
-	["mods", "application/mods+xml"],
-	["moov", "video/quicktime"],
-	["mov", "video/quicktime"],
-	["movie", "video/x-sgi-movie"],
-	["mp2", [
-		"video/mpeg",
-		"audio/mpeg",
-		"video/x-mpeg",
-		"audio/x-mpeg",
-		"video/x-mpeq2a"
-	]],
-	["mp3", [
-		"audio/mpeg",
-		"audio/mpeg3",
-		"video/mpeg",
-		"audio/x-mpeg-3",
-		"video/x-mpeg"
-	]],
-	["mp4", ["video/mp4", "application/mp4"]],
-	["mp4a", "audio/mp4"],
-	["mpa", ["video/mpeg", "audio/mpeg"]],
-	["mpc", ["application/vnd.mophun.certificate", "application/x-project"]],
-	["mpe", "video/mpeg"],
-	["mpeg", "video/mpeg"],
-	["mpg", ["video/mpeg", "audio/mpeg"]],
-	["mpga", "audio/mpeg"],
-	["mpkg", "application/vnd.apple.installer+xml"],
-	["mpm", "application/vnd.blueice.multipass"],
-	["mpn", "application/vnd.mophun.application"],
-	["mpp", "application/vnd.ms-project"],
-	["mpt", "application/x-project"],
-	["mpv", "application/x-project"],
-	["mpv2", "video/mpeg"],
-	["mpx", "application/x-project"],
-	["mpy", "application/vnd.ibm.minipay"],
-	["mqy", "application/vnd.mobius.mqy"],
-	["mrc", "application/marc"],
-	["mrcx", "application/marcxml+xml"],
-	["ms", "application/x-troff-ms"],
-	["mscml", "application/mediaservercontrol+xml"],
-	["mseq", "application/vnd.mseq"],
-	["msf", "application/vnd.epson.msf"],
-	["msg", "application/vnd.ms-outlook"],
-	["msh", "model/mesh"],
-	["msl", "application/vnd.mobius.msl"],
-	["msty", "application/vnd.muvee.style"],
-	["mts", "model/vnd.mts"],
-	["mus", "application/vnd.musician"],
-	["musicxml", "application/vnd.recordare.musicxml+xml"],
-	["mv", "video/x-sgi-movie"],
-	["mvb", "application/x-msmediaview"],
-	["mwf", "application/vnd.mfer"],
-	["mxf", "application/mxf"],
-	["mxl", "application/vnd.recordare.musicxml"],
-	["mxml", "application/xv+xml"],
-	["mxs", "application/vnd.triscape.mxs"],
-	["mxu", "video/vnd.mpegurl"],
-	["my", "audio/make"],
-	["mzz", "application/x-vnd.audioexplosion.mzz"],
-	["n-gage", "application/vnd.nokia.n-gage.symbian.install"],
-	["n3", "text/n3"],
-	["nap", "image/naplps"],
-	["naplps", "image/naplps"],
-	["nbp", "application/vnd.wolfram.player"],
-	["nc", "application/x-netcdf"],
-	["ncm", "application/vnd.nokia.configuration-message"],
-	["ncx", "application/x-dtbncx+xml"],
-	["ngdat", "application/vnd.nokia.n-gage.data"],
-	["nif", "image/x-niff"],
-	["niff", "image/x-niff"],
-	["nix", "application/x-mix-transfer"],
-	["nlu", "application/vnd.neurolanguage.nlu"],
-	["nml", "application/vnd.enliven"],
-	["nnd", "application/vnd.noblenet-directory"],
-	["nns", "application/vnd.noblenet-sealer"],
-	["nnw", "application/vnd.noblenet-web"],
-	["npx", "image/vnd.net-fpx"],
-	["nsc", "application/x-conference"],
-	["nsf", "application/vnd.lotus-notes"],
-	["nvd", "application/x-navidoc"],
-	["nws", "message/rfc822"],
-	["o", "application/octet-stream"],
-	["oa2", "application/vnd.fujitsu.oasys2"],
-	["oa3", "application/vnd.fujitsu.oasys3"],
-	["oas", "application/vnd.fujitsu.oasys"],
-	["obd", "application/x-msbinder"],
-	["oda", "application/oda"],
-	["odb", "application/vnd.oasis.opendocument.database"],
-	["odc", "application/vnd.oasis.opendocument.chart"],
-	["odf", "application/vnd.oasis.opendocument.formula"],
-	["odft", "application/vnd.oasis.opendocument.formula-template"],
-	["odg", "application/vnd.oasis.opendocument.graphics"],
-	["odi", "application/vnd.oasis.opendocument.image"],
-	["odm", "application/vnd.oasis.opendocument.text-master"],
-	["odp", "application/vnd.oasis.opendocument.presentation"],
-	["ods", "application/vnd.oasis.opendocument.spreadsheet"],
-	["odt", "application/vnd.oasis.opendocument.text"],
-	["oga", "audio/ogg"],
-	["ogv", "video/ogg"],
-	["ogx", "application/ogg"],
-	["omc", "application/x-omc"],
-	["omcd", "application/x-omcdatamaker"],
-	["omcr", "application/x-omcregerator"],
-	["onetoc", "application/onenote"],
-	["opf", "application/oebps-package+xml"],
-	["org", "application/vnd.lotus-organizer"],
-	["osf", "application/vnd.yamaha.openscoreformat"],
-	["osfpvg", "application/vnd.yamaha.openscoreformat.osfpvg+xml"],
-	["otc", "application/vnd.oasis.opendocument.chart-template"],
-	["otf", "application/x-font-otf"],
-	["otg", "application/vnd.oasis.opendocument.graphics-template"],
-	["oth", "application/vnd.oasis.opendocument.text-web"],
-	["oti", "application/vnd.oasis.opendocument.image-template"],
-	["otp", "application/vnd.oasis.opendocument.presentation-template"],
-	["ots", "application/vnd.oasis.opendocument.spreadsheet-template"],
-	["ott", "application/vnd.oasis.opendocument.text-template"],
-	["oxt", "application/vnd.openofficeorg.extension"],
-	["p", "text/x-pascal"],
-	["p10", ["application/pkcs10", "application/x-pkcs10"]],
-	["p12", ["application/pkcs-12", "application/x-pkcs12"]],
-	["p7a", "application/x-pkcs7-signature"],
-	["p7b", "application/x-pkcs7-certificates"],
-	["p7c", ["application/pkcs7-mime", "application/x-pkcs7-mime"]],
-	["p7m", ["application/pkcs7-mime", "application/x-pkcs7-mime"]],
-	["p7r", "application/x-pkcs7-certreqresp"],
-	["p7s", ["application/pkcs7-signature", "application/x-pkcs7-signature"]],
-	["p8", "application/pkcs8"],
-	["par", "text/plain-bas"],
-	["part", "application/pro_eng"],
-	["pas", "text/pascal"],
-	["paw", "application/vnd.pawaafile"],
-	["pbd", "application/vnd.powerbuilder6"],
-	["pbm", "image/x-portable-bitmap"],
-	["pcf", "application/x-font-pcf"],
-	["pcl", ["application/vnd.hp-pcl", "application/x-pcl"]],
-	["pclxl", "application/vnd.hp-pclxl"],
-	["pct", "image/x-pict"],
-	["pcurl", "application/vnd.curl.pcurl"],
-	["pcx", "image/x-pcx"],
-	["pdb", ["application/vnd.palm", "chemical/x-pdb"]],
-	["pdf", "application/pdf"],
-	["pfa", "application/x-font-type1"],
-	["pfr", "application/font-tdpfr"],
-	["pfunk", ["audio/make", "audio/make.my.funk"]],
-	["pfx", "application/x-pkcs12"],
-	["pgm", ["image/x-portable-graymap", "image/x-portable-greymap"]],
-	["pgn", "application/x-chess-pgn"],
-	["pgp", "application/pgp-signature"],
-	["pic", ["image/pict", "image/x-pict"]],
-	["pict", "image/pict"],
-	["pkg", "application/x-newton-compatible-pkg"],
-	["pki", "application/pkixcmp"],
-	["pkipath", "application/pkix-pkipath"],
-	["pko", ["application/ynd.ms-pkipko", "application/vnd.ms-pki.pko"]],
-	["pl", ["text/plain", "text/x-script.perl"]],
-	["plb", "application/vnd.3gpp.pic-bw-large"],
-	["plc", "application/vnd.mobius.plc"],
-	["plf", "application/vnd.pocketlearn"],
-	["pls", "application/pls+xml"],
-	["plx", "application/x-pixclscript"],
-	["pm", ["text/x-script.perl-module", "image/x-xpixmap"]],
-	["pm4", "application/x-pagemaker"],
-	["pm5", "application/x-pagemaker"],
-	["pma", "application/x-perfmon"],
-	["pmc", "application/x-perfmon"],
-	["pml", ["application/vnd.ctc-posml", "application/x-perfmon"]],
-	["pmr", "application/x-perfmon"],
-	["pmw", "application/x-perfmon"],
-	["png", "image/png"],
-	["pnm", ["application/x-portable-anymap", "image/x-portable-anymap"]],
-	["portpkg", "application/vnd.macports.portpkg"],
-	["pot", ["application/vnd.ms-powerpoint", "application/mspowerpoint"]],
-	["potm", "application/vnd.ms-powerpoint.template.macroenabled.12"],
-	["potx", "application/vnd.openxmlformats-officedocument.presentationml.template"],
-	["pov", "model/x-pov"],
-	["ppa", "application/vnd.ms-powerpoint"],
-	["ppam", "application/vnd.ms-powerpoint.addin.macroenabled.12"],
-	["ppd", "application/vnd.cups-ppd"],
-	["ppm", "image/x-portable-pixmap"],
-	["pps", ["application/vnd.ms-powerpoint", "application/mspowerpoint"]],
-	["ppsm", "application/vnd.ms-powerpoint.slideshow.macroenabled.12"],
-	["ppsx", "application/vnd.openxmlformats-officedocument.presentationml.slideshow"],
-	["ppt", [
-		"application/vnd.ms-powerpoint",
-		"application/mspowerpoint",
-		"application/powerpoint",
-		"application/x-mspowerpoint"
-	]],
-	["pptm", "application/vnd.ms-powerpoint.presentation.macroenabled.12"],
-	["pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
-	["ppz", "application/mspowerpoint"],
-	["prc", "application/x-mobipocket-ebook"],
-	["pre", ["application/vnd.lotus-freelance", "application/x-freelance"]],
-	["prf", "application/pics-rules"],
-	["prt", "application/pro_eng"],
-	["ps", "application/postscript"],
-	["psb", "application/vnd.3gpp.pic-bw-small"],
-	["psd", ["application/octet-stream", "image/vnd.adobe.photoshop"]],
-	["psf", "application/x-font-linux-psf"],
-	["pskcxml", "application/pskc+xml"],
-	["ptid", "application/vnd.pvi.ptid1"],
-	["pub", "application/x-mspublisher"],
-	["pvb", "application/vnd.3gpp.pic-bw-var"],
-	["pvu", "paleovu/x-pv"],
-	["pwn", "application/vnd.3m.post-it-notes"],
-	["pwz", "application/vnd.ms-powerpoint"],
-	["py", "text/x-script.phyton"],
-	["pya", "audio/vnd.ms-playready.media.pya"],
-	["pyc", "application/x-bytecode.python"],
-	["pyv", "video/vnd.ms-playready.media.pyv"],
-	["qam", "application/vnd.epson.quickanime"],
-	["qbo", "application/vnd.intu.qbo"],
-	["qcp", "audio/vnd.qcelp"],
-	["qd3", "x-world/x-3dmf"],
-	["qd3d", "x-world/x-3dmf"],
-	["qfx", "application/vnd.intu.qfx"],
-	["qif", "image/x-quicktime"],
-	["qps", "application/vnd.publishare-delta-tree"],
-	["qt", "video/quicktime"],
-	["qtc", "video/x-qtc"],
-	["qti", "image/x-quicktime"],
-	["qtif", "image/x-quicktime"],
-	["qxd", "application/vnd.quark.quarkxpress"],
-	["ra", [
-		"audio/x-realaudio",
-		"audio/x-pn-realaudio",
-		"audio/x-pn-realaudio-plugin"
-	]],
-	["ram", "audio/x-pn-realaudio"],
-	["rar", "application/x-rar-compressed"],
-	["ras", [
-		"image/cmu-raster",
-		"application/x-cmu-raster",
-		"image/x-cmu-raster"
-	]],
-	["rast", "image/cmu-raster"],
-	["rcprofile", "application/vnd.ipunplugged.rcprofile"],
-	["rdf", "application/rdf+xml"],
-	["rdz", "application/vnd.data-vision.rdz"],
-	["rep", "application/vnd.businessobjects"],
-	["res", "application/x-dtbresource+xml"],
-	["rexx", "text/x-script.rexx"],
-	["rf", "image/vnd.rn-realflash"],
-	["rgb", "image/x-rgb"],
-	["rif", "application/reginfo+xml"],
-	["rip", "audio/vnd.rip"],
-	["rl", "application/resource-lists+xml"],
-	["rlc", "image/vnd.fujixerox.edmics-rlc"],
-	["rld", "application/resource-lists-diff+xml"],
-	["rm", ["application/vnd.rn-realmedia", "audio/x-pn-realaudio"]],
-	["rmi", "audio/mid"],
-	["rmm", "audio/x-pn-realaudio"],
-	["rmp", ["audio/x-pn-realaudio-plugin", "audio/x-pn-realaudio"]],
-	["rms", "application/vnd.jcp.javame.midlet-rms"],
-	["rnc", "application/relax-ng-compact-syntax"],
-	["rng", ["application/ringing-tones", "application/vnd.nokia.ringing-tone"]],
-	["rnx", "application/vnd.rn-realplayer"],
-	["roff", "application/x-troff"],
-	["rp", "image/vnd.rn-realpix"],
-	["rp9", "application/vnd.cloanto.rp9"],
-	["rpm", "audio/x-pn-realaudio-plugin"],
-	["rpss", "application/vnd.nokia.radio-presets"],
-	["rpst", "application/vnd.nokia.radio-preset"],
-	["rq", "application/sparql-query"],
-	["rs", "application/rls-services+xml"],
-	["rsd", "application/rsd+xml"],
-	["rt", ["text/richtext", "text/vnd.rn-realtext"]],
-	["rtf", [
-		"application/rtf",
-		"text/richtext",
-		"application/x-rtf"
-	]],
-	["rtx", ["text/richtext", "application/rtf"]],
-	["rv", "video/vnd.rn-realvideo"],
-	["s", "text/x-asm"],
-	["s3m", "audio/s3m"],
-	["saf", "application/vnd.yamaha.smaf-audio"],
-	["saveme", "application/octet-stream"],
-	["sbk", "application/x-tbook"],
-	["sbml", "application/sbml+xml"],
-	["sc", "application/vnd.ibm.secure-container"],
-	["scd", "application/x-msschedule"],
-	["scm", [
-		"application/vnd.lotus-screencam",
-		"video/x-scm",
-		"text/x-script.guile",
-		"application/x-lotusscreencam",
-		"text/x-script.scheme"
-	]],
-	["scq", "application/scvp-cv-request"],
-	["scs", "application/scvp-cv-response"],
-	["sct", "text/scriptlet"],
-	["scurl", "text/vnd.curl.scurl"],
-	["sda", "application/vnd.stardivision.draw"],
-	["sdc", "application/vnd.stardivision.calc"],
-	["sdd", "application/vnd.stardivision.impress"],
-	["sdkm", "application/vnd.solent.sdkm+xml"],
-	["sdml", "text/plain"],
-	["sdp", ["application/sdp", "application/x-sdp"]],
-	["sdr", "application/sounder"],
-	["sdw", "application/vnd.stardivision.writer"],
-	["sea", ["application/sea", "application/x-sea"]],
-	["see", "application/vnd.seemail"],
-	["seed", "application/vnd.fdsn.seed"],
-	["sema", "application/vnd.sema"],
-	["semd", "application/vnd.semd"],
-	["semf", "application/vnd.semf"],
-	["ser", "application/java-serialized-object"],
-	["set", "application/set"],
-	["setpay", "application/set-payment-initiation"],
-	["setreg", "application/set-registration-initiation"],
-	["sfd-hdstx", "application/vnd.hydrostatix.sof-data"],
-	["sfs", "application/vnd.spotfire.sfs"],
-	["sgl", "application/vnd.stardivision.writer-global"],
-	["sgm", ["text/sgml", "text/x-sgml"]],
-	["sgml", ["text/sgml", "text/x-sgml"]],
-	["sh", [
-		"application/x-shar",
-		"application/x-bsh",
-		"application/x-sh",
-		"text/x-script.sh"
-	]],
-	["shar", ["application/x-bsh", "application/x-shar"]],
-	["shf", "application/shf+xml"],
-	["shtml", ["text/html", "text/x-server-parsed-html"]],
-	["sid", "audio/x-psid"],
-	["sis", "application/vnd.symbian.install"],
-	["sit", ["application/x-stuffit", "application/x-sit"]],
-	["sitx", "application/x-stuffitx"],
-	["skd", "application/x-koan"],
-	["skm", "application/x-koan"],
-	["skp", ["application/vnd.koan", "application/x-koan"]],
-	["skt", "application/x-koan"],
-	["sl", "application/x-seelogo"],
-	["sldm", "application/vnd.ms-powerpoint.slide.macroenabled.12"],
-	["sldx", "application/vnd.openxmlformats-officedocument.presentationml.slide"],
-	["slt", "application/vnd.epson.salt"],
-	["sm", "application/vnd.stepmania.stepchart"],
-	["smf", "application/vnd.stardivision.math"],
-	["smi", ["application/smil", "application/smil+xml"]],
-	["smil", "application/smil"],
-	["snd", ["audio/basic", "audio/x-adpcm"]],
-	["snf", "application/x-font-snf"],
-	["sol", "application/solids"],
-	["spc", ["text/x-speech", "application/x-pkcs7-certificates"]],
-	["spf", "application/vnd.yamaha.smaf-phrase"],
-	["spl", ["application/futuresplash", "application/x-futuresplash"]],
-	["spot", "text/vnd.in3d.spot"],
-	["spp", "application/scvp-vp-response"],
-	["spq", "application/scvp-vp-request"],
-	["spr", "application/x-sprite"],
-	["sprite", "application/x-sprite"],
-	["src", "application/x-wais-source"],
-	["sru", "application/sru+xml"],
-	["srx", "application/sparql-results+xml"],
-	["sse", "application/vnd.kodak-descriptor"],
-	["ssf", "application/vnd.epson.ssf"],
-	["ssi", "text/x-server-parsed-html"],
-	["ssm", "application/streamingmedia"],
-	["ssml", "application/ssml+xml"],
-	["sst", ["application/vnd.ms-pkicertstore", "application/vnd.ms-pki.certstore"]],
-	["st", "application/vnd.sailingtracker.track"],
-	["stc", "application/vnd.sun.xml.calc.template"],
-	["std", "application/vnd.sun.xml.draw.template"],
-	["step", "application/step"],
-	["stf", "application/vnd.wt.stf"],
-	["sti", "application/vnd.sun.xml.impress.template"],
-	["stk", "application/hyperstudio"],
-	["stl", [
-		"application/vnd.ms-pkistl",
-		"application/sla",
-		"application/vnd.ms-pki.stl",
-		"application/x-navistyle"
-	]],
-	["stm", "text/html"],
-	["stp", "application/step"],
-	["str", "application/vnd.pg.format"],
-	["stw", "application/vnd.sun.xml.writer.template"],
-	["sub", "image/vnd.dvb.subtitle"],
-	["sus", "application/vnd.sus-calendar"],
-	["sv4cpio", "application/x-sv4cpio"],
-	["sv4crc", "application/x-sv4crc"],
-	["svc", "application/vnd.dvb.service"],
-	["svd", "application/vnd.svd"],
-	["svf", ["image/vnd.dwg", "image/x-dwg"]],
-	["svg", "image/svg+xml"],
-	["svr", ["x-world/x-svr", "application/x-world"]],
-	["swf", "application/x-shockwave-flash"],
-	["swi", "application/vnd.aristanetworks.swi"],
-	["sxc", "application/vnd.sun.xml.calc"],
-	["sxd", "application/vnd.sun.xml.draw"],
-	["sxg", "application/vnd.sun.xml.writer.global"],
-	["sxi", "application/vnd.sun.xml.impress"],
-	["sxm", "application/vnd.sun.xml.math"],
-	["sxw", "application/vnd.sun.xml.writer"],
-	["t", ["text/troff", "application/x-troff"]],
-	["talk", "text/x-speech"],
-	["tao", "application/vnd.tao.intent-module-archive"],
-	["tar", "application/x-tar"],
-	["tbk", ["application/toolbook", "application/x-tbook"]],
-	["tcap", "application/vnd.3gpp2.tcap"],
-	["tcl", ["text/x-script.tcl", "application/x-tcl"]],
-	["tcsh", "text/x-script.tcsh"],
-	["teacher", "application/vnd.smart.teacher"],
-	["tei", "application/tei+xml"],
-	["tex", "application/x-tex"],
-	["texi", "application/x-texinfo"],
-	["texinfo", "application/x-texinfo"],
-	["text", ["application/plain", "text/plain"]],
-	["tfi", "application/thraud+xml"],
-	["tfm", "application/x-tex-tfm"],
-	["tgz", ["application/gnutar", "application/x-compressed"]],
-	["thmx", "application/vnd.ms-officetheme"],
-	["tif", ["image/tiff", "image/x-tiff"]],
-	["tiff", ["image/tiff", "image/x-tiff"]],
-	["tmo", "application/vnd.tmobile-livetv"],
-	["torrent", "application/x-bittorrent"],
-	["tpl", "application/vnd.groove-tool-template"],
-	["tpt", "application/vnd.trid.tpt"],
-	["tr", "application/x-troff"],
-	["tra", "application/vnd.trueapp"],
-	["trm", "application/x-msterminal"],
-	["tsd", "application/timestamped-data"],
-	["tsi", "audio/tsp-audio"],
-	["tsp", ["application/dsptype", "audio/tsplayer"]],
-	["tsv", "text/tab-separated-values"],
-	["ttf", "application/x-font-ttf"],
-	["ttl", "text/turtle"],
-	["turbot", "image/florian"],
-	["twd", "application/vnd.simtech-mindmapper"],
-	["txd", "application/vnd.genomatix.tuxedo"],
-	["txf", "application/vnd.mobius.txf"],
-	["txt", "text/plain"],
-	["ufd", "application/vnd.ufdl"],
-	["uil", "text/x-uil"],
-	["uls", "text/iuls"],
-	["umj", "application/vnd.umajin"],
-	["uni", "text/uri-list"],
-	["unis", "text/uri-list"],
-	["unityweb", "application/vnd.unity"],
-	["unv", "application/i-deas"],
-	["uoml", "application/vnd.uoml+xml"],
-	["uri", "text/uri-list"],
-	["uris", "text/uri-list"],
-	["ustar", ["application/x-ustar", "multipart/x-ustar"]],
-	["utz", "application/vnd.uiq.theme"],
-	["uu", ["application/octet-stream", "text/x-uuencode"]],
-	["uue", "text/x-uuencode"],
-	["uva", "audio/vnd.dece.audio"],
-	["uvh", "video/vnd.dece.hd"],
-	["uvi", "image/vnd.dece.graphic"],
-	["uvm", "video/vnd.dece.mobile"],
-	["uvp", "video/vnd.dece.pd"],
-	["uvs", "video/vnd.dece.sd"],
-	["uvu", "video/vnd.uvvu.mp4"],
-	["uvv", "video/vnd.dece.video"],
-	["vcd", "application/x-cdlink"],
-	["vcf", "text/x-vcard"],
-	["vcg", "application/vnd.groove-vcard"],
-	["vcs", "text/x-vcalendar"],
-	["vcx", "application/vnd.vcx"],
-	["vda", "application/vda"],
-	["vdo", "video/vdo"],
-	["vew", "application/groupwise"],
-	["vis", "application/vnd.visionary"],
-	["viv", ["video/vivo", "video/vnd.vivo"]],
-	["vivo", ["video/vivo", "video/vnd.vivo"]],
-	["vmd", "application/vocaltec-media-desc"],
-	["vmf", "application/vocaltec-media-file"],
-	["voc", ["audio/voc", "audio/x-voc"]],
-	["vos", "video/vosaic"],
-	["vox", "audio/voxware"],
-	["vqe", "audio/x-twinvq-plugin"],
-	["vqf", "audio/x-twinvq"],
-	["vql", "audio/x-twinvq-plugin"],
-	["vrml", [
-		"model/vrml",
-		"x-world/x-vrml",
-		"application/x-vrml"
-	]],
-	["vrt", "x-world/x-vrt"],
-	["vsd", ["application/vnd.visio", "application/x-visio"]],
-	["vsf", "application/vnd.vsf"],
-	["vst", "application/x-visio"],
-	["vsw", "application/x-visio"],
-	["vtu", "model/vnd.vtu"],
-	["vxml", "application/voicexml+xml"],
-	["w60", "application/wordperfect6.0"],
-	["w61", "application/wordperfect6.1"],
-	["w6w", "application/msword"],
-	["wad", "application/x-doom"],
-	["wav", ["audio/wav", "audio/x-wav"]],
-	["wax", "audio/x-ms-wax"],
-	["wb1", "application/x-qpro"],
-	["wbmp", "image/vnd.wap.wbmp"],
-	["wbs", "application/vnd.criticaltools.wbs+xml"],
-	["wbxml", "application/vnd.wap.wbxml"],
-	["wcm", "application/vnd.ms-works"],
-	["wdb", "application/vnd.ms-works"],
-	["web", "application/vnd.xara"],
-	["weba", "audio/webm"],
-	["webm", "video/webm"],
-	["webp", "image/webp"],
-	["wg", "application/vnd.pmi.widget"],
-	["wgt", "application/widget"],
-	["wiz", "application/msword"],
-	["wk1", "application/x-123"],
-	["wks", "application/vnd.ms-works"],
-	["wm", "video/x-ms-wm"],
-	["wma", "audio/x-ms-wma"],
-	["wmd", "application/x-ms-wmd"],
-	["wmf", ["windows/metafile", "application/x-msmetafile"]],
-	["wml", "text/vnd.wap.wml"],
-	["wmlc", "application/vnd.wap.wmlc"],
-	["wmls", "text/vnd.wap.wmlscript"],
-	["wmlsc", "application/vnd.wap.wmlscriptc"],
-	["wmv", "video/x-ms-wmv"],
-	["wmx", "video/x-ms-wmx"],
-	["wmz", "application/x-ms-wmz"],
-	["woff", "application/x-font-woff"],
-	["word", "application/msword"],
-	["wp", "application/wordperfect"],
-	["wp5", ["application/wordperfect", "application/wordperfect6.0"]],
-	["wp6", "application/wordperfect"],
-	["wpd", [
-		"application/wordperfect",
-		"application/vnd.wordperfect",
-		"application/x-wpwin"
-	]],
-	["wpl", "application/vnd.ms-wpl"],
-	["wps", "application/vnd.ms-works"],
-	["wq1", "application/x-lotus"],
-	["wqd", "application/vnd.wqd"],
-	["wri", [
-		"application/mswrite",
-		"application/x-wri",
-		"application/x-mswrite"
-	]],
-	["wrl", [
-		"model/vrml",
-		"x-world/x-vrml",
-		"application/x-world"
-	]],
-	["wrz", ["model/vrml", "x-world/x-vrml"]],
-	["wsc", "text/scriplet"],
-	["wsdl", "application/wsdl+xml"],
-	["wspolicy", "application/wspolicy+xml"],
-	["wsrc", "application/x-wais-source"],
-	["wtb", "application/vnd.webturbo"],
-	["wtk", "application/x-wintalk"],
-	["wvx", "video/x-ms-wvx"],
-	["x-png", "image/png"],
-	["x3d", "application/vnd.hzn-3d-crossword"],
-	["xaf", "x-world/x-vrml"],
-	["xap", "application/x-silverlight-app"],
-	["xar", "application/vnd.xara"],
-	["xbap", "application/x-ms-xbap"],
-	["xbd", "application/vnd.fujixerox.docuworks.binder"],
-	["xbm", [
-		"image/xbm",
-		"image/x-xbm",
-		"image/x-xbitmap"
-	]],
-	["xdf", "application/xcap-diff+xml"],
-	["xdm", "application/vnd.syncml.dm+xml"],
-	["xdp", "application/vnd.adobe.xdp+xml"],
-	["xdr", "video/x-amt-demorun"],
-	["xdssc", "application/dssc+xml"],
-	["xdw", "application/vnd.fujixerox.docuworks"],
-	["xenc", "application/xenc+xml"],
-	["xer", "application/patch-ops-error+xml"],
-	["xfdf", "application/vnd.adobe.xfdf"],
-	["xfdl", "application/vnd.xfdl"],
-	["xgz", "xgl/drawing"],
-	["xhtml", "application/xhtml+xml"],
-	["xif", "image/vnd.xiff"],
-	["xl", "application/excel"],
-	["xla", [
-		"application/vnd.ms-excel",
-		"application/excel",
-		"application/x-msexcel",
-		"application/x-excel"
-	]],
-	["xlam", "application/vnd.ms-excel.addin.macroenabled.12"],
-	["xlb", [
-		"application/excel",
-		"application/vnd.ms-excel",
-		"application/x-excel"
-	]],
-	["xlc", [
-		"application/vnd.ms-excel",
-		"application/excel",
-		"application/x-excel"
-	]],
-	["xld", ["application/excel", "application/x-excel"]],
-	["xlk", ["application/excel", "application/x-excel"]],
-	["xll", [
-		"application/excel",
-		"application/vnd.ms-excel",
-		"application/x-excel"
-	]],
-	["xlm", [
-		"application/vnd.ms-excel",
-		"application/excel",
-		"application/x-excel"
-	]],
-	["xls", [
-		"application/vnd.ms-excel",
-		"application/excel",
-		"application/x-msexcel",
-		"application/x-excel"
-	]],
-	["xlsb", "application/vnd.ms-excel.sheet.binary.macroenabled.12"],
-	["xlsm", "application/vnd.ms-excel.sheet.macroenabled.12"],
-	["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
-	["xlt", [
-		"application/vnd.ms-excel",
-		"application/excel",
-		"application/x-excel"
-	]],
-	["xltm", "application/vnd.ms-excel.template.macroenabled.12"],
-	["xltx", "application/vnd.openxmlformats-officedocument.spreadsheetml.template"],
-	["xlv", ["application/excel", "application/x-excel"]],
-	["xlw", [
-		"application/vnd.ms-excel",
-		"application/excel",
-		"application/x-msexcel",
-		"application/x-excel"
-	]],
-	["xm", "audio/xm"],
-	["xml", [
-		"application/xml",
-		"text/xml",
-		"application/atom+xml",
-		"application/rss+xml"
-	]],
-	["xmz", "xgl/movie"],
-	["xo", "application/vnd.olpc-sugar"],
-	["xof", "x-world/x-vrml"],
-	["xop", "application/xop+xml"],
-	["xpi", "application/x-xpinstall"],
-	["xpix", "application/x-vnd.ls-xpix"],
-	["xpm", ["image/xpm", "image/x-xpixmap"]],
-	["xpr", "application/vnd.is-xpr"],
-	["xps", "application/vnd.ms-xpsdocument"],
-	["xpw", "application/vnd.intercon.formnet"],
-	["xslt", "application/xslt+xml"],
-	["xsm", "application/vnd.syncml+xml"],
-	["xspf", "application/xspf+xml"],
-	["xsr", "video/x-amt-showrun"],
-	["xul", "application/vnd.mozilla.xul+xml"],
-	["xwd", ["image/x-xwd", "image/x-xwindowdump"]],
-	["xyz", ["chemical/x-xyz", "chemical/x-pdb"]],
-	["yang", "application/yang"],
-	["yin", "application/yin+xml"],
-	["z", ["application/x-compressed", "application/x-compress"]],
-	["zaz", "application/vnd.zzazz.deck+xml"],
-	["zip", [
-		"application/zip",
-		"multipart/x-zip",
-		"application/x-zip-compressed",
-		"application/x-compressed"
-	]],
-	["zir", "application/vnd.zul"],
-	["zmm", "application/vnd.handheld-entertainment+xml"],
-	["zoo", "application/octet-stream"],
-	["zsh", "text/x-script.zsh"]
-]);
-function detectMimeType$1(filename) {
-	if (!filename) return defaultMimeType;
-	const parsed = path.parse(filename);
-	const extension = (parsed.ext.substr(1) || parsed.name || "").split("?").shift().trim().toLowerCase();
-	const value = extensions.has(extension) ? extensions.get(extension) : defaultMimeType;
-	if (Array.isArray(value)) return value[0];
-	return value;
-}
-function detectExtension$1(mimeType) {
-	if (!mimeType) return defaultExtension;
-	const parts = mimeType.toLowerCase().trim().split("/");
-	const rootType = parts.shift().trim();
-	const subType = parts.join("/").trim();
-	if (mimeTypes.has(rootType + "/" + subType)) {
-		const value = mimeTypes.get(rootType + "/" + subType);
-		if (Array.isArray(value)) return value[0];
-		return value;
-	}
-	switch (rootType) {
-		case "text": return "txt";
-		default: return "bin";
-	}
-}
-// node_modules/nodemailer/dist/esm/base64/index.js
-/**
-* Encodes a Buffer into a base64 encoded string
-*
-* @param buffer Buffer to convert
-* @returns base64 encoded string
-*/
-function encode$1(buffer) {
-	if (typeof buffer === "string") buffer = Buffer.from(buffer, "utf-8");
-	return buffer.toString("base64");
-}
-/**
-* Turns a line length option into a whole number of characters, the default for anything unusable
-*/
-function normalizeLineLength(lineLength) {
-	const length = Math.floor(Number(lineLength));
-	return Number.isFinite(length) && length >= 1 ? length : 76;
-}
-/**
-* Splits the bytes of `src` into lines of `lineLength` bytes, each followed by a line break. With
-* `final` set the last line, which may be shorter, gets no line break; otherwise only complete
-* lines are taken and the rest is left for the caller
-*
-* @param src Bytes to wrap
-* @param lineLength Line length
-* @param final Whether `src` ends the output
-* @returns The wrapped bytes and the number of trailing bytes not taken
-*/
-function wrapBuffer(src, lineLength, final) {
-	const lines = Math.ceil(src.length / lineLength);
-	const complete = Math.max(lines - 1, 0);
-	let rest = src.length - complete * lineLength;
-	const output = Buffer.allocUnsafe(complete * (lineLength + 2) + (final ? rest : 0));
-	let to = 0;
-	for (let from = 0; from < complete * lineLength; from += lineLength) {
-		src.copy(output, to, from, from + lineLength);
-		to += lineLength;
-		output[to++] = 13;
-		output[to++] = 10;
-	}
-	if (final) {
-		to += src.copy(output, to, complete * lineLength);
-		rest = 0;
-	}
-	if (to !== output.length) throw new Error("Unexpected wrapped length");
-	return {
-		output,
-		rest
-	};
-}
-/**
-* Creates a transform stream for encoding data to base64 encoding
-*
-* The output is the same as `wrap(encode(input), lineLength)` no matter how the input is split
-* into chunks: every line but the last one ends with a line break, the last one does not
-*
-* @constructor
-* @param options Stream options
-* @param [options.lineLength=76] Maximum length for lines, set to false to disable wrapping
-*/
-var Encoder$1 = class extends Transform {
-	constructor(options) {
-		super();
-		this.options = options || {};
-		if (this.options.lineLength !== false) this.options.lineLength = normalizeLineLength(this.options.lineLength);
-		this._curLine = "";
-		this._remainingBytes = false;
-		this.inputBytes = 0;
-		this.outputBytes = 0;
-	}
-	/**
-	* Emits the encoded characters `b64` that follow the current line, keeping what can not be
-	* emitted yet as the new current line
-	*
-	* @internal
-	*/
-	_emit(b64, final) {
-		const src = Buffer.from(this._curLine + b64, "latin1");
-		if (!src.length) return;
-		let output = src;
-		if (this.options.lineLength) {
-			const wrapped = wrapBuffer(src, this.options.lineLength, final);
-			output = wrapped.output;
-			this._curLine = wrapped.rest ? src.toString("latin1", src.length - wrapped.rest) : "";
-		} else this._curLine = "";
-		if (output.length) {
-			this.outputBytes += output.length;
-			this.push(output);
-		}
-	}
-	/** @internal */
-	_transform(chunk, encoding, done) {
-		let buf = encoding !== "buffer" ? Buffer.from(chunk, encoding) : chunk;
-		if (!buf || !buf.length) return done();
-		this.inputBytes += buf.length;
-		if (this._remainingBytes) {
-			buf = Buffer.concat([this._remainingBytes, buf], this._remainingBytes.length + buf.length);
-			this._remainingBytes = false;
-		}
-		const extra = buf.length % 3;
-		if (extra) {
-			this._remainingBytes = buf.subarray(buf.length - extra);
-			buf = buf.subarray(0, buf.length - extra);
-		}
-		this._emit(encode$1(buf), false);
-		done();
-	}
-	/** @internal */
-	_flush(done) {
-		this._emit(this._remainingBytes ? encode$1(this._remainingBytes) : "", true);
-		this._remainingBytes = false;
-		done();
-	}
-};
-// node_modules/nodemailer/dist/esm/qp/index.js
-/**
-* Encodes a Buffer into a Quoted-Printable encoded string
-*
-* @param buffer Buffer to convert
-* @returns Quoted-Printable encoded string
-*/
-var MIN_LINE_LENGTH = 4;
-var QP_RANGES = [
-	[9],
-	[10],
-	[13],
-	[32, 60],
-	[62, 126]
-];
-var QP_LITERAL = /* @__PURE__ */ new Uint8Array(256);
-for (let i = 0; i < 256; i++) QP_LITERAL[i] = checkRanges(i, QP_RANGES) ? 1 : 0;
-var HEX_DIGITS = Buffer.from("0123456789ABCDEF", "latin1");
-var isWhitespace = (c) => c === 32 || c === 9;
-function encode(buffer) {
-	return encodeBytes(typeof buffer === "string" ? Buffer.from(buffer, "utf-8") : buffer);
-}
-/**
-* Encodes bytes that may be followed by more input
-*
-* @param buffer Bytes to encode
-* @param [next] The byte that follows the buffer, whitespace before it is kept literal unless it
-*        is a line break. Without it the buffer ends the input and its trailing whitespace is encoded
-* @param [binary] Keep only CRLF pairs literal. A lone CR or LF is data, not a line break, and
-*        anything that rewrites line endings on the way would change it
-* @param [previous] The byte before the buffer, for a buffer that starts with LF
-* @returns Quoted-Printable encoded string
-*/
-function encodeBytes(buffer, next, binary, previous) {
-	const len = buffer.length;
-	const output = Buffer.allocUnsafe(len * 3);
-	let pos = 0;
-	for (let i = 0; i < len; i++) {
-		const ord = buffer[i];
-		const following = i + 1 < len ? buffer[i + 1] : next;
-		const lineBreakByte = binary && (ord === 13 || ord === 10) ? ord === 13 ? following === 10 : (i > 0 ? buffer[i - 1] : previous) === 13 : true;
-		if (QP_LITERAL[ord] && lineBreakByte && !(isWhitespace(ord) && (following === void 0 || following === 10 || following === 13))) {
-			output[pos++] = ord;
-			continue;
-		}
-		output[pos++] = 61;
-		output[pos++] = HEX_DIGITS[Math.floor(ord / 16)];
-		output[pos++] = HEX_DIGITS[ord % 16];
-	}
-	return output.toString("latin1", 0, pos);
-}
-/**
-* Adds soft line breaks to a Quoted-Printable string
-*
-* @param str Quoted-Printable encoded string that might need line wrapping
-* @param [lineLength=76] Maximum allowed length for a line
-* @returns Soft-wrapped Quoted-Printable encoded string
-*/
-function wrap(str, lineLength) {
-	str = (str || "").toString();
-	lineLength = Math.max(Number(lineLength) || 76, MIN_LINE_LENGTH);
-	if (str.length <= lineLength) return str;
-	let pos = 0;
-	const len = str.length;
-	let match, code, line;
-	const lineMargin = Math.floor(lineLength / 3);
-	let result = "";
-	while (pos < len) {
-		line = str.substr(pos, lineLength);
-		if (match = line.match(/\r\n/)) {
-			line = line.substr(0, match.index + match[0].length);
-			result += line;
-			pos += line.length;
-			continue;
-		}
-		if (line.substr(-1) === "\n") {
-			result += line;
-			pos += line.length;
-			continue;
-		}
-		if (match = line.substr(-lineMargin).match(/\n.*?$/)) {
-			line = line.substr(0, line.length - (match[0].length - 1));
-			result += line;
-			pos += line.length;
-			continue;
-		}
-		if (line.length > lineLength - lineMargin && (match = line.substr(-lineMargin).match(/[ \t.,!?][^ \t.,!?]*$/))) line = line.substr(0, line.length - (match[0].length - 1));
-		else if (line.match(/[=][\da-f]{0,2}$/i)) {
-			if (match = line.match(/[=][\da-f]{0,1}$/i)) line = line.substr(0, line.length - match[0].length);
-			while (line.length > 3 && line.length < len - pos && !line.match(/^(?:=[\da-f]{2}){1,4}$/i) && (match = line.match(/[=][\da-f]{2}$/gi))) {
-				code = parseInt(match[0].substr(1, 2), 16);
-				if (code < 128) break;
-				line = line.substr(0, line.length - 3);
-				if (code >= 192) break;
-			}
-		}
-		if (!line.length) line = str.substr(pos, lineLength);
-		if (pos + line.length < len && line.substr(-1) !== "\n") {
-			if (line.length === lineLength && line.match(/[=][\da-f]{2}$/i)) line = line.substr(0, line.length - 3);
-			else if (line.length === lineLength) line = line.substr(0, line.length - 1);
-			pos += line.length;
-			line += "=\r\n";
-		} else pos += line.length;
-		result += line;
-	}
-	return result;
-}
-/**
-* Helper function to check if a number is inside provided ranges
-*
-* @param nr Number to check for
-* @param ranges An Array of allowed values
-* @returns True if the value was found inside allowed ranges, false otherwise
-*/
-function checkRanges(nr, ranges) {
-	for (let i = ranges.length - 1; i >= 0; i--) {
-		const range = ranges[i];
-		if (!range.length) continue;
-		if (range.length === 1 && nr === range[0]) return true;
-		if (range.length === 2 && nr >= range[0] && nr <= range[1]) return true;
-	}
-	return false;
-}
-var ENCODE_SLICE_SIZE = 65536;
-/**
-* Creates a transform stream for encoding data to Quoted-Printable encoding
-*
-* @constructor
-* @param options Stream options
-* @param [options.lineLength=76] Maximum length for lines, set to false to disable wrapping
-*/
-var Encoder = class extends Transform {
-	constructor(options) {
-		super();
-		this.options = options || {};
-		if (this.options.lineLength !== false) this.options.lineLength = this.options.lineLength || 76;
-		this._curLine = "";
-		this._remainingBytes = false;
-		this._lastByte = void 0;
-		this.inputBytes = 0;
-		this.outputBytes = 0;
-	}
-	/** @internal */
-	_transform(chunk, encoding, done) {
-		let buf = encoding !== "buffer" ? Buffer.from(chunk, encoding) : chunk;
-		if (!buf || !buf.length) return done();
-		this.inputBytes += buf.length;
-		if (this._remainingBytes) {
-			buf = Buffer.concat([this._remainingBytes, buf], this._remainingBytes.length + buf.length);
-			this._remainingBytes = false;
-		}
-		let end = buf.length;
-		while (end > 0 && (isWhitespace(buf[end - 1]) || this.options.binary && buf[end - 1] === 13)) end--;
-		if (buf.length - end <= ENCODE_SLICE_SIZE) {
-			this._remainingBytes = end < buf.length ? Buffer.from(buf.subarray(end)) : false;
-			buf = buf.subarray(0, end);
-		}
-		this._encodeSlices(buf);
-		done();
-	}
-	/** @internal */
-	_flush(done) {
-		if (this._remainingBytes) {
-			this._encodeSlices(this._remainingBytes);
-			this._remainingBytes = false;
-		}
-		if (this._curLine) {
-			this.outputBytes += this._curLine.length;
-			this.push(this._curLine, "ascii");
-			this._curLine = "";
-		}
-		done();
-	}
-	/**
-	* Encodes the input in slices of ENCODE_SLICE_SIZE bytes. Each slice is told the byte that
-	* follows it, so a slice that ends in whitespace is encoded as if it was not split
-	*
-	* @internal
-	*/
-	_encodeSlices(buf) {
-		for (let start = 0; start < buf.length; start += ENCODE_SLICE_SIZE) {
-			const end = Math.min(start + ENCODE_SLICE_SIZE, buf.length);
-			this._encodeSlice(buf.subarray(start, end), end < buf.length ? buf[end] : void 0);
-			this._lastByte = buf[end - 1];
-		}
-	}
-	/** @internal */
-	_encodeSlice(buf, next) {
-		let qp;
-		if (this.options.lineLength) {
-			qp = wrap(this._curLine + encodeBytes(buf, next, this.options.binary, this._lastByte), this.options.lineLength);
-			const lastLF = qp.lastIndexOf("\n");
-			this._curLine = qp.substring(lastLF + 1);
-			qp = qp.substring(0, lastLF + 1);
-			if (qp) {
-				this.outputBytes += qp.length;
-				this.push(qp, "ascii");
-			}
-		} else {
-			qp = encodeBytes(buf, next, this.options.binary, this._lastByte);
-			this.outputBytes += qp.length;
-			this.push(qp, "ascii");
-		}
-	}
-};
-// node_modules/nodemailer/dist/esm/mime-funcs/index.js
-/**
-* Checks if a value is plaintext string (uses only printable 7bit chars)
-*
-* When isParam is set the value is destined for a header parameter, so HT, CR and LF
-* are not plaintext either: a header parameter has no way to carry them. HT is a valid
-* fold point, so folding and unfolding a header would rewrite it as a space, and CR/LF
-* cannot appear in a header value at all. DEL is neither a token character nor qtext,
-* so it can not be carried bare or quoted. Such values have to go through the rfc2231
-* parameter continuation encoding instead, the same way a quote already does.
-*
-* @param value String to be tested
-* @param [isParam] Set to true if the value is a header parameter value
-* @returns true if it is a plaintext string
-*/
-function isPlainText(value, isParam) {
-	return typeof value === "string" && !(isParam ? /[\x00-\x1f\x7f"\u0080-\uFFFF]/ : /[\x00-\x08\x0b\x0c\x0e-\x1f\u0080-\uFFFF]/).test(value);
-}
-function isPlainParamValue(value) {
-	return isPlainText(value, true) && !value.includes("=?");
-}
-/**
-* Wraps a value into a quoted-string. Inside one a quote would end the string early
-* and a backslash would escape whatever follows it, so both go out as quoted-pairs.
-*
-* @param value String to be quoted
-* @returns The value as a quoted-string, quotes included
-*/
-function quoteString(value) {
-	return "\"" + (value || "").toString().replace(/["\\]/g, "\\$&") + "\"";
-}
-/**
-* Checks if a multi line string containes lines longer than the selected value.
-*
-* Useful when detecting if a mail message needs any processing at all:
-* if only plaintext characters are used and lines are short, then there is
-* no need to encode the values in any way. If the value is plaintext but has
-* longer lines then allowed, then use format=flowed
-*
-* @param str Multi line string to check
-* @param lineLength Max line length to check for
-* @returns Returns true if there is at least one line longer than lineLength chars
-*/
-function hasLongerLines(str, lineLength) {
-	if (str.length > 131072) return true;
-	return new RegExp("^.{" + (lineLength + 1) + ",}", "m").test(str);
-}
-/**
-* Encodes a string or an Buffer to an UTF-8 MIME Word (rfc2047)
-*
-* @param data String to be encoded
-* @param mimeWordEncoding='Q' Encoding for the mime word, either Q or B
-* @param [maxLength=0] If set, split mime words into several chunks if needed
-* @return Single or several mime words joined together
-*/
-function encodeWord(data, mimeWordEncoding, maxLength) {
-	mimeWordEncoding = (mimeWordEncoding || "Q").toString().toUpperCase().trim().charAt(0);
-	maxLength = maxLength || 0;
-	let encodedStr;
-	if (maxLength && maxLength > 12) maxLength -= 12;
-	if (mimeWordEncoding === "Q") encodedStr = encode(data).replace(/[^a-z0-9!*+\-/=]/gi, (chr) => {
-		const ord = chr.charCodeAt(0).toString(16).toUpperCase();
-		if (chr === " ") return "_";
-		return "=" + (ord.length === 1 ? "0" + ord : ord);
-	});
-	else if (mimeWordEncoding === "B") {
-		encodedStr = typeof data === "string" ? data : data.toString("utf-8");
-		maxLength = maxLength ? Math.max(3, (maxLength - maxLength % 4) / 4 * 3) : 0;
-	}
-	if (maxLength && (mimeWordEncoding !== "B" ? encodedStr : encode$1(data)).length > maxLength) {
-		if (mimeWordEncoding === "Q") encodedStr = splitMimeEncodedString(encodedStr, maxLength).join("?= =?UTF-8?" + mimeWordEncoding + "?");
-		else {
-			const parts = [];
-			let lpart = "";
-			for (let i = 0, len = encodedStr.length; i < len; i++) {
-				let chr = encodedStr.charAt(i);
-				if (/[\ud800-\udbff]/.test(chr) && /[\udc00-\udfff]/.test(encodedStr.charAt(i + 1))) chr += encodedStr.charAt(++i);
-				if (Buffer.byteLength(lpart + chr) <= maxLength || i === 0) lpart += chr;
-				else {
-					parts.push(encode$1(lpart));
-					lpart = chr;
-				}
-			}
-			if (lpart) parts.push(encode$1(lpart));
-			if (parts.length > 1) encodedStr = parts.join("?= =?UTF-8?" + mimeWordEncoding + "?");
-			else encodedStr = parts.join("");
-		}
-	} else if (mimeWordEncoding === "B") encodedStr = encode$1(data);
-	return "=?UTF-8?" + mimeWordEncoding + "?" + encodedStr + (encodedStr.substr(-2) === "?=" ? "" : "?=");
-}
-var VALID_ENCODED_WORD = /^=\?[^\s()<>@,;:"/[\]?.=]+\?[BbQq]\?[^?\s]+\?=$/;
-var LENIENT_ENCODED_WORD = /[=]\?[^?]*\?[BbQq]\?[^?]*\?=/y;
-/**
-* Marks the text a receiver would read as an encoded-word when it is not one valid encoded-word
-* on its own. RFC 2047 section 7 requires that a word beginning with '=?' and ending with '?='
-* is a valid encoded-word, and decoders also decode a look-alike that spans whitespace, so
-* '=?utf-8?X?x?=' and 'see =?utf-8?Q?a b?= here' read differently on every receiver. A valid
-* encoded-word is left alone, which is what lets a caller pass a value that is already encoded,
-* as most other mail libraries do.
-*
-* The bounds of the word around each '=?' are found once per word and reused, walking back to
-* the start of a long word from every '=?' it holds would be quadratic.
-*
-* @param value String to look in
-* @param range The first and the last offset that needs encoding so far, -1 for none
-* @return The range, widened to cover the words of every invalid look-alike
-*/
-function _markInvalidEncodedWords(value, range) {
-	const len = value.length;
-	const isSpace = (pos) => /\s/.test(value.charAt(pos));
-	let wordStart = 0;
-	let wordEnd = -1;
-	const wordAt = (pos) => {
-		if (pos < wordEnd) return;
-		wordStart = pos;
-		while (wordStart > 0 && !isSpace(wordStart - 1)) wordStart--;
-		wordEnd = pos;
-		while (wordEnd < len && !isSpace(wordEnd)) wordEnd++;
-	};
-	let pos = value.indexOf("=?");
-	while (pos >= 0) {
-		wordAt(pos);
-		const start = wordStart;
-		LENIENT_ENCODED_WORD.lastIndex = pos;
-		const match = LENIENT_ENCODED_WORD.exec(value);
-		const end = match ? pos + match[0].length : wordEnd;
-		if (match && end > wordEnd) wordAt(end - 1);
-		const word = value.substring(start, wordEnd);
-		const looksLike = match ? true : start === pos && word.length >= 4 && word.endsWith("?=");
-		const valid = start === pos && wordEnd === end && word.length <= 75 && VALID_ENCODED_WORD.test(word);
-		if (looksLike && !valid) {
-			range[0] = range[0] < 0 ? start : Math.min(range[0], start);
-			range[1] = Math.max(range[1], wordEnd - 1);
-		}
-		pos = value.indexOf("=?", match ? end : pos + 2);
-	}
-	return range;
-}
-/**
-* Finds word sequences with non ascii text, and words that look like an invalid encoded-word,
-* and converts these to mime words. A valid encoded-word is passed through as it is.
-*
-* @param value String to be encoded
-* @param mimeWordEncoding='Q' Encoding for the mime word, either Q or B
-* @param [maxLength=0] If set, split mime words into several chunks if needed
-* @param [encodeAll=false] If true and the value needs encoding then encodes entire string, not just the smallest match
-* @return String with possible mime words
-*/
-function encodeWords(value, mimeWordEncoding, maxLength, encodeAll) {
-	maxLength = maxLength || 0;
-	let firstSpecial = -1;
-	let lastSpecial = -1;
-	for (let i = 0; i < value.length; i++) {
-		const code = value.charCodeAt(i);
-		if (code === 34 || code >= 128) {
-			if (firstSpecial < 0) firstSpecial = i;
-			lastSpecial = i;
-		}
-	}
-	if (value.indexOf("=?") >= 0) [firstSpecial, lastSpecial] = _markInvalidEncodedWords(value, [firstSpecial, lastSpecial]);
-	if (firstSpecial < 0) return value;
-	if (encodeAll) return encodeWord(value, mimeWordEncoding, maxLength);
-	let startIndex = firstSpecial;
-	while (startIndex > 0 && !/\s/.test(value.charAt(startIndex - 1))) startIndex--;
-	let endIndex = lastSpecial + 1;
-	while (endIndex < value.length && !/\s/.test(value.charAt(endIndex))) endIndex++;
-	return (startIndex ? value.substr(0, startIndex) : "") + encodeWord(value.substring(startIndex, endIndex), mimeWordEncoding || "Q", maxLength) + (endIndex < value.length ? value.substr(endIndex) : "");
-}
-/**
-* Joins parsed header value together as 'value; param1=value1; param2=value2'
-* PS: We are following RFC 822 for the list of special characters that we need to keep in quotes.
-*      Refer: https://www.w3.org/Protocols/rfc1341/4_Content-Type.html
-* @param structured Parsed header value
-* @return joined header value
-*/
-function buildHeaderValue(structured) {
-	const paramsArray = [];
-	Object.keys(structured.params || {}).forEach((key) => {
-		const value = structured.params[key];
-		const param = key.replace(/[\x00-\x1f\x7f]/g, "");
-		if (!isPlainParamValue(value) || value.length >= 75) buildHeaderParam(param, value, 50).forEach((encodedParam) => {
-			if (!/[\s"\\;:/=(),<>@[\]?]|^[-']|'$/.test(encodedParam.value) || encodedParam.key.substr(-1) === "*") paramsArray.push(encodedParam.key + "=" + encodedParam.value);
-			else paramsArray.push(encodedParam.key + "=" + JSON.stringify(encodedParam.value));
-		});
-		else if (!value.length || /[\s'"\\;:/=(),<>@[\]?]|^-/.test(value)) paramsArray.push(param + "=" + JSON.stringify(value));
-		else paramsArray.push(param + "=" + value);
-	});
-	return (typeof structured.value === "string" ? structured.value.replace(/[\x00-\x1f\x7f]/g, "") : structured.value) + (paramsArray.length ? "; " + paramsArray.join("; ") : "");
-}
-/**
-* Encodes a string or an Buffer to an UTF-8 Parameter Value Continuation encoding (rfc2231)
-* Useful for splitting long parameter values.
-*
-* For example
-*      title="unicode string"
-* becomes
-*     title*0*=utf-8''unicode
-*     title*1*=%20string
-*
-* @param key Parameter name the generated keys are built from, for example title
-* @param data String to be encoded
-* @param [maxLength=50] Max length for generated chunks
-* @return A list of encoded keys and headers
-*/
-function buildHeaderParam(key, data, maxLength) {
-	const list = [];
-	let encodedStr = typeof data === "string" ? data : (data || "").toString();
-	let chr;
-	let line;
-	let startPos = 0;
-	let i, len;
-	maxLength = maxLength || 50;
-	if (isPlainParamValue(data)) {
-		if (encodedStr.length <= maxLength) return [{
-			key,
-			value: encodedStr
-		}];
-		encodedStr = encodedStr.replace(new RegExp(".{" + maxLength + "}", "g"), (str) => {
-			list.push({ line: str });
-			return "";
-		});
-		if (encodedStr) list.push({ line: encodedStr });
-	} else {
-		if (/[\uD800-\uDBFF]/.test(encodedStr)) {
-			const encodedStrArr = [];
-			for (i = 0, len = encodedStr.length; i < len; i++) {
-				chr = encodedStr.charAt(i);
-				if (/[\ud800-\udbff]/.test(chr) && /[\udc00-\udfff]/.test(encodedStr.charAt(i + 1))) {
-					chr += encodedStr.charAt(i + 1);
-					encodedStrArr.push(chr);
-					i++;
-				} else encodedStrArr.push(chr);
-			}
-			encodedStr = encodedStrArr;
-		}
-		line = "utf-8''";
-		let encoded = true;
-		startPos = 0;
-		for (i = 0, len = encodedStr.length; i < len; i++) {
-			chr = encodedStr[i];
-			if (encoded) chr = safeEncodeURIComponent(chr);
-			else {
-				chr = chr === " " ? chr : safeEncodeURIComponent(chr);
-				if (chr !== encodedStr[i]) {
-					if ((safeEncodeURIComponent(line) + chr).length >= maxLength) {
-						list.push({
-							line,
-							encoded
-						});
-						line = "";
-						encoded = true;
-					} else {
-						encoded = true;
-						i = startPos;
-						line = "";
-						continue;
-					}
-				}
-			}
-			if ((line + chr).length >= maxLength) {
-				list.push({
-					line,
-					encoded
-				});
-				line = chr = encodedStr[i] === " " ? " " : safeEncodeURIComponent(encodedStr[i]);
-				if (chr === encodedStr[i]) {
-					encoded = false;
-					startPos = i - 1;
-				} else encoded = true;
-			} else line += chr;
-		}
-		if (line) list.push({
-			line,
-			encoded
-		});
-	}
-	return list.map((item, i) => ({
-		key: key + "*" + i + (item.encoded ? "*" : ""),
-		value: item.line
-	}));
-}
-/**
-* An RFC 2045 token: printable ASCII without SPACE, the control characters, DEL and the
-* tspecials. A charset name is one, and the name a continuation carries is written into
-* the encoded word the parameter value becomes, so it is checked against this before it
-* goes in. Whitespace used to come off it only because the value was trimmed first.
-*/
-var TOKEN = /^[^\x00-\x20\x7f()<>@,;:\\"/[\]?=]+$/;
-/**
-* Offset of the ')' that closes the RFC 822 comment opening at `start`, or -1 when the
-* comment never closes. Comments nest, and a backslash escapes the character after it
-*/
-function _findCommentEnd(str, start) {
-	let depth = 0;
-	for (let i = start, len = str.length; i < len; i++) {
-		const c = str.charAt(i);
-		if (c === "\\") i++;
-		else if (c === "(") depth++;
-		else if (c === ")" && --depth === 0) return i;
-	}
-	return -1;
-}
-/**
-* Whether a string can be a header parameter name.
-*
-* A parameter name is a token, so it is never empty. A "__proto__" name would target the
-* prototype chain of the params object instead of an own property of it and read back as
-* Object.prototype, so it is no name either.
-*
-* @param name Candidate parameter name, already lowercased
-* @return true when the name can be used
-*/
-function _isParamName(name) {
-	return !!name && !isProtoKey(name);
-}
-/**
-* Parses a header value with key=value arguments into a structured
-* object.
-*
-*   parseHeaderValue('content-type: text/plain; CHARSET='UTF-8'') ->
-*   {
-*     'value': 'text/plain',
-*     'params': {
-*       'charset': 'UTF-8'
-*     }
-*   }
-*
-* @param str Header value
-* @param options Options, see ParseHeaderValueOptions
-* @return Header value as a parsed structure
-*/
-function parseHeaderValue(str, options) {
-	const response = {
-		value: "",
-		params: {}
-	};
-	let stripComments = !!options?.stripComments;
-	const setParam = (name, value) => {
-		name = name.toLowerCase();
-		if (_isParamName(name) && !Object.prototype.hasOwnProperty.call(response.params, name)) response.params[name] = value;
-	};
-	let key = false;
-	let value = "";
-	let stage = "value";
-	let quote = false;
-	let escaped = false;
-	let chr;
-	let pendingSpace = "";
-	let quoteClosed = false;
-	const flushSpace = () => {
-		if (value.length) value += pendingSpace;
-		pendingSpace = "";
-	};
-	const addChr = (c) => {
-		flushSpace();
-		value += c;
-	};
-	const takeValue = () => {
-		const taken = value;
-		value = "";
-		pendingSpace = "";
-		quoteClosed = false;
-		return taken;
-	};
-	const storeValue = () => {
-		const taken = takeValue();
-		if (key === false) response.value = taken;
-		else setParam(key, taken);
-	};
-	const storeEmptyKey = () => {
-		setParam(takeValue().trim(), "");
-	};
-	for (let i = 0, len = str.length; i < len; i++) {
-		chr = str.charAt(i);
-		if (stripComments && chr === "(" && !quote && !quoteClosed && !(stage === "value" && key !== false && !pendingSpace)) {
-			let end = _findCommentEnd(str, i);
-			if (end < 0 && str.indexOf(";", i) < 0) end = len - 1;
-			if (end >= 0) {
-				i = end;
-				continue;
-			}
-			stripComments = false;
-		}
-		if (stage === "key") {
-			if (chr === "=") {
-				key = takeValue().trim();
-				stage = "value";
-				continue;
-			}
-			if (chr === ";") {
-				storeEmptyKey();
-				continue;
-			}
-			value += chr;
-		} else {
-			if (quoteClosed && chr !== ";") {
-				escaped = false;
-				continue;
-			}
-			if (escaped) addChr(chr);
-			else if (quote && chr === "\\") {
-				escaped = true;
-				continue;
-			} else if (quote && chr === quote) {
-				quote = false;
-				quoteClosed = true;
-			} else if (!quote && chr === "\"") {
-				quote = chr;
-				flushSpace();
-			} else if (!quote && chr === ";") {
-				storeValue();
-				stage = "key";
-			} else if (!quote && (chr === " " || chr === "	")) pendingSpace += chr;
-			else addChr(chr);
-			escaped = false;
-		}
-	}
-	if (stage === "value") storeValue();
-	else storeEmptyKey();
-	const continuations = /* @__PURE__ */ new Map();
-	Object.keys(response.params).forEach((key) => {
-		const match = key.match(/(\*(\d+)|\*(\d+)\*|\*)$/);
-		if (!match) return;
-		const actualKey = key.substr(0, match.index);
-		const nr = Number(match[2] || match[3]) || 0;
-		const encoded = match[0].substr(-1) === "*";
-		let value = response.params[key];
-		delete response.params[key];
-		if (!_isParamName(actualKey)) return;
-		let continuation = continuations.get(actualKey);
-		if (!continuation) {
-			continuation = {
-				charset: false,
-				sections: []
-			};
-			continuations.set(actualKey, continuation);
-		}
-		const charsetMatch = nr === 0 && encoded ? value.match(/^([^']*)'[^']*'(.*)$/) : null;
-		if (charsetMatch) {
-			continuation.charset = TOKEN.test(charsetMatch[1]) ? charsetMatch[1] : "iso-8859-1";
-			value = charsetMatch[2];
-		}
-		continuation.sections.push({
-			nr,
-			value,
-			encoded
-		});
-	});
-	continuations.forEach((continuation, key) => {
-		if (Object.prototype.hasOwnProperty.call(response.params, key)) return;
-		continuation.sections.sort((a, b) => a.nr - b.nr);
-		if (!continuation.charset) {
-			response.params[key] = continuation.sections.map((section) => section.value).join("");
-			return;
-		}
-		response.params[key] = "=?" + continuation.charset + "?Q?" + continuation.sections.map(_encodeContinuationSection).join("") + "?=";
-	});
-	return response;
-}
-/**
-* Renders one parameter value continuation section as the payload of a Q encoded word.
-*
-* A section whose name ends in '*' is percent encoded and its escapes carry the bytes of
-* the value, so they only have to be rewritten into the "=AB" spelling a Q encoded word
-* uses. A section without the '*' is literal text (RFC 2231 section 4.1), so its '%' is a
-* '%' and is escaped along with the characters a Q encoded word can not carry bare.
-* Decoding a literal section invents bytes that never appeared on the wire: it is how the
-* value 'filename*0*=utf-8''safe; filename*1=%2F..%2F..%2Fetc%2Fpasswd' was emitted as a
-* filename every receiving client reads back as 'safe/../../etc/passwd'.
-*
-* @param section One collected continuation section
-* @return The section as Q encoded word payload
-*/
-function _encodeContinuationSection(section) {
-	const specials = section.encoded ? /[=?_\s]/g : /[=?_\s%]/g;
-	return section.value.replace(specials, (s) => {
-		const c = s.charCodeAt(0).toString(16);
-		if (s === " ") return "_";
-		return "%" + (c.length < 2 ? "0" : "") + c;
-	}).replace(/%/g, "=");
-}
-/**
-* Returns file extension for a content type string. If no suitable extensions
-* are found, 'bin' is used as the default extension
-*
-* @param mimeType Content type to be checked for
-* @return File extension
-*/
-function detectExtension(mimeType) {
-	return detectExtension$1(mimeType);
-}
-/**
-* Returns content type for a file extension. If no suitable content types
-* are found, 'application/octet-stream' is used as the default content type
-*
-* @param extension Extension to be checked for
-* @return File extension
-*/
-function detectMimeType(extension) {
-	return detectMimeType$1(extension);
-}
-/**
-* Folds long lines, useful for folding header lines (afterSpace=false) and
-* flowed text (afterSpace=true)
-*
-* @param str String to be folded
-* @param [lineLength=76] Maximum length of a line
-* @param afterSpace If true, leave a space in th end of a line
-* @return String with folded lines
-*/
-function foldLines(str, lineLength, afterSpace) {
-	str = (str || "").toString();
-	lineLength = lineLength || 76;
-	let pos = 0;
-	const len = str.length;
-	let result = "";
-	let line, match;
-	while (pos < len) {
-		line = str.substr(pos, lineLength);
-		if (line.length < lineLength) {
-			result += line;
-			break;
-		}
-		if (match = line.match(/^[^\n\r]*(\r?\n|\r)/)) {
-			line = match[0];
-			result += line;
-			pos += line.length;
-			continue;
-		} else if ((match = line.match(/(\s+)[^\s]*$/)) && match[0].length - (afterSpace ? (match[1] || "").length : 0) < line.length) line = line.substr(0, line.length - (match[0].length - (afterSpace ? (match[1] || "").length : 0)));
-		else if (match = str.substr(pos + line.length).match(/^[^\s]+(\s*)/)) line = line + match[0].substr(0, match[0].length - (!afterSpace ? (match[1] || "").length : 0));
-		result += line;
-		pos += line.length;
-		if (pos < len) result += "\r\n";
-	}
-	return result;
-}
-/**
-* Splits a mime encoded string. Needed for dividing mime words into smaller chunks
-*
-* @param str Mime encoded string to be split up
-* @param maxlen Maximum length of characters for one part (minimum 12)
-* @return Split string
-*/
-function splitMimeEncodedString(str, maxlen) {
-	const lines = [];
-	let curLine, fallbackLine, match, chr, done;
-	maxlen = Math.max(maxlen || 0, 12);
-	while (str.length) {
-		curLine = str.substr(0, maxlen);
-		if (match = curLine.match(/[=][0-9A-F]?$/i)) curLine = curLine.substr(0, match.index);
-		fallbackLine = curLine.length ? curLine : str.substr(0, maxlen);
-		done = false;
-		while (!done && curLine.length) {
-			done = true;
-			if (match = str.substr(curLine.length).match(/^[=]([0-9A-F]{2})/i)) {
-				chr = parseInt(match[1], 16);
-				if (chr < 194 && chr > 127) {
-					curLine = curLine.substr(0, curLine.length - 3);
-					done = false;
-				}
-			}
-		}
-		if (!curLine.length) curLine = fallbackLine;
-		lines.push(curLine);
-		str = str.substr(curLine.length);
-	}
-	return lines;
-}
-function encodeURICharComponent(chr) {
-	let res = "";
-	let ord = chr.charCodeAt(0).toString(16).toUpperCase();
-	if (ord.length % 2) ord = "0" + ord;
-	if (ord.length > 2) for (let i = 0, len = ord.length / 2; i < len; i++) res += "%" + ord.substr(i, 2);
-	else res += "%" + ord;
-	return res;
-}
-function safeEncodeURIComponent(str) {
-	str = (str || "").toString();
-	try {
-		str = encodeURIComponent(str);
-	} catch (_E) {
-		str = encodeURIComponent(Buffer.from(str, "utf-8").toString("utf-8"));
-	}
-	return str.replace(/[\x00-\x1F *'()<>@,;:\\"[\]?=\u007F-\uFFFF]/g, (chr) => encodeURICharComponent(chr));
-}
-// node_modules/nodemailer/dist/esm/mime-node/last-newline.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/mime-node/last-newline.js
 var LastNewline = class extends Transform {
 	constructor() {
 		super();
@@ -5007,7 +2482,8 @@ var LastNewline = class extends Transform {
 		return done();
 	}
 };
-// node_modules/nodemailer/dist/esm/mime-node/le-windows.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/mime-node/le-windows.js
 /**
 * Ensures that only <CR><LF> sequences are used for linebreaks
 *
@@ -5043,7 +2519,8 @@ var LeWindows = class extends Transform {
 		done();
 	}
 };
-// node_modules/nodemailer/dist/esm/mime-node/le-unix.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/mime-node/le-unix.js
 /**
 * Ensures that only <LF> is used for linebreaks
 *
@@ -5072,7 +2549,83 @@ var LeUnix = class extends Transform {
 		done();
 	}
 };
-// node_modules/nodemailer/dist/esm/mime-node/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/shared/skip-above.js
+/**
+* Finds the next byte that a line based scan has to look at. Nearly all bytes of a message
+* are plain content, so a scan spends its time in here instead of in its own checks
+*
+* @param chunk Bytes to scan
+* @param from Offset to start from
+* @param limit Bytes above this value are skipped
+* @returns Offset of the first byte that is not above the limit, the length of the chunk if there is none
+*/
+var skipAbove = (chunk, from, limit) => {
+	const { length } = chunk;
+	let i = from;
+	while (i < length && chunk[i] > limit) i++;
+	return i;
+};
+//#endregion
+//#region node_modules/nodemailer/dist/esm/shared/line-breaks.js
+var CR = 13;
+var LF = 10;
+/**
+* Turns every bare CR into CRLF, and with the `lf` option every bare LF too. Bytes are only
+* ever inserted next to an existing line break, so the output is the same however the input is
+* split into chunks
+*/
+var LineBreaks = class extends Transform {
+	constructor(options) {
+		super();
+		this._lf = !!(options && options.lf);
+		this._afterCr = false;
+	}
+	/**
+	* Tells whether a line break byte is missing between two bytes
+	* @internal
+	*/
+	_isBare(afterCr, byte) {
+		return byte === LF ? this._lf && !afterCr : afterCr;
+	}
+	/** @internal */
+	_transform(chunk, encoding, done) {
+		let missing = 0;
+		let afterCr = this._afterCr;
+		for (let i = 0; i < chunk.length; i++) {
+			const byte = chunk[i];
+			missing += this._isBare(afterCr, byte) ? 1 : 0;
+			afterCr = byte === CR;
+			if (byte > CR) i = skipAbove(chunk, i + 1, CR) - 1;
+		}
+		if (!missing) {
+			this._afterCr = afterCr;
+			return done(null, chunk);
+		}
+		const output = Buffer.allocUnsafe(chunk.length + missing);
+		let pos = 0;
+		afterCr = this._afterCr;
+		for (let i = 0; i < chunk.length; i++) {
+			const byte = chunk[i];
+			if (this._isBare(afterCr, byte)) output[pos++] = byte === LF ? CR : LF;
+			output[pos++] = byte;
+			afterCr = byte === CR;
+		}
+		this._afterCr = afterCr;
+		done(null, output);
+	}
+	/** @internal */
+	_flush(done) {
+		done(null, this._afterCr ? Buffer.from([LF]) : void 0);
+	}
+};
+//#endregion
+//#region node_modules/nodemailer/dist/esm/mime-node/index.js
+var MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+var MESSAGE_DATE = new RegExp(`^(?:[a-z]{3}, )?\\d{1,2} ${MONTH} \\d{4} \\d\\d:\\d\\d(?::\\d\\d)? [+-]\\d{4}(?: \\([^()\\\\]*\\))?$`, "i");
+var PARSEABLE_DATE = new RegExp(`^\\d{4}-\\d\\d-\\d\\d(?:[T ]|$)|^(?=.*\\b${MONTH})(?=.*\\b\\d{4}\\b)`, "i");
+var TEXT_HEADER = /^(Subject|Comments|Content-Description|X-.*)$/i;
+var MAX_LINE_LENGTH = 998;
 var FORMATTED_HEADERS = [
 	"From",
 	"Sender",
@@ -5083,14 +2636,31 @@ var FORMATTED_HEADERS = [
 	"Date",
 	"References"
 ];
-var ATEXT = "[A-Za-z0-9!#$%&'*+\\-/=?^_`{|}~\\x80-\\uFFFF]";
-var DOT_ATOM = new RegExp("^" + ATEXT + "+(?:\\." + ATEXT + "+)*$");
-var QUOTED_STRING = /^"(?:[^"\\]|\\[\s\S])*"$/;
 var PLAIN_ADDRESS = /^[^\s"(),:;<>@[\\\]]+@[^\s"(),:;<>@[\\\]]+$/;
 /**
-* A domain literal that ends an address, see _normalizeAddress
+* Text that stands for an address object that names no mailbox, the way it would be written
+* in a header. Reported to the caller, it never gets into a message
+*
+* @param name Name of the address object
+* @param address Address of the address object, not a valid one
+* @returns Single line of text
 */
-var DOMAIN_LITERAL_TAIL = /@(\[[^[\]\\]*\])$/;
+function describeRefused(name, address) {
+	const text = [name, address].map((value) => (value || "").toString()).filter((value) => value);
+	const value = text.length > 1 ? `${text[0]} <${text[1]}>` : text.join("");
+	return value.replace(/[\s\x00-\x1f\x7f]+/g, " ").trim() || value.trim() && JSON.stringify(value);
+}
+/**
+* The refused entry that makes a sender invalid. Next to a valid address only one that was
+* meant to be an address counts, as the message would go out under the name of another author
+*
+* @param refused Text of the refused entries
+* @param list Valid addresses given with them
+* @returns Refused entry, undefined when the sender can be used
+*/
+function refusedSender(refused, list) {
+	return list.length ? refused.find((text) => text.includes("@")) : refused[0];
+}
 /**
 * Removes the whitespace inside every <...> of a References value. A "<" with no ">" after
 * it is left as it is. An index scan, the regex /<[^>]*>/g rescans the rest of the value
@@ -5111,6 +2681,37 @@ function stripWhitespaceInAngleBrackets(value) {
 		pos = close + 1;
 	}
 	return result + value.slice(pos);
+}
+/**
+* Formats a Date for the Date header
+*/
+function formatDate(date) {
+	return date.toUTCString().replace(/GMT/, "+0000");
+}
+/**
+* Converts a date string in another format, an ISO date from a JSON document for example, to
+* the format of the Date header
+*
+* @returns The date, or an empty string when the value has to be used as it is
+*/
+function formatDateString(value) {
+	value = value.trim();
+	if (value.length > 100 || MESSAGE_DATE.test(value) || !PARSEABLE_DATE.test(value)) return "";
+	const date = new Date(value);
+	const year = date.getUTCFullYear();
+	return year >= 1900 && year <= 9999 ? formatDate(date) : "";
+}
+/**
+* Tells whether folding leaves a line of the header value over the length limit. A word and the
+* white space before it always end up on the same line, and white space at the end of the value
+* is added to whatever line comes last
+*/
+function hasUnfoldableText(value) {
+	if (value.length < MAX_LINE_LENGTH - 80) return false;
+	const text = value.trimEnd();
+	const words = text.match(/\s*\S+/g) || [""];
+	const trailing = value.length - text.length;
+	return words.some((word) => word.length >= MAX_LINE_LENGTH) || trailing > 0 && words[words.length - 1].length + trailing + 80 >= MAX_LINE_LENGTH;
 }
 var PIPELINE_NOOP = () => false;
 function abortedError() {
@@ -5224,11 +2825,16 @@ var MimeNode = class MimeNode {
 		* @type {Boolean}
 		*/
 		this._hasLongLines = false;
+		this._isMessageText = false;
 		/**
 		* If set, use instead this value for envelopes instead of generating one
 		* @type {Boolean}
 		*/
 		this._envelope = false;
+		this._refused = {
+			from: false,
+			to: []
+		};
 		/**
 		* If set then use this value as the stream content instead of building it
 		* @type {String|Buffer|Stream}
@@ -5344,15 +2950,13 @@ var MimeNode = class MimeNode {
 			key,
 			value
 		};
-		for (let i = 0, len = this._headers.length; i < len; i++) if (this._headers[i].key === key) {
-			if (!added) {
-				this._headers[i] = headerValue;
-				added = true;
-			} else {
-				this._headers.splice(i, 1);
-				i--;
-				len--;
-			}
+		for (let i = 0, len = this._headers.length; i < len; i++) if (this._headers[i].key === key) if (!added) {
+			this._headers[i] = headerValue;
+			added = true;
+		} else {
+			this._headers.splice(i, 1);
+			i--;
+			len--;
 		}
 		if (!added) this._headers.push(headerValue);
 		return this;
@@ -5455,14 +3059,30 @@ var MimeNode = class MimeNode {
 		if (this.content) {
 			transferEncoding = (this.getHeader("Content-Transfer-Encoding") || "").toString().toLowerCase().trim();
 			if (!transferEncoding || !["base64", "quoted-printable"].includes(transferEncoding)) {
-				if (/^text\//i.test(contentType)) {
-					if (this._isPlainText && !this._hasLongLines) transferEncoding = "7bit";
-					else if (typeof this.content === "string" || this.content instanceof Buffer) transferEncoding = this._getTextEncoding(this.content) === "Q" ? "quoted-printable" : "base64";
-					else transferEncoding = this.textEncoding === "B" ? "base64" : "quoted-printable";
-				} else if (!/^(multipart|message)\//i.test(contentType)) transferEncoding = transferEncoding || "base64";
+				if (/^text\//i.test(contentType)) if (this._isPlainText && !this._hasLongLines) transferEncoding = "7bit";
+				else if (typeof this.content === "string" || this.content instanceof Buffer) transferEncoding = this._getTextEncoding(this.content) === "Q" ? "quoted-printable" : "base64";
+				else transferEncoding = this.textEncoding === "B" ? "base64" : "quoted-printable";
+				else if (!/^(multipart|message)\//i.test(contentType)) transferEncoding = transferEncoding || "base64";
 			}
 		}
 		return transferEncoding;
+	}
+	/**
+	* Returns the transfer encoding a multipart needs because of the parts that go out without
+	* being encoded (RFC 2045 section 6.4)
+	*
+	* @return '8bit' or 'binary', false when every part is 7bit data
+	* @internal
+	*/
+	_getUnencodedLabel() {
+		let label = false;
+		for (const child of this.childNodes) {
+			const contentType = (child.getHeader("Content-Type") || "").toString().trim();
+			const encoding = child.childNodes.length ? child._getUnencodedLabel() : child.content && !/^text\//i.test(contentType) && child.getTransferEncoding();
+			if (encoding === "binary") return encoding;
+			label = encoding === "8bit" ? encoding : label;
+		}
+		return label;
 	}
 	/**
 	* Builds the header block for the mime node. Append \r\n\r\n before writing the content
@@ -5473,9 +3093,13 @@ var MimeNode = class MimeNode {
 		const transferEncoding = this.getTransferEncoding();
 		const headers = [];
 		if (transferEncoding) this.setHeader("Content-Transfer-Encoding", transferEncoding);
+		else if (this.childNodes.length && !this.getHeader("Content-Transfer-Encoding")) {
+			const unencoded = this._getUnencodedLabel();
+			if (unencoded) this.setHeader("Content-Transfer-Encoding", unencoded);
+		}
 		if (this.filename && !this.getHeader("Content-Disposition")) this.setHeader("Content-Disposition", "attachment");
 		if (this.rootNode === this) {
-			if (!this.getHeader("Date")) this.setHeader("Date", this.date.toUTCString().replace(/GMT/, "+0000"));
+			if (!this.getHeader("Date")) this.setHeader("Date", formatDate(this.date));
 			this.messageId();
 			if (!this.getHeader("MIME-Version")) this.setHeader("MIME-Version", "1.0");
 			for (let i = this._headers.length - 2; i >= 0; i--) {
@@ -5523,7 +3147,9 @@ var MimeNode = class MimeNode {
 						value += "; name=" + param;
 					}
 					break;
-				case "Bcc": if (!this.keepBcc) return;
+				case "Bcc":
+					if (!this.keepBcc) return;
+					break;
 			}
 			value = this.encodeHeaderValue(key, value);
 			if (!(value || "").toString().trim()) return;
@@ -5656,10 +3282,15 @@ var MimeNode = class MimeNode {
 				if (contentError) return callback(contentError);
 				const localStream = this._getStream(this.content);
 				if (["quoted-printable", "base64"].includes(transferEncoding)) {
-					const contentStream = transferEncoding === "base64" ? new Encoder$1(options) : new Encoder(Object.assign({}, options, { binary: !/^text\//i.test(this.contentType || "") }));
-					readInto(localStream, contentStream);
+					const contentStream = transferEncoding === "base64" ? new Encoder(options) : new Encoder$1(Object.assign({}, options, { binary: !/^text\//i.test(this.contentType || "") }));
+					const lineBreaks = transferEncoding === "base64" && this._hasTextLineBreaks() ? [new LineBreaks({ lf: true })] : [];
+					readInto(localStream, ...lineBreaks, contentStream);
 					contentStream.pipe(outputStream, { end: false });
-					pipeline(localStream, contentStream, (err) => err && callback(err));
+					pipeline([
+						localStream,
+						...lineBreaks,
+						contentStream
+					], (err) => err && callback(err));
 					finished(contentStream, { writable: false }, (err) => err ? callback(err) : finalize());
 				} else {
 					readInto(localStream);
@@ -5704,12 +3335,17 @@ var MimeNode = class MimeNode {
 			from: false,
 			to: []
 		};
+		this._refused = {
+			from: false,
+			to: []
+		};
 		if (envelope.from) {
 			list = [];
-			this._convertAddresses(this._parseEnvelopeAddresses(envelope.from), list);
-			list = list.filter((address) => address && address.address);
-			if (list.length && list[0]) this._envelope.from = list[0].address;
+			const refused = this._collectAddresses(envelope.from, list, /* @__PURE__ */ new Set(), true);
+			if (list.length) this._envelope.from = list[0].address;
+			this._refused.from = refusedSender(refused, list) || false;
 		}
+		const refused = [];
 		const seenRecipients = /* @__PURE__ */ new Set();
 		const recipients = [];
 		[
@@ -5717,9 +3353,10 @@ var MimeNode = class MimeNode {
 			"cc",
 			"bcc"
 		].forEach((key) => {
-			if (envelope[key]) this._convertAddresses(this._parseEnvelopeAddresses(envelope[key]), recipients, seenRecipients);
+			if (envelope[key]) refused.push(this._collectAddresses(envelope[key], recipients, seenRecipients, true));
 		});
-		this._envelope.to = recipients.map((to) => to.address).filter((address) => address);
+		this._envelope.to = recipients.map((to) => to.address);
+		this._refused.to = refused.flat();
 		const standardFields = [
 			"to",
 			"cc",
@@ -5762,26 +3399,82 @@ var MimeNode = class MimeNode {
 	* @return SMTP envelope in the form of {from: 'from@example.com', to: ['to@example.com']}
 	*/
 	getEnvelope() {
-		if (this._envelope) return this._envelope;
+		return this._readEnvelope().envelope;
+	}
+	/**
+	* Returns the senders and recipients that were given but name no mailbox. They are left
+	* out of the headers and of the envelope, and are listed here so that a caller can tell
+	*
+	* @return Refused values in the form of {from: false, to: ['a@example.com@example.net']}
+	*/
+	getRefusedAddresses() {
+		return this._readEnvelope().refused;
+	}
+	/**
+	* Adds the mailboxes of a value to a list, each address once
+	*
+	* @param value Addresses to be parsed
+	* @param list Array to be populated with addresses
+	* @param seen Addresses already added to the list
+	* @param [bareLocal] Read a bare local username as an address
+	* @return The text of every entry that names no mailbox
+	* @internal
+	*/
+	_collectAddresses(value, list, seen, bareLocal) {
+		const refused = [];
+		const collect = (entries) => entries.forEach((entry) => {
+			if (entry.address) {
+				if (!seen.has(entry.address)) {
+					seen.add(entry.address);
+					list.push(entry);
+				}
+			} else if (entry.group) collect(entry.group);
+			else refused.push(entry.name);
+		});
+		collect(this._parseAddresses(value, bareLocal));
+		return refused.filter((text) => text);
+	}
+	/**
+	* Returns the envelope and what was left out of it: the ones set with setEnvelope, or read
+	* from the address headers, which costs a parse of every one of them
+	*
+	* @internal
+	*/
+	_readEnvelope() {
+		if (this._envelope) return {
+			envelope: this._envelope,
+			refused: this._refused
+		};
 		const envelope = {
 			from: false,
 			to: []
 		};
 		const seenRecipients = /* @__PURE__ */ new Set();
 		const recipients = [];
+		const refusedRecipients = [];
+		let from;
+		let sender;
 		this._headers.forEach((header) => {
 			const list = [];
 			if (header.key === "From" || !envelope.from && ["Reply-To", "Sender"].includes(header.key)) {
-				this._convertAddresses(this._parseAddresses(header.value), list);
-				if (list.length && list[0]) envelope.from = list[0].address;
+				const refused = this._collectAddresses(header.value, list, /* @__PURE__ */ new Set());
+				if (list.length) envelope.from = list[0].address;
+				if (header.key === "From") from = from || refusedSender(refused, list);
+				else if (header.key === "Sender") sender = sender || refusedSender(refused, list);
 			} else if ([
 				"To",
 				"Cc",
 				"Bcc"
-			].includes(header.key)) this._convertAddresses(this._parseAddresses(header.value), recipients, seenRecipients);
+			].includes(header.key)) refusedRecipients.push(this._collectAddresses(header.value, recipients, seenRecipients));
 		});
 		envelope.to = recipients.map((to) => to.address);
-		return envelope;
+		return {
+			envelope,
+			refused: {
+				from: from || !envelope.from && sender || false,
+				to: refusedRecipients.flat()
+			}
+		};
 	}
 	/**
 	* Returns Message-Id value. If it does not exist, then creates one
@@ -5823,6 +3516,16 @@ var MimeNode = class MimeNode {
 			node = node.parentNode;
 		}
 		return false;
+	}
+	/**
+	* Tells whether the line breaks of the content can be converted: only in message text, and
+	* only when a line break is a single byte in its charset, unlike in UTF-16
+	*
+	* @internal
+	*/
+	_hasTextLineBreaks() {
+		const contentType = (this.getHeader("Content-Type") || "").toString();
+		return this._isMessageText && /^\s*text\//i.test(contentType) && !/charset\s*=\s*["']?(?:utf-?(?:16|32)|ucs-?[24]|iso-10646)/i.test(contentType);
 	}
 	/**
 	* Destroys the content streams of this node and of every node below it
@@ -5891,7 +3594,7 @@ var MimeNode = class MimeNode {
 			if (this._accessDisabled("disableUrlAccess")) {
 				contentStream = new PassThrough();
 				setImmediate(() => {
-					const err = /* @__PURE__ */ new Error("Url access rejected for " + content.href);
+					const err = /* @__PURE__ */ new Error("Url access rejected for " + redactUrl(content.href));
 					err.code = EURLACCESS;
 					contentStream.emit("error", err);
 				});
@@ -5917,23 +3620,25 @@ var MimeNode = class MimeNode {
 	* array of address arrays (eg. To: [[first group], [second group],...])
 	*
 	* @param addresses Addresses to be parsed
+	* @param [bareLocal] Read a bare local username, such as 'root', as an address
 	* @return An array of address objects
 	* @internal
 	*/
-	_parseAddresses(addresses) {
+	_parseAddresses(addresses, bareLocal) {
 		const flattened = [];
 		const seen = /* @__PURE__ */ new WeakSet();
 		const stack = [];
-		const enter = (list) => {
+		const enter = (list, target) => {
 			if (!seen.has(list)) {
 				seen.add(list);
 				stack.push({
 					list,
-					pos: 0
+					pos: 0,
+					target
 				});
 			}
 		};
-		enter(Array.isArray(addresses) ? addresses : [addresses]);
+		enter(Array.isArray(addresses) ? addresses : [addresses], flattened);
 		while (stack.length) {
 			const frame = stack[stack.length - 1];
 			if (frame.pos >= frame.list.length) {
@@ -5942,64 +3647,80 @@ var MimeNode = class MimeNode {
 			}
 			const address = frame.list[frame.pos++];
 			if (Array.isArray(address)) {
-				enter(address);
+				enter(address, frame.target);
 				continue;
 			}
-			if (address && address.address) {
-				const normalized = this._normalizeAddress(address.address);
-				if (normalized === address.address && typeof address.name === "string") {
-					flattened.push(address);
-					continue;
+			if (address && Array.isArray(address.group) && !address.address) {
+				let target = frame.target;
+				if (address.name && target === flattened) {
+					const entry = {
+						name: address.name.toString(),
+						group: []
+					};
+					flattened.push(entry);
+					target = entry.group;
 				}
-				const copy = copyOwnKeys({}, address);
-				copy.address = normalized;
-				copy.name = address.name || "";
-				flattened.push(copy);
+				enter(address.group, target);
 				continue;
 			}
-			const parsed = this._normalizeParsedAddresses(addressparser(address));
-			for (let i = 0; i < parsed.length; i++) flattened.push(parsed[i]);
+			if (address && typeof address === "object" && ("address" in address || "name" in address)) {
+				frame.target.push(this._parseAddressObject(address));
+				continue;
+			}
+			for (const entry of addressparser(address)) frame.target.push(this._normalizeParsedAddress(entry, bareLocal));
 		}
 		return flattened;
 	}
 	/**
-	* Normalizes the addresses of a freshly parsed address list, groups included.
+	* Normalizes an address object handed in by the caller. The address has to be an address
+	* as a whole, it is not searched for one. When it is none, the entry names no mailbox
 	*
-	* Everything this method returns carries a normalized address, whether it arrived as an
-	* object or was parsed out of a header value. Without this the two shapes disagree, and
-	* a consumer reading the parsed form back is handed the ambiguous
-	* 'user@evil.com@good.com' that the header and the envelope no longer carry.
-	*
-	* @param parsed An array of address objects, as returned by addressparser
-	* @return The same array, with every address normalized
+	* @param address Address object
+	* @return The same object when there is nothing to rewrite, a copy of it otherwise
 	* @internal
 	*/
-	_normalizeParsedAddresses(parsed) {
-		parsed.forEach((entry) => {
-			if (entry.address) entry.address = this._normalizeAddress(entry.address);
-			else if (entry.group) this._normalizeParsedAddresses(entry.group);
-		});
-		return parsed;
+	_parseAddressObject(address) {
+		const normalized = this._normalizeAddress(address.address);
+		if (!normalized) return {
+			address: "",
+			name: describeRefused(address.name, address.address)
+		};
+		if (normalized === address.address && typeof address.name === "string" && !("group" in address)) return address;
+		const copy = copyOwnKeys({}, address, (key) => key === "group");
+		copy.address = normalized;
+		copy.name = (address.name || "").toString();
+		return copy;
 	}
 	/**
-	* Parses the addresses of an explicitly set envelope.
+	* Normalizes a freshly parsed address entry, group members included, so that an address
+	* reads the same whether it arrived as an object or was parsed out of a header value.
 	*
 	* An envelope value is an addr-spec and never a display name, so a bare local username
-	* such as 'root' is the address here. Header parsing has to read the same value as a
-	* display name, as a value with no '@' in it can not be an addr-spec in a header.
+	* such as 'root' is the address there. A header has to read the same value as a display
+	* name, as a value with no '@' in it can not be an addr-spec in a header.
 	*
-	* @param addresses Addresses to be parsed
-	* @return An array of address objects
+	* @param entry Address entry, as returned by addressparser
+	* @param [bareLocal] Read a name that can be a local username as the address
+	* @return The same entry
 	* @internal
 	*/
-	_parseEnvelopeAddresses(addresses) {
-		return this._parseAddresses(addresses).map((entry) => {
-			if (entry.address || entry.group || !entry.name || /[\s@]/.test(entry.name)) return entry;
-			return {
-				address: this._normalizeAddress(entry.name),
-				name: ""
+	_normalizeParsedAddress(entry, bareLocal) {
+		if (entry.group) entry.group = entry.group.map((member) => this._normalizeParsedAddress(member));
+		else if (entry.address) {
+			const address = this._normalizeAddress(entry.address);
+			if (!address) return {
+				address: "",
+				name: describeRefused(entry.name, entry.address)
 			};
-		});
+			entry.address = address;
+		} else if (bareLocal && entry.name && !entry.name.includes("@")) {
+			const address = this._normalizeAddress(entry.name);
+			return address ? {
+				address,
+				name: ""
+			} : entry;
+		}
+		return entry;
 	}
 	/**
 	* Normalizes a header key, uses Camel-Case form, except for uppercase MIME-
@@ -6058,6 +3779,11 @@ var MimeNode = class MimeNode {
 			case "Cc":
 			case "Bcc":
 			case "Reply-To": return this._convertAddresses(this._parseAddresses(value));
+			case "Disposition-Notification-To": {
+				const text = (value || "").toString().replace(/\r?\n|\r/g, " ");
+				const addresses = [];
+				return this._collectAddresses(text, addresses, /* @__PURE__ */ new Set()).length || !addresses.length ? this._encodeHeaderText(text) : this._convertAddresses(this._parseAddresses(text));
+			}
 			case "Message-ID":
 			case "In-Reply-To":
 			case "Content-ID":
@@ -6079,13 +3805,14 @@ var MimeNode = class MimeNode {
 				return ids.join(" ").trim();
 			}
 			case "Date":
-				if (Object.prototype.toString.call(value) === "[object Date]") return value.toUTCString().replace(/GMT/, "+0000");
+				if (Object.prototype.toString.call(value) === "[object Date]") return formatDate(value);
 				value = (value || "").toString().replace(/\r?\n|\r/g, " ");
-				return this._encodeHeaderText(value);
+				return formatDateString(value) || this._encodeHeaderText(value);
 			case "Content-Type":
 			case "Content-Disposition": return (value || "").toString().replace(/\r?\n|\r/g, " ");
 			default:
 				value = (value || "").toString().replace(/\r?\n|\r/g, " ");
+				if (TEXT_HEADER.test(key) && hasUnfoldableText(value)) return encodeWord(value, this._getTextEncoding(value), 52);
 				return this._encodeHeaderText(value);
 		}
 	}
@@ -6129,6 +3856,7 @@ var MimeNode = class MimeNode {
 		[].concat(addresses || []).forEach((address) => {
 			if (address.address) {
 				address.address = this._normalizeAddress(address.address);
+				if (!address.address) return;
 				if (!address.name) values.push(PLAIN_ADDRESS.test(address.address) ? address.address : `<${address.address}>`);
 				else values.push(`${this._encodeAddressName(address.name)} <${address.address}>`);
 				if (!seenAddresses.has(address.address)) {
@@ -6137,49 +3865,38 @@ var MimeNode = class MimeNode {
 				}
 			} else if (address.group) {
 				const groupListAddresses = (address.group.length ? this._convertAddresses(address.group, uniqueList, seenAddresses) : "").trim();
-				values.push(`${this._encodeAddressName(address.name)}:${groupListAddresses};`);
+				const name = this._encodeAddressName(address.name);
+				values.push(`${name}${name.endsWith("?=") ? " " : ""}:${groupListAddresses};`);
 			}
 		});
 		return values.join(", ");
 	}
 	/**
-	* Normalizes an email address
+	* Normalizes an email address. The value has to be an address as a whole, or a bare local
+	* username, it is not searched for one: 'a@example.com@example.net' is no address, as it
+	* is up to the reader which '@' splits the domain off.
 	*
-	* @param address An array of address objects
-	* @return address string
+	* @param address Email address
+	* @return Normalized address, an empty string if the value is no address
 	* @internal
 	*/
 	_normalizeAddress(address) {
-		address = (address || "").toString().replace(/[\x00-\x1F\x7F<>]+/g, " ").trim();
-		if (!address) return address;
-		const literal = address.charAt(address.length - 1) === "]" ? DOMAIN_LITERAL_TAIL.exec(address) : null;
-		const lastAt = literal ? address.length - literal[1].length - 1 : address.lastIndexOf("@");
-		if (lastAt < 0) return this._normalizeLocalPart(address);
-		const user = address.substr(0, lastAt);
-		const domain = address.substr(lastAt + 1);
-		let encodedDomain = domain;
-		const smtputf8 = /[\x80-\uFFFF]/.test(user);
+		const spec = parseAddress((address || "").toString().trim());
+		if (!spec) return "";
+		const { local } = spec;
+		if (spec.domain === null) return local;
+		const utf8 = /[\x80-\uFFFF]/.test(local);
+		let domain = spec.domain;
+		let stable = true;
 		try {
-			encodedDomain = normalizeDomain(domain, smtputf8);
+			domain = normalizeDomain(domain, utf8);
+			stable = domain === spec.domain || normalizeDomain(domain, utf8) === domain;
 		} catch (_err) {}
-		return `${this._normalizeLocalPart(user)}@${encodedDomain}`;
-	}
-	/**
-	* Normalizes the local part of an address into a form that can be emitted as is.
-	*
-	* A local part is either a dot-atom or a quoted-string, anything else is not a valid
-	* addr-spec. The quotes of a quoted local part get lost along the way, and a bare
-	* 'user@evil.com@good.com' leaves it to the receiver which '@' splits the domain off,
-	* while the split here is always at the last one. So whatever is not already one of
-	* the two valid forms goes back out as a quoted-string.
-	*
-	* @param user Local part of an address
-	* @return Local part as a dot-atom or as a quoted-string
-	* @internal
-	*/
-	_normalizeLocalPart(user) {
-		if (DOT_ATOM.test(user) || QUOTED_STRING.test(user)) return user;
-		return quoteString(user);
+		if (domain !== spec.domain) {
+			const mapped = parseAddress(`${local}@${domain}`);
+			if (!stable || !mapped || mapped.local !== local || mapped.domain !== domain) return "";
+		}
+		return `${local}@${domain}`;
 	}
 	/**
 	* If needed, mime encodes the name part
@@ -6189,10 +3906,8 @@ var MimeNode = class MimeNode {
 	* @internal
 	*/
 	_encodeAddressName(name) {
-		if (!/^[\w ]*$/.test(name)) {
-			if (/^[\x20-\x7e]*$/.test(name)) return quoteString(name);
-			else return encodeWord(name, this._getTextEncoding(name), 52);
-		}
+		if (!/^[\w ]*$/.test(name)) if (/^[\x20-\x7e]*$/.test(name)) return quoteString(name);
+		else return encodeWord(name, this._getTextEncoding(name), 52);
 		return name;
 	}
 	/**
@@ -6251,7 +3966,8 @@ var MimeNode = class MimeNode {
 		].reduce((prev, len) => prev + "-" + crypto.randomBytes(len).toString("hex"), crypto.randomBytes(4).toString("hex")) + "@" + (this.getEnvelope().from || this.hostname || "localhost").split("@").pop() + ">";
 	}
 };
-// node_modules/nodemailer/dist/esm/mail-composer/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/mail-composer/index.js
 /**
 * Creates the object for composing a MimeNode instance out from the mail options
 *
@@ -6289,6 +4005,14 @@ function fitsSevenBit(content) {
 		else if (++lineLength > 998) return false;
 	}
 	return true;
+}
+/**
+* Returns the content type of a data URI with the charset it declares, if that is a valid token
+*/
+function dataUriContentType(parsed) {
+	const key = Object.keys(parsed.params).find((key) => key.toLowerCase() === "charset");
+	const charset = key ? parsed.params[key].replace(/^"(.*)"$/, "$1") : "";
+	return parsed.contentType + (/^[\w!#$%&'*+.^`{|}~-]+$/.test(charset) ? "; charset=" + charset : "");
 }
 var MailComposer = class {
 	constructor(mail) {
@@ -6364,7 +4088,7 @@ var MailComposer = class {
 			};
 			if (attachment.filename) data.filename = attachment.filename;
 			else if (!isMessageNode && attachment.filename !== false) {
-				data.filename = (attachment.path || attachment.href || "").split(/[/\\]/).pop().split("?").shift() || "attachment-" + (i + 1);
+				data.filename = getSourceFilename(attachment.path || attachment.href) || "attachment-" + (i + 1);
 				if (data.filename.indexOf(".") < 0) data.filename += "." + detectExtension(data.contentType);
 			}
 			if (/^https?:\/\//i.test(attachment.path)) {
@@ -6387,10 +4111,9 @@ var MailComposer = class {
 		if (this.mail.icalEvent) {
 			eventObject = Object.assign({}, this._getIcalEvent());
 			eventObject.contentType = "application/ics";
-			if (!eventObject.headers) eventObject.headers = {};
 			eventObject.filename = eventObject.filename || "invite.ics";
-			eventObject.headers["Content-Disposition"] = "attachment";
-			eventObject.headers["Content-Transfer-Encoding"] = "base64";
+			eventObject.contentDisposition = "attachment";
+			eventObject.contentTransferEncoding = "base64";
 		}
 		if (!findRelated) return {
 			attached: attachments.concat(eventObject || []),
@@ -6622,6 +4345,7 @@ var MailComposer = class {
 			"usascii",
 			"ascii"
 		].includes(encoding)) element.content = Buffer.from(element.content, encoding);
+		node._isMessageText = !element.contentDisposition;
 		if (element.raw) node.setRaw(element.raw);
 		else node.setContent(element.content);
 		return node;
@@ -6660,7 +4384,7 @@ var MailComposer = class {
 		}
 		if (!parsedDataUri) return emptyContent("application/octet-stream");
 		element.content = parsedDataUri.data;
-		element.contentType = element.contentType || parsedDataUri.contentType;
+		element.contentType = element.contentType || dataUriContentType(parsedDataUri);
 		if ("path" in element) element.path = false;
 		if ("href" in element) element.href = false;
 		return element;
@@ -6696,7 +4420,8 @@ function otpError(message) {
 	err.code = EOTP;
 	return err;
 }
-// node_modules/nodemailer/dist/esm/dkim/message-parser.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/dkim/message-parser.js
 /**
 * Drops the SP and HTAB from both ends of a field name.
 *
@@ -6830,7 +4555,8 @@ var MessageParser = class extends Transform {
 		}));
 	}
 };
-// node_modules/nodemailer/dist/esm/dkim/relaxed-body.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/dkim/relaxed-body.js
 var CHAR_CR = 13;
 var CHAR_LF = 10;
 var CHAR_SPACE = 32;
@@ -6915,7 +4641,12 @@ var RelaxedBody = class extends Transform {
 			}
 			if (c === CHAR_CR) this._pendingCr = true;
 			else if (c === CHAR_SPACE || c === CHAR_TAB) this._pendingWsp = true;
-			else outPos = this._emitContent(out, outPos, c);
+			else {
+				outPos = this._emitContent(out, outPos, c);
+				let next = i + 1;
+				while (next < chunk.length && chunk[next] > CHAR_SPACE) out[outPos++] = chunk[next++];
+				i = next - 1;
+			}
 		}
 		if (final && this._pendingCr) {
 			outPos = this._emitContent(out, outPos, CHAR_CR);
@@ -6940,7 +4671,8 @@ var RelaxedBody = class extends Transform {
 		callback();
 	}
 };
-// node_modules/nodemailer/dist/esm/dkim/sign.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/dkim/sign.js
 /**
 * Error for a hashAlgo value the crypto module does not know
 */
@@ -6992,31 +4724,46 @@ function generateDKIMHeader(domainName, keySelector, fieldNames, hashAlgo, bodyH
 		"d=" + normalizeDomain(cleanTagValue(domainName), false),
 		"q=dns/txt",
 		"s=" + cleanTagValue(keySelector),
-		"bh=" + bodyHash,
-		"h=" + cleanTagValue(fieldNames)
-	].join("; "), 76) + ";\r\n b=";
+		"bh=" + bodyHash
+	].join("; "), 76) + ";\r\n " + foldFieldNames(cleanTagValue(fieldNames)) + ";\r\n b=";
 }
+/**
+* Builds the h= tag. The list has no whitespace to fold at, but RFC 6376 section 3.5 allows
+* folding whitespace around its colons
+*/
+function foldFieldNames(fieldNames) {
+	const lines = [];
+	let line = "h=";
+	fieldNames.split(/(?<=:)/).forEach((entry, i) => {
+		if (i && line.length + entry.length > 74) {
+			lines.push(line);
+			line = "";
+		}
+		line += entry;
+	});
+	return lines.concat(line).join("\r\n ");
+}
+var OVERSIGN_FIELD_NAME = /^[\x21-\x39\x3c\x3e-\x7e]+$/;
 function relaxedHeaders(headers, fieldNames, skipFields) {
-	const includedFields = /* @__PURE__ */ new Set();
+	const includedFields = /* @__PURE__ */ new Map();
 	const skip = /* @__PURE__ */ new Set();
-	const headerFields = /* @__PURE__ */ new Map();
 	(skipFields || "").toLowerCase().split(":").forEach((field) => {
 		skip.add(field.trim());
 	});
-	(fieldNames || "").toLowerCase().split(":").filter((field) => !skip.has(field.trim())).forEach((field) => {
-		includedFields.add(field.trim());
+	(fieldNames || "").toLowerCase().split(":").map((field) => field.trim()).filter((field) => !skip.has(field)).forEach((field) => {
+		includedFields.set(field, (includedFields.get(field) || 0) + 1);
 	});
-	for (let i = headers.length - 1; i >= 0; i--) {
-		const line = headers[i];
-		if (includedFields.has(line.key) && !headerFields.has(line.key)) headerFields.set(line.key, relaxedHeaderLine(line.line));
-	}
+	const bottomUp = headers.slice().reverse();
 	const headersList = [];
 	const fields = [];
-	includedFields.forEach((field) => {
-		if (headerFields.has(field)) {
+	includedFields.forEach((listed, field) => {
+		const present = bottomUp.filter((header) => header.key === field);
+		const lines = listed > 1 ? present : present.slice(0, 1);
+		lines.forEach((header) => {
 			fields.push(field);
-			headersList.push(field + ":" + headerFields.get(field));
-		}
+			headersList.push(field + ":" + relaxedHeaderLine(header.line));
+		});
+		if (listed > 1 && OVERSIGN_FIELD_NAME.test(field)) for (let i = lines.length; i < listed; i++) fields.push(field);
 	});
 	return {
 		headers: headersList.join("\r\n") + "\r\n",
@@ -7032,9 +4779,10 @@ function relaxedHeaders(headers, fieldNames, skipFields) {
 function relaxedHeaderLine(line) {
 	return line.substr(line.indexOf(":") + 1).replace(/\r?\n/g, "").replace(/[ \t]+/g, " ").replace(/^ | $/g, "");
 }
-// node_modules/nodemailer/dist/esm/dkim/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/dkim/index.js
 var DKIM_ALGO = "sha256";
-var MAX_MESSAGE_SIZE = 0xa00000;
+var MAX_MESSAGE_SIZE = 10 * 1024 * 1024;
 var DKIMSigner = class {
 	constructor(options, keys, input, output) {
 		this.options = options || {};
@@ -7175,7 +4923,9 @@ var DKIMSigner = class {
 			this.sendSignedOutput();
 		});
 		this.parser.pipe(this.relaxedBody);
-		setImmediate(() => this.input.pipe(this.parser));
+		const lineBreaks = new LineBreaks();
+		lineBreaks.pipe(this.parser);
+		setImmediate(() => this.input.pipe(lineBreaks));
 	}
 };
 var DKIM = class {
@@ -7218,11 +4968,12 @@ var DKIM = class {
 		return output;
 	}
 };
-// node_modules/nodemailer/dist/esm/smtp-connection/http-proxy-client.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/smtp-connection/http-proxy-client.js
 /**
 * Minimal HTTP/S proxy client
 */
-var MAX_RESPONSE_HEADER_BYTES = 65536;
+var MAX_RESPONSE_HEADER_BYTES = 64 * 1024;
 var unbracket = (host) => typeof host === "string" && host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
 function httpProxyClient(proxyUrl, destinationPort, destinationHost, tlsOptions, callback) {
 	if (typeof tlsOptions === "function") {
@@ -7249,7 +5000,7 @@ function httpProxyClient(proxyUrl, destinationPort, destinationHost, tlsOptions,
 		connectOptions.rejectUnauthorized = tlsOptions.rejectUnauthorized !== false;
 		connect = tls.connect.bind(tls);
 	} else connect = net.connect.bind(net);
-	const timeout = Number(tlsOptions.timeout) || httpProxyClient.timeout || 3e4;
+	const timeout = Number(tlsOptions.timeout) || httpProxyClient.timeout || 30 * 1e3;
 	let socket;
 	let finished = false;
 	let timer;
@@ -7331,9 +5082,153 @@ function httpProxyClient(proxyUrl, destinationPort, destinationHost, tlsOptions,
 	socket.once("error", fail);
 	socket.once("close", onEarlyClose);
 }
-// node_modules/nodemailer/dist/esm/mailer/mail-message.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/mailer/list-headers.js
+var ONE_CLICK = "List-Unsubscribe=One-Click";
+var URL_SCHEME = /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:https?|ftp|mailto|tel|sms|sips?|xmpp|news):)/i;
+var ENCODED_WORD = /^=\?[^\s()<>@,;:"/[\]?.=]+\?[BbQq]\?[^?\s()<>"\\]+\?=$/;
+var ENCODED_WORD_LENGTH = 52;
+/**
+* Formats a comment as the content of an RFC 5322 comment or as a phrase
+*
+* @param value Comment text
+* @param quote Formats a piece of plain text for the surrounding construct
+* @returns Formatted value, holds no line breaks
+*/
+function formatText(value, quote) {
+	const text = value.replace(/\r?\n|\r/g, " ");
+	const words = text.split(/\s+/).filter((word) => word);
+	const encoded = words.filter((word) => ENCODED_WORD.test(word));
+	if (!(isPlainText(text) && !/\x7f|\S{200}|\s{200}/.test(text) && words.every((word) => !word.includes("=?") || ENCODED_WORD.test(word)))) return encodeWord(text, "Q", ENCODED_WORD_LENGTH);
+	if (encoded.length) return words.map((word) => ENCODED_WORD.test(word) ? word : quote(word)).join(" ");
+	return quote(text);
+}
+var escapeComment = (text) => text.replace(/[()\\]/g, "\\$&");
+var unescape = (text) => text.replace(/\\(.)/gs, "$1");
+var encodeDomain = (domain) => /[^\x00-\x7f]/.test(domain) ? normalizeDomain(domain, false) : domain;
+var percentEncode = (value) => value.replace(/[^\x00-\x7f]+/g, safeEncodeURIComponent);
+var cleanUrl = (url) => url.replace(/[\r\n]+[ \t]*/g, "").replace(/[\x00-\x1f\x7f<>]/g, "").trim();
+/**
+* Formats an url for a List-* header: adds a missing scheme, encodes what an url can not hold
+*
+* @param value Url, email address or domain name
+* @returns Url in angle brackets, or an empty string if there is no url
+*/
+function formatUrl(value) {
+	let url = cleanUrl(value);
+	if (!url) return "";
+	if (!URL_SCHEME.test(url)) url = (/^[^@]+@[^@]+$/.test(url) ? "mailto:" : "http://") + url;
+	if (/^mailto:/i.test(url)) {
+		const queryPos = url.indexOf("?");
+		const addresses = queryPos < 0 ? url : url.slice(0, queryPos);
+		url = addresses.replace(/@([^@,;&]+)/g, (match, domain) => "@" + encodeDomain(domain)) + url.slice(addresses.length);
+	} else url = url.replace(/^([^:]+:\/\/(?:[^/?#@]*@)?)([^/?#@:]+)/, (match, prefix, host) => prefix + encodeDomain(host));
+	return "<" + percentEncode(url).replace(/ /g, "%20") + ">";
+}
+/**
+* Splits a value that is already written the way it is in the header, '<url> (comment), <url>'
+*
+* @param value Value to split
+* @returns List of entries, or false if the value is something else
+*/
+function splitWrittenValue(value) {
+	const pattern = /\s*<([^<>]*)>\s*(?:\(((?:[^()\\]|\\.)*)\)\s*)?(?:,|$)/sy;
+	const entries = [];
+	while (pattern.lastIndex < value.length) {
+		const match = pattern.exec(value);
+		if (!match) return false;
+		entries.push({
+			url: match[1],
+			comment: unescape(match[2] || "")
+		});
+	}
+	return entries;
+}
+function formatUrlEntry(entry) {
+	const entries = splitWrittenValue(entry.url) || [entry];
+	if (entry.comment && entries.length) entries[entries.length - 1].comment = entry.comment;
+	return entries.map(({ url, comment }) => {
+		const formatted = formatUrl(url);
+		return formatted && comment ? formatted + " (" + formatText(comment, escapeComment) + ")" : formatted;
+	}).filter((value) => value).join(", ");
+}
+/**
+* Formats a List-ID value: "comment" <domain>. The identifier is a bare domain-like value,
+* so a scheme is removed from it
+*/
+function formatIdEntry(entry) {
+	const written = entry.url.match(/^((?:"(?:[^"\\]|\\.)*"|[^<"])*)<([^<>]*)>/s) || entry.url.match(/^([^<]*)<([^<>]*)>/);
+	const url = written ? written[2] : entry.url;
+	const comment = entry.comment || (written ? written[1].trim().replace(/^"(.*)"$/s, (match, text) => unescape(text)) : "");
+	const id = percentEncode(cleanUrl(url).replace(/\s+/g, "").replace(URL_SCHEME, "").replace(/\/$/, "").replace(/[^@]+/g, encodeDomain));
+	if (!id) return "";
+	return (comment ? formatText(comment, quoteString) + " " : "") + "<" + id + ">";
+}
+function formatPostEntry(entry) {
+	const closed = entry.url.match(/^\s*no\s*(?:\(((?:[^()\\]|\\.)*)\)\s*)?$/is);
+	if (closed) {
+		const comment = entry.comment || unescape(closed[1] || "");
+		return "NO" + (comment ? " (" + formatText(comment, escapeComment) + ")" : "");
+	}
+	return formatUrlEntry(entry);
+}
+function normalizeEntry(value) {
+	if (!value || typeof value !== "object") return {
+		url: typeof value === "string" ? value : "",
+		comment: ""
+	};
+	if ("href" in value && !("url" in value)) return {
+		url: String(value.href),
+		comment: ""
+	};
+	const { url, comment } = value;
+	return {
+		url: String(url || ""),
+		comment: String(comment || "")
+	};
+}
+/**
+* Builds a List-* header from an entry of the `list` message option
+*
+* @param key Key in the list option, the part after "List-"
+* @param value Value in the list option
+* @returns Lowercase header key and the header value, which is empty if there is nothing to send
+*/
+function buildListHeader(key, value) {
+	key = key.toLowerCase().trim();
+	if (key === "unsubscribepost" || key === "unsubscribe-post") return {
+		key: "list-unsubscribe-post",
+		value: value ? ONE_CLICK : ""
+	};
+	const entries = [value].flat(2).map(normalizeEntry);
+	let values;
+	if (key === "id") values = entries.map(formatIdEntry).filter((value) => value).slice(0, 1);
+	else if (key === "post") {
+		values = entries.map(formatPostEntry);
+		const closed = values.find((value) => value.startsWith("NO"));
+		values = closed ? [closed] : values;
+	} else values = entries.map(formatUrlEntry);
+	return {
+		key: "list-" + key,
+		value: values.filter((value) => value).join(", ")
+	};
+}
+//#endregion
+//#region node_modules/nodemailer/dist/esm/mailer/mail-message.js
 var hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 var copyEntry = (entry) => entry && typeof entry === "object" && !Buffer.isBuffer(entry) && typeof entry.pipe !== "function" ? copyOwnKeys({}, entry) : entry;
+var keyedHeaders = (headers) => {
+	const pair = headers;
+	if (!Array.isArray(headers) && !(pair?.key && pair.value)) return headers || {};
+	const values = /* @__PURE__ */ new Map();
+	for (const entry of [].concat(headers)) {
+		if (!entry || isProtoKey(entry.key)) continue;
+		const list = values.get(entry.key);
+		if (list) list.push(entry.value);
+		else values.set(entry.key, [entry.value]);
+	}
+	return Object.fromEntries([...values].map(([key, list]) => [key, list.length > 1 ? list.flat() : list[0]]));
+};
 var MailMessage = class {
 	constructor(mailer, data) {
 		this.mailer = mailer;
@@ -7345,7 +5240,10 @@ var MailMessage = class {
 		copyOwnKeys(this.data, data);
 		this.data.headers = this.data.headers || {};
 		copyOwnKeys(this.data, defaults, (key) => hasOwn(this.data, key));
-		copyOwnKeys(this.data.headers, defaults.headers, (key) => hasOwn(this.data.headers, key));
+		if (defaults.headers) {
+			const headers = copyOwnKeys({}, keyedHeaders(this.data.headers));
+			this.data.headers = copyOwnKeys(headers, keyedHeaders(defaults.headers), (key) => hasOwn(headers, key));
+		}
 		for (const key of ["attachments", "alternatives"]) {
 			const list = this.data[key];
 			if (list) this.data[key] = Array.isArray(list) ? list.map(copyEntry) : copyEntry(list);
@@ -7356,10 +5254,17 @@ var MailMessage = class {
 			"normalizeHeaderKey",
 			"maxRecipients"
 		].forEach((key) => {
-			if (key in options) this.data[key] = options[key];
+			if (isSet(options, key)) this.data[key] = options[key];
 		});
 		["disableFileAccess", "disableUrlAccess"].forEach((key) => {
-			if (!(key in options) && hasOwn(defaults, key)) this.data[key] = this.data[key] || defaults[key];
+			if (!isSet(options, key) && hasOwn(defaults, key)) this.data[key] = this.data[key] || defaults[key];
+		});
+		const own = mailer.transporter?.options;
+		["disableFileAccess", "disableUrlAccess"].forEach((key) => {
+			if (isSet(own, key) && own[key]) this.data[key] = own[key];
+		});
+		["normalizeHeaderKey", "maxRecipients"].forEach((key) => {
+			if (!isSet(options, key) && isSet(own, key) && own[key] !== void 0) this.data[key] = own[key];
 		});
 	}
 	resolveContent(data, key, options, callback) {
@@ -7395,7 +5300,9 @@ var MailMessage = class {
 					"content",
 					"path",
 					"href",
-					"raw"
+					"raw",
+					"httpHeaders",
+					"tls"
 				].includes(key));
 				args[0][args[1]] = node;
 				resolveNext();
@@ -7422,7 +5329,7 @@ var MailMessage = class {
 		});
 		if (this.data.attachments && this.data.attachments.length) this.data.attachments.forEach((attachment, i) => {
 			if (!attachment.filename) {
-				attachment.filename = (attachment.path || attachment.href || "").split(/[/\\]/).pop().split("?").shift() || "attachment-" + (i + 1);
+				attachment.filename = getSourceFilename(attachment.path || attachment.href) || "attachment-" + (i + 1);
 				if (attachment.filename.indexOf(".") < 0) attachment.filename += "." + detectExtension(attachment.contentType);
 			}
 			if (!attachment.contentType) attachment.contentType = detectMimeType(attachment.filename || attachment.path || attachment.href || "bin");
@@ -7519,9 +5426,10 @@ var MailMessage = class {
 			}
 		});
 		data.normalizedHeaders = {};
-		Object.keys(data.headers || {}).forEach((key) => {
+		const headers = keyedHeaders(data.headers);
+		Object.keys(headers).forEach((key) => {
 			if (isProtoKey(key)) return;
-			let value = [].concat(data.headers[key] || []).shift();
+			let value = [].concat(headers[key] || []).shift();
 			value = value && value.value || value;
 			if (value) {
 				if ([
@@ -7555,55 +5463,76 @@ var MailMessage = class {
 				this.message.setHeader("X-Priority", "5 (Lowest)");
 				this.message.setHeader("X-MSMail-Priority", "Low");
 				this.message.setHeader("Importance", "Low");
+				break;
+			default:
 		}
 	}
 	setListHeaders() {
 		if (!this.message || !this.data.list || typeof this.data.list !== "object") return;
 		this._getListHeaders(this.data.list).forEach((listHeader) => {
 			listHeader.value.forEach((value) => {
-				this.message.addHeader(listHeader.key, value);
+				this.message.setHeader(listHeader.key, value);
 			});
 		});
 	}
 	/** @internal */
 	_getListHeaders(listData) {
-		return Object.keys(listData).map((key) => ({
-			key: "list-" + key.toLowerCase().trim(),
-			value: [].concat(listData[key] || []).map((value) => ({
-				prepared: true,
-				foldLines: true,
-				value: [].concat(value || []).map((value) => {
-					if (typeof value === "string") value = { url: value };
-					if (value && value.url) {
-						let comment = (value.comment || "").toString().replace(/\r?\n|\r/g, " ");
-						const needsEncoding = !isPlainText(comment) || /\x7f/.test(comment);
-						if (key.toLowerCase().trim() === "id") {
-							comment = needsEncoding ? encodeWord(comment) : quoteString(comment);
-							return (value.comment ? comment + " " : "") + this._formatListUrl(value.url).replace(/^<[^:]+:\/{0,2}/, "<");
-						}
-						comment = needsEncoding ? encodeWord(comment) : comment.replace(/[()\\]/g, "\\$&");
-						return this._formatListUrl(value.url) + (value.comment ? " (" + comment + ")" : "");
-					}
-					return "";
-				}).filter((value) => value).join(", ")
-			}))
-		}));
-	}
-	/** @internal */
-	_formatListUrl(url) {
-		url = url.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").replace(/[\s<]+|[\s>]+/g, "");
-		if (/^(https?|mailto|ftp):/.test(url)) return "<" + url + ">";
-		if (/^[^@]+@[^@]+$/.test(url)) return "<mailto:" + url + ">";
-		return "<http://" + url + ">";
+		return Object.keys(listData).map((listKey) => {
+			const { key, value } = buildListHeader(listKey, listData[listKey]);
+			return {
+				key,
+				value: value ? [{
+					prepared: true,
+					foldLines: true,
+					value
+				}] : []
+			};
+		});
 	}
 };
-// node_modules/nodemailer/dist/esm/mailer/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/mailer/index.js
 /**
 * Recipients allowed on one message unless the caller sets its own maxRecipients. A backstop
 * against a runaway or hostile recipient list rather than a delivery policy: RFC 5321 only
 * asks a server to accept 100, so a real send is bounded far below this.
 */
 var DEFAULT_MAX_RECIPIENTS = 1e5;
+function createEnvelopeError(message) {
+	const err = new Error(message);
+	err.code = EENVELOPE;
+	err.command = "API";
+	return err;
+}
+/**
+* Checks the addresses that were left out of the envelope, as they are no valid addresses.
+* Without its sender the message would go out as a bounce, and without any of its recipients
+* to no one, so neither is sent.
+*
+* @param message Compiled message
+* @returns An error for every refused recipient, the message goes to the other ones
+*/
+function checkRefusedAddresses(message) {
+	const { envelope, refused } = message._readEnvelope();
+	if (refused.from) throw createEnvelopeError(`Invalid sender ${JSON.stringify(refused.from)}`);
+	const rejectedErrors = refused.to.map((recipient) => {
+		const err = createEnvelopeError(`Invalid recipient ${JSON.stringify(recipient)}`);
+		err.recipient = recipient;
+		return err;
+	});
+	if (rejectedErrors.length && !envelope.to.length) throw addRejected(createEnvelopeError("Can't send mail - none of the recipients is a valid address"), rejectedErrors);
+	return rejectedErrors;
+}
+/**
+* Adds refused recipients to the ones the transport reports as rejected
+*/
+function addRejected(result, rejectedErrors) {
+	if (rejectedErrors.length) {
+		result.rejected = (result.rejected || []).concat(rejectedErrors.map((err) => err.recipient));
+		result.rejectedErrors = (result.rejectedErrors || []).concat(rejectedErrors);
+	}
+	return result;
+}
 /**
 * Duck-typed so that signals from another realm or a polyfill are accepted as well
 */
@@ -7630,7 +5559,8 @@ var Mail = class extends EventEmitter {
 			stream: []
 		};
 		this.meta = /* @__PURE__ */ new Map();
-		this.dkim = this.options.dkim ? new DKIM(this.options.dkim) : false;
+		const dkim = readOption(this.options, "dkim");
+		this.dkim = dkim ? new DKIM(dkim) : false;
 		this.transporter = transporter;
 		this.transporter.mailer = this;
 		this.logger = getLogger(this.options, { component: this.options.component || "mail" });
@@ -7676,7 +5606,8 @@ var Mail = class extends EventEmitter {
 				return false;
 			};
 		});
-		if (this.options.proxy && typeof this.options.proxy === "string") this.setupProxy(this.options.proxy);
+		const proxy = readOption(this.options, "proxy");
+		if (proxy && typeof proxy === "string") this.setupProxy(proxy);
 	}
 	use(step, plugin) {
 		step = (step || "").toString();
@@ -7747,7 +5678,8 @@ var Mail = class extends EventEmitter {
 				mail.setMailerHeader();
 				mail.setPriorityHeaders();
 				mail.setListHeaders();
-				recipientCount = mail.message.getEnvelope().to.length;
+				const { envelope, refused } = mail.message._readEnvelope();
+				recipientCount = envelope.to.length + refused.to.length;
 			} catch (err) {
 				this.logger.error({
 					err,
@@ -7786,8 +5718,20 @@ var Mail = class extends EventEmitter {
 					}, "Signing outgoing message with %s keys", dkim.keys.length);
 					return dkim.sign(input, mail.data._dkim);
 				});
+				let rejectedErrors;
+				try {
+					rejectedErrors = checkRefusedAddresses(mail.message);
+				} catch (err) {
+					this.logger.error({
+						err,
+						tnx: "transport",
+						action: "send"
+					}, "Send Error: %s", err.message);
+					return fail(err);
+				}
 				removeAbortListener();
 				this.transporter.send(mail, (err, info) => {
+					if (err ? err.rejected : info) addRejected(err || info, rejectedErrors);
 					if (err) this.logger.error({
 						err,
 						tnx: "transport",
@@ -7819,14 +5763,13 @@ var Mail = class extends EventEmitter {
 		const processPlugins = () => {
 			if (mail.data.signal?.aborted) return callback(createAbortError(mail.data.signal));
 			let curplugins = block === "default" ? defaultPlugins : userPlugins;
-			if (pos >= curplugins.length) {
-				if (block === "default" && userPlugins.length) {
-					block = "user";
-					pos = 0;
-					curplugins = userPlugins;
-				} else return callback();
-			}
-			(0, curplugins[pos++])(mail, (err) => {
+			if (pos >= curplugins.length) if (block === "default" && userPlugins.length) {
+				block = "user";
+				pos = 0;
+				curplugins = userPlugins;
+			} else return callback();
+			const plugin = curplugins[pos++];
+			plugin(mail, (err) => {
 				if (err) return callback(err);
 				processPlugins();
 			});
@@ -7841,7 +5784,7 @@ var Mail = class extends EventEmitter {
 	setupProxy(proxyUrl) {
 		const proxy = parse(proxyUrl);
 		this.getSocket = (options, callback) => {
-			const protocol = proxy.protocol.replace(/:$/, "").toLowerCase();
+			const protocol = (proxy.protocol || "").replace(/:$/, "").toLowerCase();
 			const configuredTimeout = Number(this.options.connectionTimeout) || 0;
 			const connectStartedAt = Number(options.connectStartedAt) || Date.now();
 			const connectionTimeout = configuredTimeout ? Math.max(connectStartedAt + configuredTimeout - Date.now(), 1) : void 0;
@@ -7941,7 +5884,8 @@ var Mail = class extends EventEmitter {
 		return this.meta.get(key);
 	}
 };
-// node_modules/nodemailer/dist/esm/smtp-connection/data-stream.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/smtp-connection/data-stream.js
 var INSERT_LF = Buffer.from("\n");
 var INSERT_LF_DOT = Buffer.from("\n.");
 var INSERT_CR = Buffer.from("\r");
@@ -7990,6 +5934,7 @@ var DataStream = class extends Transform {
 				chunklen += insert.length;
 				lastPos = i;
 			}
+			if (byte > 13) i = skipAbove(chunk, i + 1, 13) - 1;
 		}
 		if (chunks.length) {
 			if (lastPos < chunk.length) {
@@ -8020,7 +5965,8 @@ var DataStream = class extends Transform {
 		done();
 	}
 };
-// node_modules/nodemailer/dist/esm/smtp-connection/server-message-id.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/smtp-connection/server-message-id.js
 /**
 * Reads the Message-ID a receiving server gave the message out of its final 250 reply. Some
 * servers replace the Message-ID header of a submitted message with one of their own, and
@@ -8060,13 +6006,14 @@ function parseServerMessageId(response, host) {
 		if (region) return "<" + ses[1].toLowerCase() + "@" + (region === "us-east-1" ? "email" : region) + ".amazonses.com>";
 	}
 }
-// node_modules/nodemailer/dist/esm/smtp-connection/index.js
-var CONNECTION_TIMEOUT = 12e4;
-var SOCKET_TIMEOUT = 6e5;
-var GREETING_TIMEOUT = 3e4;
-var DNS_TIMEOUT = 3e4;
-var CLOSE_TIMEOUT = 5e3;
-var KEEPALIVE_DELAY = 3e4;
+//#endregion
+//#region node_modules/nodemailer/dist/esm/smtp-connection/index.js
+var CONNECTION_TIMEOUT = 120 * 1e3;
+var SOCKET_TIMEOUT = 600 * 1e3;
+var GREETING_TIMEOUT = 30 * 1e3;
+var DNS_TIMEOUT = 30 * 1e3;
+var CLOSE_TIMEOUT = 5 * 1e3;
+var KEEPALIVE_DELAY = 30 * 1e3;
 var TEARDOWN_NOOP = () => {};
 function shuffle(list) {
 	const result = list.slice();
@@ -8081,7 +6028,7 @@ function timeoutError(message, timeoutType) {
 	err.timeoutType = timeoutType;
 	return err;
 }
-var MAX_RESPONSE_SIZE = 1048576;
+var MAX_RESPONSE_SIZE = 1024 * 1024;
 /**
 * Re-interpret a server response stored in fake 8-bit byte-container form
 * (the result of chunk.toString('binary') in _onData) as UTF-8.
@@ -8166,7 +6113,7 @@ var SMTPConnection = class extends EventEmitter {
 		super(options);
 		this.id = crypto.randomBytes(8).toString("base64").replace(/\W/g, "");
 		this.stage = "init";
-		this.options = options || {};
+		this.options = hidePolluted(normalizeTransportOptions(options || {}));
 		if (this.options.requireTLS && (this.options.ignoreTLS || this.options.opportunisticTLS)) this.options = Object.assign({}, this.options, {
 			ignoreTLS: false,
 			opportunisticTLS: false
@@ -8394,7 +6341,7 @@ var SMTPConnection = class extends EventEmitter {
 	* @internal
 	*/
 	_remainingSetupTime() {
-		return Math.min(this.options.greetingTimeout || GREETING_TIMEOUT, Math.max((this._connectionDeadline || 1e400) - Date.now(), 1));
+		return Math.min(this.options.greetingTimeout || GREETING_TIMEOUT, Math.max((this._connectionDeadline || Infinity) - Date.now(), 1));
 	}
 	/** @internal */
 	_clearPhase() {
@@ -8468,14 +6415,12 @@ var SMTPConnection = class extends EventEmitter {
 			const supported = this._supportedAuth.find((method) => method !== "XOAUTH2" || canUseXOAuth2);
 			this._authMethod = (supported || "PLAIN").toUpperCase().trim();
 		}
-		if ((this._authMethod !== "XOAUTH2" || this.customAuth.has("XOAUTH2")) && (!this._auth.credentials || !this._auth.credentials.user || !this._auth.credentials.pass)) {
-			if (this._auth.user && this._auth.pass || this.customAuth.has(this._authMethod)) this._auth.credentials = {
-				user: this._auth.user,
-				pass: this._auth.pass,
-				options: this._auth.options
-			};
-			else return callback(this._formatError("Missing credentials for \"" + this._authMethod + "\"", "EAUTH", false, "API"));
-		}
+		if ((this._authMethod !== "XOAUTH2" || this.customAuth.has("XOAUTH2")) && (!this._auth.credentials || !this._auth.credentials.user || !this._auth.credentials.pass)) if (this._auth.user && this._auth.pass || this.customAuth.has(this._authMethod)) this._auth.credentials = {
+			user: this._auth.user,
+			pass: this._auth.pass,
+			options: this._auth.options
+		};
+		else return callback(this._formatError("Missing credentials for \"" + this._authMethod + "\"", "EAUTH", false, "API"));
 		if (this.customAuth.has(this._authMethod)) {
 			const handler = this.customAuth.get(this._authMethod);
 			let lastResponse;
@@ -9060,7 +7005,9 @@ var SMTPConnection = class extends EventEmitter {
 				ret = "HDRS";
 				break;
 			case "FULL":
-			case "BODY": ret = "FULL";
+			case "BODY":
+				ret = "FULL";
+				break;
 		}
 		if (ret && !["FULL", "HDRS"].includes(ret)) throw new Error("ret: " + JSON.stringify(ret));
 		const envid = (params.envid || params.id || "").toString() || null;
@@ -9274,15 +7221,14 @@ var SMTPConnection = class extends EventEmitter {
 				return;
 			}
 			this.logger.info({ tnx: "smtp" }, "Connection upgraded with STARTTLS");
-			if (secured) {
-				if (this.options.lmtp) {
-					this._responseActions.push(this._actionLHLO);
-					this._sendCommand("LHLO " + this.name);
-				} else {
-					this._responseActions.push(this._actionEHLO);
-					this._sendCommand("EHLO " + this.name);
-				}
-			} else this.emit("connect");
+			if (secured) if (this.options.lmtp) {
+				this._responseActions.push(this._actionLHLO);
+				this._sendCommand("LHLO " + this.name);
+			} else {
+				this._responseActions.push(this._actionEHLO);
+				this._sendCommand("EHLO " + this.name);
+			}
+			else this.emit("connect");
 		});
 	}
 	/**
@@ -9318,7 +7264,7 @@ var SMTPConnection = class extends EventEmitter {
 	* @internal
 	*/
 	_actionAUTH_CRAM_MD5(str, callback) {
-		const challengeMatch = str.match(/^334\s+(.+)$/);
+		const challengeMatch = str.match(/^334[ \t]+(\S.*)$/);
 		if (!challengeMatch) return callback(this._formatError("Invalid login sequence while waiting for server challenge string", "EAUTH", str, "AUTH CRAM-MD5"));
 		const base64decoded = Buffer.from(challengeMatch[1], "base64").toString("ascii");
 		const hmacMD5 = crypto.createHmac("md5", this._auth.credentials.pass);
@@ -9592,7 +7538,8 @@ var SMTPConnection = class extends EventEmitter {
 		return defaultHostname;
 	}
 };
-// node_modules/nodemailer/dist/esm/xoauth2/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/xoauth2/index.js
 /**
 * XOAUTH2 access_token generator for Gmail.
 * Create client ID for web applications in Google API console to use it.
@@ -9925,7 +7872,8 @@ var XOAuth2 = class extends Stream {
 		return signedPayload + "." + this.toBase64URL(signature);
 	}
 };
-// node_modules/nodemailer/dist/esm/smtp-pool/pool-resource.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/smtp-pool/pool-resource.js
 /**
 * Creates an element for the pool
 *
@@ -10181,664 +8129,8 @@ var PoolResource = class extends EventEmitter {
 		this.emit("close");
 	}
 };
-// node_modules/nodemailer/dist/esm/well-known/services.js
-var services = {
-	"126": {
-		"description": "126 Mail (NetEase)",
-		"host": "smtp.126.com",
-		"port": 465,
-		"secure": true
-	},
-	"163": {
-		"description": "163 Mail (NetEase)",
-		"host": "smtp.163.com",
-		"port": 465,
-		"secure": true
-	},
-	"1und1": {
-		"description": "1&1 Mail (German hosting provider)",
-		"host": "smtp.1und1.de",
-		"port": 465,
-		"secure": true,
-		"authMethod": "LOGIN"
-	},
-	"Aliyun": {
-		"description": "Alibaba Cloud Mail",
-		"domains": ["aliyun.com"],
-		"host": "smtp.aliyun.com",
-		"port": 465,
-		"secure": true
-	},
-	"AliyunQiye": {
-		"description": "Alibaba Cloud Enterprise Mail",
-		"host": "smtp.qiye.aliyun.com",
-		"port": 465,
-		"secure": true
-	},
-	"AOL": {
-		"description": "AOL Mail",
-		"domains": ["aol.com"],
-		"host": "smtp.aol.com",
-		"port": 587
-	},
-	"Aruba": {
-		"description": "Aruba PEC (Italian email provider)",
-		"domains": ["aruba.it", "pec.aruba.it"],
-		"aliases": ["Aruba PEC"],
-		"host": "smtps.aruba.it",
-		"port": 465,
-		"secure": true,
-		"authMethod": "LOGIN"
-	},
-	"Bluewin": {
-		"description": "Bluewin (Swiss email provider)",
-		"host": "smtpauths.bluewin.ch",
-		"domains": ["bluewin.ch"],
-		"port": 465
-	},
-	"BOL": {
-		"description": "BOL Mail (Brazilian provider)",
-		"domains": ["bol.com.br"],
-		"host": "smtps.bol.com.br",
-		"port": 587,
-		"requireTLS": true
-	},
-	"Bulko": {
-		"description": "Bulko SMTP relay",
-		"host": "smtp.bulko.io",
-		"port": 587,
-		"requireTLS": true
-	},
-	"Coss": {
-		"description": "coss.com",
-		"host": "smtp.coss.com",
-		"port": 465,
-		"secure": true
-	},
-	"DebugMail": {
-		"description": "DebugMail (email testing service)",
-		"host": "debugmail.io",
-		"port": 25
-	},
-	"Disroot": {
-		"description": "Disroot (privacy-focused provider)",
-		"domains": ["disroot.org"],
-		"host": "disroot.org",
-		"port": 587,
-		"secure": false,
-		"authMethod": "LOGIN"
-	},
-	"DynectEmail": {
-		"description": "Dyn Email Delivery",
-		"aliases": ["Dynect"],
-		"host": "smtp.dynect.net",
-		"port": 25
-	},
-	"ElasticEmail": {
-		"description": "Elastic Email",
-		"aliases": ["Elastic Email"],
-		"host": "smtp.elasticemail.com",
-		"port": 465,
-		"secure": true
-	},
-	"Ethereal": {
-		"description": "Ethereal Email (email testing service)",
-		"aliases": ["ethereal.email"],
-		"host": "smtp.ethereal.email",
-		"port": 587
-	},
-	"eusend": {
-		"description": "eusend",
-		"host": "smtp.eusend.dev",
-		"port": 465,
-		"secure": true
-	},
-	"FastMail": {
-		"description": "FastMail",
-		"domains": ["fastmail.com", "fastmail.fm"],
-		"host": "smtp.fastmail.com",
-		"port": 465,
-		"secure": true
-	},
-	"Feishu Mail": {
-		"description": "Feishu Mail (Lark)",
-		"aliases": ["Feishu", "FeishuMail"],
-		"domains": ["www.feishu.cn"],
-		"host": "smtp.feishu.cn",
-		"port": 465,
-		"secure": true
-	},
-	"Forward Email": {
-		"description": "Forward Email (email forwarding service)",
-		"aliases": ["FE", "ForwardEmail"],
-		"domains": ["forwardemail.net"],
-		"host": "smtp.forwardemail.net",
-		"port": 465,
-		"secure": true
-	},
-	"GandiMail": {
-		"description": "Gandi Mail",
-		"aliases": ["Gandi", "Gandi Mail"],
-		"host": "mail.gandi.net",
-		"port": 587
-	},
-	"Gmail": {
-		"description": "Gmail",
-		"aliases": ["Google Mail"],
-		"domains": ["gmail.com", "googlemail.com"],
-		"host": "smtp.gmail.com",
-		"port": 465,
-		"secure": true
-	},
-	"GmailWorkspace": {
-		"description": "Gmail Workspace",
-		"aliases": ["Google Workspace Mail"],
-		"host": "smtp-relay.gmail.com",
-		"port": 465,
-		"secure": true
-	},
-	"GMX": {
-		"description": "GMX Mail",
-		"domains": [
-			"gmx.com",
-			"gmx.net",
-			"gmx.de"
-		],
-		"host": "mail.gmx.com",
-		"port": 587
-	},
-	"Godaddy": {
-		"description": "GoDaddy Email (US)",
-		"host": "smtpout.secureserver.net",
-		"port": 465,
-		"secure": true
-	},
-	"GodaddyAsia": {
-		"description": "GoDaddy Email (Asia)",
-		"host": "smtpout.asia.secureserver.net",
-		"port": 465,
-		"secure": true
-	},
-	"GodaddyEurope": {
-		"description": "GoDaddy Email (Europe)",
-		"host": "smtpout.europe.secureserver.net",
-		"port": 465,
-		"secure": true
-	},
-	"Groundmail": {
-		"description": "Groundmail",
-		"host": "smtp.groundmail.dev",
-		"port": 587,
-		"secure": false,
-		"requireTLS": true
-	},
-	"hot.ee": {
-		"description": "Hot.ee (Estonian email provider)",
-		"host": "mail.hot.ee"
-	},
-	"Hotmail": {
-		"description": "Outlook.com / Hotmail",
-		"aliases": [
-			"Outlook",
-			"Outlook.com",
-			"Hotmail.com"
-		],
-		"domains": ["hotmail.com", "outlook.com"],
-		"host": "smtp-mail.outlook.com",
-		"port": 587
-	},
-	"iCloud": {
-		"description": "iCloud Mail",
-		"aliases": ["Me", "Mac"],
-		"domains": [
-			"icloud.com",
-			"me.com",
-			"mac.com"
-		],
-		"host": "smtp.mail.me.com",
-		"port": 587
-	},
-	"Infomaniak": {
-		"description": "Infomaniak Mail (Swiss hosting provider)",
-		"host": "mail.infomaniak.com",
-		"domains": [
-			"ik.me",
-			"ikmail.com",
-			"etik.com"
-		],
-		"port": 587
-	},
-	"KolabNow": {
-		"description": "KolabNow (secure email service)",
-		"domains": ["kolabnow.com"],
-		"aliases": ["Kolab"],
-		"host": "smtp.kolabnow.com",
-		"port": 465,
-		"secure": true,
-		"authMethod": "LOGIN"
-	},
-	"Loopia": {
-		"description": "Loopia (Swedish hosting provider)",
-		"host": "mailcluster.loopia.se",
-		"port": 465
-	},
-	"Loops": {
-		"description": "Loops",
-		"host": "smtp.loops.so",
-		"port": 587
-	},
-	"mail.ee": {
-		"description": "Mail.ee (Estonian email provider)",
-		"host": "smtp.mail.ee"
-	},
-	"Mail.ru": {
-		"description": "Mail.ru",
-		"host": "smtp.mail.ru",
-		"port": 465,
-		"secure": true
-	},
-	"Mailcatch.app": {
-		"description": "Mailcatch (email testing service)",
-		"host": "sandbox-smtp.mailcatch.app",
-		"port": 2525
-	},
-	"Maildev": {
-		"description": "MailDev (local email testing)",
-		"port": 1025,
-		"ignoreTLS": true
-	},
-	"MailerSend": {
-		"description": "MailerSend",
-		"host": "smtp.mailersend.net",
-		"port": 587
-	},
-	"Mailgun": {
-		"description": "Mailgun",
-		"host": "smtp.mailgun.org",
-		"port": 465,
-		"secure": true
-	},
-	"Mailjet": {
-		"description": "Mailjet",
-		"host": "in.mailjet.com",
-		"port": 587
-	},
-	"Mailosaur": {
-		"description": "Mailosaur (email testing service)",
-		"host": "mailosaur.io",
-		"port": 25
-	},
-	"MailSenpai": {
-		"description": "MailSenpai (SMTP Senpai, EU)",
-		"host": "relay.mailsenpai.com",
-		"port": 2525,
-		"secure": false
-	},
-	"Mailtrap": {
-		"description": "Mailtrap",
-		"host": "live.smtp.mailtrap.io",
-		"port": 587
-	},
-	"Mandrill": {
-		"description": "Mandrill (by Mailchimp)",
-		"host": "smtp.mandrillapp.com",
-		"port": 587
-	},
-	"Naver": {
-		"description": "Naver Mail (Korean email provider)",
-		"host": "smtp.naver.com",
-		"port": 587
-	},
-	"OhMySMTP": {
-		"description": "OhMySMTP (email delivery service)",
-		"host": "smtp.ohmysmtp.com",
-		"port": 587,
-		"secure": false
-	},
-	"One": {
-		"description": "One.com Email",
-		"host": "send.one.com",
-		"port": 465,
-		"secure": true
-	},
-	"Outlook365": {
-		"description": "Microsoft 365 / Office 365",
-		"host": "smtp.office365.com",
-		"port": 587,
-		"secure": false
-	},
-	"Oveyon": {
-		"description": "Oveyon",
-		"host": "smtp.oveyon.com",
-		"port": 587,
-		"secure": false,
-		"requireTLS": true
-	},
-	"Postmark": {
-		"description": "Postmark",
-		"aliases": ["PostmarkApp"],
-		"host": "smtp.postmarkapp.com",
-		"port": 2525
-	},
-	"Proton": {
-		"description": "Proton Mail",
-		"aliases": [
-			"ProtonMail",
-			"Proton.me",
-			"Protonmail.com",
-			"Protonmail.ch"
-		],
-		"domains": [
-			"proton.me",
-			"protonmail.com",
-			"pm.me",
-			"protonmail.ch"
-		],
-		"host": "smtp.protonmail.ch",
-		"port": 587,
-		"requireTLS": true
-	},
-	"qiye.aliyun": {
-		"description": "Alibaba Mail Enterprise Edition",
-		"host": "smtp.mxhichina.com",
-		"port": "465",
-		"secure": true
-	},
-	"QQ": {
-		"description": "QQ Mail",
-		"domains": ["qq.com"],
-		"host": "smtp.qq.com",
-		"port": 465,
-		"secure": true
-	},
-	"QQex": {
-		"description": "QQ Enterprise Mail",
-		"aliases": ["QQ Enterprise"],
-		"domains": ["exmail.qq.com"],
-		"host": "smtp.exmail.qq.com",
-		"port": 465,
-		"secure": true
-	},
-	"Rasket": {
-		"description": "Rasket",
-		"host": "smtp.rasket.com",
-		"port": 465,
-		"secure": true
-	},
-	"Resend": {
-		"description": "Resend",
-		"host": "smtp.resend.com",
-		"port": 465,
-		"secure": true
-	},
-	"Runbox": {
-		"description": "Runbox (Norwegian email provider)",
-		"domains": ["runbox.com"],
-		"host": "smtp.runbox.com",
-		"port": 465,
-		"secure": true
-	},
-	"SendCloud": {
-		"description": "SendCloud (Chinese email delivery)",
-		"host": "smtp.sendcloud.net",
-		"port": 2525
-	},
-	"SendGrid": {
-		"description": "SendGrid",
-		"host": "smtp.sendgrid.net",
-		"port": 587
-	},
-	"SendinBlue": {
-		"description": "Brevo (formerly Sendinblue)",
-		"aliases": ["Brevo"],
-		"host": "smtp-relay.brevo.com",
-		"port": 587
-	},
-	"Sendora": {
-		"description": "Sendora",
-		"host": "smtp.sendora.se",
-		"port": 465,
-		"secure": true
-	},
-	"SendPulse": {
-		"description": "SendPulse",
-		"host": "smtp-pulse.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES": {
-		"description": "AWS SES US East (N. Virginia)",
-		"host": "email-smtp.us-east-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-AP-NORTHEAST-1": {
-		"description": "AWS SES Asia Pacific (Tokyo)",
-		"host": "email-smtp.ap-northeast-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-AP-NORTHEAST-2": {
-		"description": "AWS SES Asia Pacific (Seoul)",
-		"host": "email-smtp.ap-northeast-2.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-AP-NORTHEAST-3": {
-		"description": "AWS SES Asia Pacific (Osaka)",
-		"host": "email-smtp.ap-northeast-3.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-AP-SOUTH-1": {
-		"description": "AWS SES Asia Pacific (Mumbai)",
-		"host": "email-smtp.ap-south-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-AP-SOUTHEAST-1": {
-		"description": "AWS SES Asia Pacific (Singapore)",
-		"host": "email-smtp.ap-southeast-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-AP-SOUTHEAST-2": {
-		"description": "AWS SES Asia Pacific (Sydney)",
-		"host": "email-smtp.ap-southeast-2.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-CA-CENTRAL-1": {
-		"description": "AWS SES Canada (Central)",
-		"host": "email-smtp.ca-central-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-EU-CENTRAL-1": {
-		"description": "AWS SES Europe (Frankfurt)",
-		"host": "email-smtp.eu-central-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-EU-NORTH-1": {
-		"description": "AWS SES Europe (Stockholm)",
-		"host": "email-smtp.eu-north-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-EU-WEST-1": {
-		"description": "AWS SES Europe (Ireland)",
-		"host": "email-smtp.eu-west-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-EU-WEST-2": {
-		"description": "AWS SES Europe (London)",
-		"host": "email-smtp.eu-west-2.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-EU-WEST-3": {
-		"description": "AWS SES Europe (Paris)",
-		"host": "email-smtp.eu-west-3.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-SA-EAST-1": {
-		"description": "AWS SES South America (São Paulo)",
-		"host": "email-smtp.sa-east-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-US-EAST-1": {
-		"description": "AWS SES US East (N. Virginia)",
-		"host": "email-smtp.us-east-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-US-EAST-2": {
-		"description": "AWS SES US East (Ohio)",
-		"host": "email-smtp.us-east-2.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-US-GOV-EAST-1": {
-		"description": "AWS SES GovCloud (US-East)",
-		"host": "email-smtp.us-gov-east-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-US-GOV-WEST-1": {
-		"description": "AWS SES GovCloud (US-West)",
-		"host": "email-smtp.us-gov-west-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-US-WEST-1": {
-		"description": "AWS SES US West (N. California)",
-		"host": "email-smtp.us-west-1.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"SES-US-WEST-2": {
-		"description": "AWS SES US West (Oregon)",
-		"host": "email-smtp.us-west-2.amazonaws.com",
-		"port": 465,
-		"secure": true
-	},
-	"Seznam": {
-		"description": "Seznam Email (Czech email provider)",
-		"aliases": ["Seznam Email"],
-		"domains": [
-			"seznam.cz",
-			"email.cz",
-			"post.cz",
-			"spoluzaci.cz"
-		],
-		"host": "smtp.seznam.cz",
-		"port": 465,
-		"secure": true
-	},
-	"SMTP2GO": {
-		"description": "SMTP2GO",
-		"host": "mail.smtp2go.com",
-		"port": 2525
-	},
-	"SpacePost": {
-		"description": "SpacePost",
-		"host": "smtp.spacepost.dev",
-		"port": 25976,
-		"secure": false,
-		"requireTLS": true
-	},
-	"Sparkpost": {
-		"description": "SparkPost",
-		"aliases": ["SparkPost", "SparkPost Mail"],
-		"domains": ["sparkpost.com"],
-		"host": "smtp.sparkpostmail.com",
-		"port": 587,
-		"secure": false
-	},
-	"Teneo": {
-		"description": "Teneo (SMTP relay service)",
-		"host": "tlsrelay.teneo.be",
-		"port": 587,
-		"requireTLS": true
-	},
-	"Tipimail": {
-		"description": "Tipimail (email delivery service)",
-		"host": "smtp.tipimail.com",
-		"port": 587
-	},
-	"TurboSMTP": {
-		"description": "TurboSMTP",
-		"host": "pro.turbo-smtp.com",
-		"port": 465,
-		"secure": true
-	},
-	"TurboSMTP-EU": {
-		"description": "TurboSMTP (EU region)",
-		"host": "pro.eu.turbo-smtp.com",
-		"port": 465,
-		"secure": true
-	},
-	"Yahoo": {
-		"description": "Yahoo Mail",
-		"domains": ["yahoo.com"],
-		"host": "smtp.mail.yahoo.com",
-		"port": 465,
-		"secure": true
-	},
-	"Yandex": {
-		"description": "Yandex Mail",
-		"domains": ["yandex.ru"],
-		"host": "smtp.yandex.ru",
-		"port": 465,
-		"secure": true
-	},
-	"Zoho": {
-		"description": "Zoho Mail",
-		"host": "smtp.zoho.com",
-		"port": 465,
-		"secure": true,
-		"authMethod": "LOGIN"
-	}
-};
-// node_modules/nodemailer/dist/esm/well-known/index.js
-var normalized = {};
-Object.keys(services).forEach((key) => {
-	const service = services[key];
-	const normalizedService = normalizeService(service);
-	normalized[normalizeKey(key)] = normalizedService;
-	[].concat(service.aliases || []).forEach((alias) => {
-		normalized[normalizeKey(alias)] = normalizedService;
-	});
-	[].concat(service.domains || []).forEach((domain) => {
-		normalized[normalizeKey(domain)] = normalizedService;
-	});
-});
-function normalizeKey(key) {
-	return key.replace(/[^a-zA-Z0-9.-]/g, "").toLowerCase();
-}
-function normalizeService(service) {
-	const response = {};
-	Object.keys(service).forEach((key) => {
-		if (!["domains", "aliases"].includes(key)) response[key] = service[key];
-	});
-	return response;
-}
-/**
-* Resolves SMTP config for given key. Key can be a name (like 'Gmail'), alias (like 'Google Mail') or
-* an email address (like 'test@googlemail.com').
-*
-* @param key Service name, alias or an email address
-* @returns SMTP config or false if not found
-*/
-function wellKnown(key) {
-	key = normalizeKey(key.split("@").pop());
-	return normalized[key] || false;
-}
-// node_modules/nodemailer/dist/esm/smtp-pool/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/smtp-pool/index.js
 /** First delay before a requeued message is retried, doubled on every further requeue */
 var REQUEUE_BASE_DELAY = 50;
 /** Upper bound for the requeue delay */
@@ -10853,20 +8145,13 @@ var SMTPPool = class extends EventEmitter {
 	constructor(options) {
 		super();
 		this.supportsAbortSignal = true;
-		options = options || {};
-		if (typeof options === "string") options = { url: options };
-		let urlData;
-		let service = options.service;
-		if (typeof options.getSocket === "function") this.getSocket = options.getSocket;
-		if (options.url) {
-			urlData = parseConnectionUrl(options.url);
-			service = service || urlData.service;
-		}
-		this.options = assign(false, options, urlData, service && wellKnown(service));
+		this.options = resolveSMTPOptions(options || {});
+		const { getSocket } = this.options;
+		if (typeof getSocket === "function") this.getSocket = getSocket;
 		this.options.maxConnections = this.options.maxConnections || 5;
 		this.options.maxMessages = this.options.maxMessages || 100;
 		this.options.maxRequeues = typeof this.options.maxRequeues === "number" ? this.options.maxRequeues : 5;
-		this.options.idleTimeout = typeof this.options.idleTimeout === "number" ? this.options.idleTimeout : 24e4;
+		this.options.idleTimeout = typeof this.options.idleTimeout === "number" ? this.options.idleTimeout : 240 * 1e3;
 		this.logger = getLogger(this.options, { component: this.options.component || "smtp-pool" });
 		this.name = "SMTP (pool)";
 		this.version = version + "[client:" + version + "]";
@@ -11116,10 +8401,8 @@ var SMTPPool = class extends EventEmitter {
 			this._removeConnection(connection);
 			if (connection.queueEntry) setTimeout(() => {
 				let delay = 0;
-				if (connection.queueEntry) {
-					if (!this._closed && this._shouldRequeuOnConnectionClose(connection.queueEntry)) delay = this._requeueEntryOnConnectionClose(connection);
-					else this._failDeliveryOnConnectionClose(connection);
-				}
+				if (connection.queueEntry) if (!this._closed && this._shouldRequeuOnConnectionClose(connection.queueEntry)) delay = this._requeueEntryOnConnectionClose(connection);
+				else this._failDeliveryOnConnectionClose(connection);
 				if (delay) setTimeout(() => this._continueProcessing(), delay);
 				else this._continueProcessing();
 			}, 50);
@@ -11307,7 +8590,8 @@ var SMTPPool = class extends EventEmitter {
 		return promise;
 	}
 };
-// node_modules/nodemailer/dist/esm/smtp-transport/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/smtp-transport/index.js
 var MESSAGE_AUTH_KEYS = [
 	"type",
 	"user",
@@ -11326,16 +8610,9 @@ var SMTPTransport = class extends EventEmitter {
 	constructor(options) {
 		super();
 		this.supportsAbortSignal = true;
-		options = options || {};
-		if (typeof options === "string") options = { url: options };
-		let urlData;
-		let service = options.service;
-		if (typeof options.getSocket === "function") this.getSocket = options.getSocket;
-		if (options.url) {
-			urlData = parseConnectionUrl(options.url);
-			service = service || urlData.service;
-		}
-		this.options = assign(false, options, urlData, service && wellKnown(service));
+		this.options = resolveSMTPOptions(options || {});
+		const { getSocket } = this.options;
+		if (typeof getSocket === "function") this.getSocket = getSocket;
 		this.logger = getLogger(this.options, { component: this.options.component || "smtp-transport" });
 		this.name = "SMTP";
 		this.version = version + "[client:" + version + "]";
@@ -11576,7 +8853,8 @@ var SMTPTransport = class extends EventEmitter {
 		this.emit("close");
 	}
 };
-// node_modules/nodemailer/dist/esm/sendmail-transport/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/sendmail-transport/index.js
 var STDIN_ERROR_EXIT_WAIT = 1e3;
 /**
 * Generates a Transport object for Sendmail
@@ -11602,8 +8880,10 @@ var SendmailTransport = class {
 		this.logger = getLogger(this.options, { component: this.options.component || "sendmail" });
 		if (typeof options === "string") this.path = options;
 		else if (typeof options === "object") {
-			if (options.path) this.path = options.path;
-			if (Array.isArray(options.args)) this.args = options.args;
+			const path = readOption(options, "path");
+			const args = readOption(options, "args");
+			if (path) this.path = path;
+			if (Array.isArray(args)) this.args = args;
 		}
 		this.winbreak = [
 			"win",
@@ -11726,7 +9006,8 @@ var SendmailTransport = class {
 		}
 	}
 };
-// node_modules/nodemailer/dist/esm/stream-transport/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/stream-transport/index.js
 /**
 * Generates a Transport object for streaming
 *
@@ -11824,7 +9105,8 @@ var StreamTransport = class {
 		});
 	}
 };
-// node_modules/nodemailer/dist/esm/json-transport/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/json-transport/index.js
 /**
 * Generates a Transport object to generate JSON output
 *
@@ -11877,7 +9159,8 @@ var JSONTransport = class {
 		});
 	}
 };
-// node_modules/nodemailer/dist/esm/ses-transport/index.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/ses-transport/index.js
 /**
 * Tags AWS SDK rejections that carry no `code` property (SDK v3 errors only
 * have a `name`) with the generic SES transport error code, keeping the
@@ -12034,20 +9317,36 @@ var SESTransport = class extends EventEmitter$1 {
 		return promise;
 	}
 };
-// node_modules/nodemailer/dist/esm/nodemailer.js
+//#endregion
+//#region node_modules/nodemailer/dist/esm/nodemailer.js
+var etherealApi = () => (process.env.ETHEREAL_API || "https://api.nodemailer.com").replace(/\/+$/, "");
+var etherealWeb = () => (process.env.ETHEREAL_WEB || "https://ethereal.email").replace(/\/+$/, "");
+var etherealApiKey = () => (process.env.ETHEREAL_API_KEY || "").replace(/\s*/g, "") || null;
+var etherealCache = () => [
+	"true",
+	"yes",
+	"y",
+	"1"
+].includes((process.env.ETHEREAL_CACHE || "yes").toString().trim().toLowerCase());
+var testAccount = false;
 function createTransport(transporter, defaults) {
 	let options;
-	if (typeof transporter === "object" && typeof transporter.send !== "function" || typeof transporter === "string" && /^(smtps?|direct):/i.test(transporter)) {
-		const urlConfig = typeof transporter === "string" ? transporter : transporter.url;
-		if (urlConfig) {
-			const parsed = parseConnectionUrl(urlConfig);
-			options = typeof transporter === "object" ? assign(false, copyOwnKeys({}, transporter, (key) => key === "url"), parsed) : parsed;
-		} else options = transporter;
-		if (options.pool) transporter = new SMTPPool(options);
-		else if (options.sendmail) transporter = new SendmailTransport(options);
-		else if (options.streamTransport) transporter = new StreamTransport(options);
-		else if (options.jsonTransport) transporter = new JSONTransport(options);
-		else if (options.SES) {
+	if (typeof transporter === "string" && !/^\s*(smtps?|direct):/i.test(transporter)) {
+		const error = /* @__PURE__ */ new Error("A connection URL has to start with smtp:// or smtps://");
+		error.code = ECONFIG;
+		throw error;
+	}
+	if (typeof transporter === "object" && typeof transporter.send !== "function" || typeof transporter === "string") {
+		if (typeof transporter === "string" || transporter instanceof URL || readOption(transporter, "url")) {
+			options = resolveTransportOptions(transporter, true);
+			delete options.url;
+			delete options.service;
+		} else options = normalizeTransportOptions(transporter);
+		if (readOption(options, "pool")) transporter = new SMTPPool(options);
+		else if (readOption(options, "sendmail")) transporter = new SendmailTransport(options);
+		else if (readOption(options, "streamTransport")) transporter = new StreamTransport(options);
+		else if (readOption(options, "jsonTransport")) transporter = new JSONTransport(options);
+		else if (readOption(options, "SES")) {
 			const ses = options.SES;
 			if (ses.ses && ses.aws) {
 				const error = /* @__PURE__ */ new Error("Using legacy SES configuration, expecting @aws-sdk/client-sesv2, see https://nodemailer.com/transports/ses");
@@ -12059,4 +9358,85 @@ function createTransport(transporter, defaults) {
 	}
 	return new Mail(transporter, options, defaults);
 }
-export { createTransport };
+function createTestAccount(apiUrl, callback) {
+	let promise;
+	if (!callback && typeof apiUrl === "function") {
+		callback = apiUrl;
+		apiUrl = false;
+	}
+	if (!callback) promise = new Promise((resolve, reject) => {
+		callback = callbackPromise(resolve, reject);
+	});
+	const done = callback;
+	if (etherealCache() && testAccount) {
+		setImmediate(() => done(null, testAccount));
+		return promise;
+	}
+	apiUrl = apiUrl || etherealApi();
+	const chunks = [];
+	let chunklen = 0;
+	const requestHeaders = {};
+	const requestBody = {
+		requestor: name,
+		version
+	};
+	const apiKey = etherealApiKey();
+	if (apiKey) requestHeaders.Authorization = "Bearer " + apiKey;
+	const fetchOptions = {
+		contentType: "application/json",
+		method: "POST",
+		headers: requestHeaders,
+		body: Buffer.from(JSON.stringify(requestBody))
+	};
+	if (/^https:/i.test(apiUrl)) fetchOptions.tls = { rejectUnauthorized: true };
+	const req = nmfetch(apiUrl + "/user", fetchOptions);
+	req.on("readable", () => {
+		let chunk;
+		while ((chunk = req.read()) !== null) {
+			chunks.push(chunk);
+			chunklen += chunk.length;
+		}
+	});
+	req.once("error", (err) => done(err));
+	req.once("end", () => {
+		const res = Buffer.concat(chunks, chunklen);
+		let data;
+		try {
+			data = JSON.parse(res.toString());
+		} catch (E) {
+			return done(E);
+		}
+		if (data.status !== "success" || data.error) return done(new Error(data.error || "Request failed"));
+		delete data.status;
+		testAccount = data;
+		done(null, testAccount);
+	});
+	return promise;
+}
+/**
+* Resolves the Ethereal web URL for a message sent through an Ethereal test account
+*
+* @param info Result object of sendMail()
+* @returns URL of the message in the Ethereal web interface, or false if the response does not carry one
+*/
+function getTestMessageUrl(info) {
+	if (!info || !info.response) return false;
+	const infoProps = /* @__PURE__ */ new Map();
+	const response = info.response.toString();
+	if (response.length > 2 && response.charAt(response.length - 1) === "]") {
+		const open = response.indexOf("[", response.lastIndexOf("]", response.length - 2) + 1);
+		if (open >= 0 && open < response.length - 2) response.substring(open + 1, response.length - 1).replace(/\b([A-Z0-9]+)=([^\s]+)/g, (m, key, value) => {
+			infoProps.set(key, value);
+			return m;
+		});
+	}
+	if (infoProps.has("STATUS") && infoProps.has("MSGID")) return (testAccount && testAccount.web || etherealWeb()) + "/message/" + infoProps.get("MSGID");
+	return false;
+}
+var nodemailer = {
+	createTransport,
+	createTestAccount,
+	getTestMessageUrl
+};
+//#endregion
+export { nodemailer as t };

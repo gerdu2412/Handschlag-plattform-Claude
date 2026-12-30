@@ -1,6 +1,6 @@
 import { o as __toESM, t as __commonJSMin } from "../../_runtime.mjs";
 import { u as require_react } from "../@floating-ui/react-dom+[...].mjs";
-// node_modules/react/cjs/react-jsx-runtime.production.js
+//#region node_modules/react/cjs/react-jsx-runtime.production.js
 /**
 * @license React
 * react-jsx-runtime.production.js
@@ -12,6 +12,7 @@ import { u as require_react } from "../@floating-ui/react-dom+[...].mjs";
 */
 var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
+	var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
 	function jsxProd(type, config, maybeKey) {
 		var key = null;
 		void 0 !== maybeKey && (key = "" + maybeKey);
@@ -29,19 +30,21 @@ var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((expor
 			props: maybeKey
 		};
 	}
-	exports.Fragment = Symbol.for("react.fragment");
+	exports.Fragment = REACT_FRAGMENT_TYPE;
 	exports.jsx = jsxProd;
 	exports.jsxs = jsxProd;
 }));
-// node_modules/react/jsx-runtime.js
+//#endregion
+//#region node_modules/react/jsx-runtime.js
 var require_jsx_runtime = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_jsx_runtime_production();
 }));
-// node_modules/@radix-ui/react-compose-refs/dist/index.mjs
+//#endregion
+//#region node_modules/@radix-ui/react-compose-refs/dist/index.mjs
 var import_jsx_runtime = require_jsx_runtime();
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
-var __defProp$5 = Object.defineProperty;
-var __name$5 = (target, value) => __defProp$5(target, "name", {
+var __defProp$3 = Object.defineProperty;
+var __name$3 = (target, value) => __defProp$3(target, "name", {
 	value,
 	configurable: true
 });
@@ -49,7 +52,7 @@ function setRef(ref, value) {
 	if (typeof ref === "function") return ref(value);
 	else if (ref !== null && ref !== void 0) ref.current = value;
 }
-__name$5(setRef, "setRef");
+__name$3(setRef, "setRef");
 function composeRefs(...refs) {
 	return (node) => {
 		let hasCleanup = false;
@@ -67,50 +70,18 @@ function composeRefs(...refs) {
 		};
 	};
 }
-__name$5(composeRefs, "composeRefs");
+__name$3(composeRefs, "composeRefs");
 function useComposedRefs(...refs) {
 	return import_react.useCallback(composeRefs(...refs), refs);
 }
-__name$5(useComposedRefs, "useComposedRefs");
-// node_modules/@radix-ui/utils/dist/type-checking.mjs
-var __defProp$4 = Object.defineProperty;
-var __name$4 = (target, value) => __defProp$4(target, "name", {
-	value,
-	configurable: true
-});
-function isFunction(value) {
-	return !(!value || "[object Function]" !== {}.toString.call(value));
-}
-__name$4(isFunction, "isFunction");
-function isPromiseLike(value) {
-	return typeof value === "object" && value !== null && "then" in value;
-}
-__name$4(isPromiseLike, "isPromiseLike");
-// node_modules/@radix-ui/utils/dist/react.mjs
-var __defProp$3 = Object.defineProperty;
-var __name$3 = (target, value) => __defProp$3(target, "name", {
-	value,
-	configurable: true
-});
-var use$1 = import_react[" use ".trim().toString()];
-var REACT_LAZY_TYPE = Symbol.for("react.lazy");
-function isLazyComponent(element) {
-	return element != null && typeof element === "object" && "$$typeof" in element && element.$$typeof === REACT_LAZY_TYPE && "_payload" in element && isPromiseLike(element._payload);
-}
-__name$3(isLazyComponent, "isLazyComponent");
-function useUnwrappedLazy(value) {
-	let unwrapped = value;
-	while (isLazyComponent(unwrapped) && typeof use$1 === "function") unwrapped = use$1(unwrapped._payload);
-	return unwrapped;
-}
-__name$3(useUnwrappedLazy, "useUnwrappedLazy");
-// node_modules/@radix-ui/react-slot/dist/index.mjs
+__name$3(useComposedRefs, "useComposedRefs");
+//#endregion
+//#region node_modules/@radix-ui/react-slot/dist/index.mjs
 var __defProp$2 = Object.defineProperty;
 var __name$2 = (target, value) => __defProp$2(target, "name", {
 	value,
 	configurable: true
 });
-var use = import_react[" use ".trim().toString()];
 // @__NO_SIDE_EFFECTS__
 function createSlot(ownerName) {
 	const Slot2 = import_react.forwardRef((props, forwardedRef) => {
@@ -118,13 +89,13 @@ function createSlot(ownerName) {
 		let slottableElement = null;
 		let hasSlottable = false;
 		const newChildren = [];
-		children = useUnwrappedLazy(children);
+		if (isLazyComponent(children) && typeof use === "function") children = use(children._payload);
 		import_react.Children.forEach(children, (maybeSlottable) => {
 			if (isSlottable(maybeSlottable)) {
 				hasSlottable = true;
 				const slottable = maybeSlottable;
 				let child = "child" in slottable.props ? slottable.props.child : slottable.props.children;
-				while (isLazyComponent(child) && typeof use === "function") child = use(child._payload);
+				if (isLazyComponent(child) && typeof use === "function") child = use(child._payload);
 				slottableElement = getSlottableElementFromSlottable(slottable, child);
 				newChildren.push(slottableElement?.props?.children);
 			} else newChildren.push(maybeSlottable);
@@ -157,8 +128,9 @@ function createSlottable(ownerName) {
 __name$2(createSlottable, "createSlottable");
 var getSlottableElementFromSlottable = /* @__PURE__ */ __name$2((slottable, child) => {
 	if ("child" in slottable.props) {
-		if (!import_react.isValidElement(child)) return null;
-		return import_react.cloneElement(child, void 0, slottable.props.children(child.props.children));
+		const child2 = slottable.props.child;
+		if (!import_react.isValidElement(child2)) return null;
+		return import_react.cloneElement(child2, void 0, slottable.props.children(child2.props.children));
 	}
 	return import_react.isValidElement(child) ? child : null;
 }, "getSlottableElementFromSlottable");
@@ -179,7 +151,6 @@ function mergeProps(slotProps, childProps) {
 			...childPropValue
 		};
 		else if (propName === "className") overrideProps[propName] = [slotPropValue, childPropValue].filter(Boolean).join(" ");
-		else if (propName === "aria-describedby") overrideProps[propName] = concatAriaDescribedby(childPropValue, slotPropValue);
 	}
 	return {
 		...slotProps,
@@ -201,22 +172,24 @@ function isSlottable(child) {
 	return import_react.isValidElement(child) && typeof child.type === "function" && "__radixId" in child.type && child.type.__radixId === SLOTTABLE_IDENTIFIER;
 }
 __name$2(isSlottable, "isSlottable");
-function concatAriaDescribedby(...values) {
-	const ids = /* @__PURE__ */ new Set();
-	for (const value of values) {
-		if (typeof value !== "string") continue;
-		for (const id of String(value).trim().split(/\s+/)) if (id) ids.add(id);
-	}
-	return ids.size > 0 ? Array.from(ids).join(" ") : void 0;
+var REACT_LAZY_TYPE = Symbol.for("react.lazy");
+function isLazyComponent(element) {
+	return element != null && typeof element === "object" && "$$typeof" in element && element.$$typeof === REACT_LAZY_TYPE && "_payload" in element && isPromiseLike(element._payload);
 }
-__name$2(concatAriaDescribedby, "concatAriaDescribedby");
+__name$2(isLazyComponent, "isLazyComponent");
+function isPromiseLike(value) {
+	return typeof value === "object" && value !== null && "then" in value;
+}
+__name$2(isPromiseLike, "isPromiseLike");
 var createSlotError = /* @__PURE__ */ __name$2((ownerName) => {
 	return `${ownerName} failed to slot onto its children. Expected a single React element child or \`Slottable\`.`;
 }, "createSlotError");
 var createSlottableError = /* @__PURE__ */ __name$2((ownerName) => {
 	return `${ownerName} failed to slot onto its \`Slottable\`. Expected \`Slottable\` to receive a single React element child.`;
 }, "createSlottableError");
-// node_modules/@radix-ui/react-context/dist/index.mjs
+var use = import_react[" use ".trim().toString()];
+//#endregion
+//#region node_modules/@radix-ui/react-context/dist/index.mjs
 var __defProp$1 = Object.defineProperty;
 var __name$1 = (target, value) => __defProp$1(target, "name", {
 	value,
@@ -229,7 +202,7 @@ function createContext2(rootComponentName, defaultContext) {
 	const Provider = /* @__PURE__ */ __name$1((props) => {
 		const { children, ...context } = props;
 		const value = import_react.useMemo(() => context, Object.values(context));
-		return /* @__PURE__ */ import_jsx_runtime.jsx(Context.Provider, {
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Context.Provider, {
 			value,
 			children
 		});
@@ -259,7 +232,7 @@ function createContextScope(scopeName, createContextScopeDeps = []) {
 			const { scope, children, ...context } = props;
 			const Context = scope?.[scopeName]?.[index] || BaseContext;
 			const value = import_react.useMemo(() => context, Object.values(context));
-			return /* @__PURE__ */ import_jsx_runtime.jsx(Context.Provider, {
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Context.Provider, {
 				value,
 				children
 			});
@@ -317,9 +290,8 @@ function composeContextScopes(...scopes) {
 	return createScope;
 }
 __name$1(composeContextScopes, "composeContextScopes");
-// node_modules/@radix-ui/react-use-layout-effect/dist/index.mjs
-var useLayoutEffect2 = globalThis?.document ? import_react.useLayoutEffect : () => {};
-// node_modules/@radix-ui/react-collection/dist/index.mjs
+//#endregion
+//#region node_modules/@radix-ui/react-collection/dist/index.mjs
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", {
 	value,
@@ -337,7 +309,7 @@ function createCollection(name) {
 		const { scope, children } = props;
 		const ref = import_react.useRef(null);
 		const itemMap = import_react.useRef(/* @__PURE__ */ new Map()).current;
-		return /* @__PURE__ */ import_jsx_runtime.jsx(CollectionProviderImpl, {
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionProviderImpl, {
 			scope,
 			itemMap,
 			collectionRef: ref,
@@ -350,7 +322,7 @@ function createCollection(name) {
 	const CollectionSlot = import_react.forwardRef((props, forwardedRef) => {
 		const { scope, children } = props;
 		const composedRefs = useComposedRefs(forwardedRef, useCollectionContext(COLLECTION_SLOT_NAME, scope).collectionRef);
-		return /* @__PURE__ */ import_jsx_runtime.jsx(CollectionSlotImpl, {
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionSlotImpl, {
 			ref: composedRefs,
 			children
 		});
@@ -371,7 +343,7 @@ function createCollection(name) {
 			});
 			return () => void context.itemMap.delete(ref);
 		});
-		return /* @__PURE__ */ import_jsx_runtime.jsx(CollectionItemSlotImpl, {
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionItemSlotImpl, {
 			[ITEM_DATA_ATTR]: "",
 			ref: composedRefs,
 			children
@@ -411,31 +383,40 @@ var OrderedDict = class _OrderedDict extends Map {
 		__instanciated.set(this, true);
 	}
 	set(key, value) {
-		if (__instanciated.get(this) && !this.has(key)) this.#keys.push(key);
+		if (__instanciated.get(this)) if (this.has(key)) this.#keys[this.#keys.indexOf(key)] = key;
+		else this.#keys.push(key);
 		super.set(key, value);
 		return this;
 	}
-	/**
-	* Sets a key-value pair so that it ends up at the given index.
-	* - Existing keys are moved
-	* - Negative indices count from the end of the resulting dictionary, so
-	*   inserting at -1 makes the item the last one, -2 the second to last, etc.
-	* - Out-of-range indices are clamped
-	*/
 	insert(index, key, value) {
 		const has = this.has(key);
-		const finalSize = has ? this.size : this.size + 1;
+		const length = this.#keys.length;
 		const relativeIndex = toSafeInteger(index);
-		const targetIndex = relativeIndex >= 0 ? Math.min(relativeIndex, finalSize - 1) : Math.max(finalSize + relativeIndex, 0);
-		if (has ? this.#keys.indexOf(key) === targetIndex : targetIndex === this.size) {
+		let actualIndex = relativeIndex >= 0 ? relativeIndex : length + relativeIndex;
+		const safeIndex = actualIndex < 0 || actualIndex >= length ? -1 : actualIndex;
+		if (safeIndex === this.size || has && safeIndex === this.size - 1 || safeIndex === -1) {
 			this.set(key, value);
 			return this;
 		}
-		const keys = this.#keys.filter((existingKey) => existingKey !== key);
-		keys.splice(targetIndex, 0, key);
-		const entries = keys.map((entryKey) => [entryKey, entryKey === key ? value : this.get(entryKey)]);
-		this.clear();
-		for (const [entryKey, entryValue] of entries) this.set(entryKey, entryValue);
+		const size = this.size + (has ? 0 : 1);
+		if (relativeIndex < 0) actualIndex++;
+		const keys = [...this.#keys];
+		let nextValue;
+		let shouldSkip = false;
+		for (let i = actualIndex; i < size; i++) if (actualIndex === i) {
+			let nextKey = keys[i];
+			if (keys[i] === key) nextKey = keys[i + 1];
+			if (has) this.delete(key);
+			nextValue = this.get(nextKey);
+			this.set(key, value);
+		} else {
+			if (!shouldSkip && keys[i - 1] === key) shouldSkip = true;
+			const currentKey = keys[shouldSkip ? i : i - 1];
+			const currentValue = nextValue;
+			nextValue = this.get(currentKey);
+			this.delete(currentKey);
+			this.set(currentKey, currentValue);
+		}
 		return this;
 	}
 	with(index, key, value) {
@@ -454,9 +435,7 @@ var OrderedDict = class _OrderedDict extends Map {
 	setBefore(key, newKey, value) {
 		const index = this.#keys.indexOf(key);
 		if (index === -1) return this;
-		const currentIndex = this.#keys.indexOf(newKey);
-		const targetIndex = currentIndex !== -1 && currentIndex < index ? index - 1 : index;
-		return this.insert(targetIndex, newKey, value);
+		return this.insert(index, newKey, value);
 	}
 	after(key) {
 		let index = this.#keys.indexOf(key);
@@ -470,9 +449,7 @@ var OrderedDict = class _OrderedDict extends Map {
 	setAfter(key, newKey, value) {
 		const index = this.#keys.indexOf(key);
 		if (index === -1) return this;
-		const currentIndex = this.#keys.indexOf(newKey);
-		const targetIndex = currentIndex !== -1 && currentIndex <= index ? index : index + 1;
-		return this.insert(targetIndex, newKey, value);
+		return this.insert(index + 1, newKey, value);
 	}
 	first() {
 		return this.entryAt(0);
@@ -575,12 +552,10 @@ var OrderedDict = class _OrderedDict extends Map {
 	}
 	reduce(...args) {
 		const [callbackfn, initialValue] = args;
-		const hasInitialValue = args.length > 1;
-		if (!hasInitialValue && this.size === 0) throw new TypeError("Reduce of empty OrderedDict with no initial value");
 		let index = 0;
-		let accumulator = initialValue;
+		let accumulator = initialValue ?? this.at(0);
 		for (const entry of this) {
-			if (index === 0 && !hasInitialValue) accumulator = entry;
+			if (index === 0 && args.length === 1) accumulator = entry;
 			else accumulator = Reflect.apply(callbackfn, this, [
 				accumulator,
 				entry,
@@ -593,12 +568,10 @@ var OrderedDict = class _OrderedDict extends Map {
 	}
 	reduceRight(...args) {
 		const [callbackfn, initialValue] = args;
-		const hasInitialValue = args.length > 1;
-		if (!hasInitialValue && this.size === 0) throw new TypeError("Reduce of empty OrderedDict with no initial value");
-		let accumulator = initialValue;
+		let accumulator = initialValue ?? this.at(-1);
 		for (let index = this.size - 1; index >= 0; index--) {
-			const entry = this.entryAt(index);
-			if (index === this.size - 1 && !hasInitialValue) accumulator = entry;
+			const entry = this.at(index);
+			if (index === this.size - 1 && args.length === 1) accumulator = entry;
 			else accumulator = Reflect.apply(callbackfn, this, [
 				accumulator,
 				entry,
@@ -608,30 +581,7 @@ var OrderedDict = class _OrderedDict extends Map {
 		}
 		return accumulator;
 	}
-	/**
-	* Sorts the dictionary in place. This method mutates the dictionary and
-	* returns a reference to the same object
-	*
-	* @param compareFn Function used to determine the order of the elements. It
-	* is expected to return a negative value if the first argument is less than
-	* the second argument, zero if they're equal, and a positive value otherwise.
-	*/
-	sort(compareFn) {
-		if (typeof compareFn !== "function") throw new TypeError(`OrderedDict.sort requires a compare function`);
-		const entries = [...this.entries()].sort(compareFn);
-		this.clear();
-		for (const [key, value] of entries) this.set(key, value);
-		return this;
-	}
-	/**
-	* Returns a copy of the dictionary with its elements sorted.
-	*
-	* @param compareFn Function used to determine the order of the elements. It
-	* is expected to return a negative value if the first argument is less than
-	* the second argument, zero if they're equal, and a positive value otherwise.
-	*/
 	toSorted(compareFn) {
-		if (typeof compareFn !== "function") throw new TypeError(`OrderedDict.toSorted requires a compare function`);
 		const entries = [...this.entries()].sort(compareFn);
 		return new _OrderedDict(entries);
 	}
@@ -651,7 +601,15 @@ var OrderedDict = class _OrderedDict extends Map {
 	}
 	slice(start, end) {
 		const result = new _OrderedDict();
-		for (const key of this.#keys.slice(start, end)) result.set(key, this.get(key));
+		let stop = this.size - 1;
+		if (start === void 0) return result;
+		if (start < 0) start = start + this.size;
+		if (end !== void 0 && end > 0) stop = end - 1;
+		for (let index = start; index <= stop; index++) {
+			const key = this.keyAt(index);
+			const element = this.get(key);
+			result.set(key, element);
+		}
 		return result;
 	}
 	every(predicate, thisArg) {
@@ -700,45 +658,37 @@ __name(toSafeInteger, "toSafeInteger");
 function createCollection2(name) {
 	const PROVIDER_NAME = name + "CollectionProvider";
 	const [createCollectionContext, createCollectionScope] = /* @__PURE__ */ createContextScope(PROVIDER_NAME);
-	const [CollectionStableContextProvider, useStableCollectionContext] = createCollectionContext(PROVIDER_NAME);
-	CollectionStableContextProvider.displayName = name + "CollectionStableContextProvider";
-	const [CollectionStatefulContextProvider, useStatefulCollectionContext] = createCollectionContext(PROVIDER_NAME);
-	CollectionStatefulContextProvider.displayName = name + "CollectionStatefulContextProvider";
+	const [CollectionContextProvider, useCollectionContext] = createCollectionContext(PROVIDER_NAME, {
+		collectionElement: null,
+		collectionRef: { current: null },
+		collectionRefObject: { current: null },
+		itemMap: new OrderedDict(),
+		setItemMap: /* @__PURE__ */ __name(() => void 0, "setItemMap")
+	});
 	const CollectionProvider = /* @__PURE__ */ __name(({ state, ...props }) => {
-		return state ? /* @__PURE__ */ import_jsx_runtime.jsx(CollectionProviderImpl, {
+		return state ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionProviderImpl, {
 			...props,
 			state
-		}) : /* @__PURE__ */ import_jsx_runtime.jsx(CollectionInit, { ...props });
+		}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionInit, { ...props });
 	}, "CollectionProvider");
 	CollectionProvider.displayName = PROVIDER_NAME;
 	const CollectionInit = /* @__PURE__ */ __name((props) => {
 		const state = useInitCollection();
-		return /* @__PURE__ */ import_jsx_runtime.jsx(CollectionProviderImpl, {
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionProviderImpl, {
 			...props,
 			state
 		});
 	}, "CollectionInit");
-	CollectionInit.displayName = name + "CollectionInit";
+	CollectionInit.displayName = PROVIDER_NAME + "Init";
 	const CollectionProviderImpl = /* @__PURE__ */ __name((props) => {
 		const { scope, children, state } = props;
 		const ref = import_react.useRef(null);
 		const [collectionElement, setCollectionElement] = import_react.useState(null);
 		const composeRefs = useComposedRefs(ref, setCollectionElement);
-		const [collection, setCollection] = state;
-		const registryRef = import_react.useRef(new OrderedDict());
-		const getCollection = import_react.useCallback(() => {
-			const registry = registryRef.current;
-			if (!isInDocumentOrder(registry)) registry.sort(sortByDocumentPosition);
-			return registry;
-		}, []);
+		const [itemMap, setItemMap] = state;
 		import_react.useEffect(() => {
 			if (!collectionElement) return;
-			const observer = getChildListObserver(() => {
-				setCollection((map) => {
-					const sorted = map.toSorted(sortByDocumentPosition);
-					return sorted.some(([key], index) => map.keyAt(index) !== key) ? sorted : map;
-				});
-			});
+			const observer = getChildListObserver(() => {});
 			observer.observe(collectionElement, {
 				childList: true,
 				subtree: true
@@ -746,29 +696,24 @@ function createCollection2(name) {
 			return () => {
 				observer.disconnect();
 			};
-		}, [collectionElement, setCollection]);
-		return /* @__PURE__ */ import_jsx_runtime.jsx(CollectionStableContextProvider, {
+		}, [collectionElement]);
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionContextProvider, {
 			scope,
-			collectionElementRef: composeRefs,
-			collectionElementRefObject: ref,
-			getCollection,
-			setCollection,
-			registryRef,
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(CollectionStatefulContextProvider, {
-				scope,
-				collectionElement,
-				collection,
-				children
-			})
+			itemMap,
+			setItemMap,
+			collectionRef: composeRefs,
+			collectionRefObject: ref,
+			collectionElement,
+			children
 		});
 	}, "CollectionProviderImpl");
-	CollectionProviderImpl.displayName = name + "CollectionProviderImpl";
+	CollectionProviderImpl.displayName = PROVIDER_NAME + "Impl";
 	const COLLECTION_SLOT_NAME = name + "CollectionSlot";
 	const CollectionSlotImpl = /* @__PURE__ */ createSlot(COLLECTION_SLOT_NAME);
 	const CollectionSlot = import_react.forwardRef((props, forwardedRef) => {
 		const { scope, children } = props;
-		const composedRefs = useComposedRefs(forwardedRef, useStableCollectionContext(COLLECTION_SLOT_NAME, scope).collectionElementRef);
-		return /* @__PURE__ */ import_jsx_runtime.jsx(CollectionSlotImpl, {
+		const composedRefs = useComposedRefs(forwardedRef, useCollectionContext(COLLECTION_SLOT_NAME, scope).collectionRef);
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionSlotImpl, {
 			ref: composedRefs,
 			children
 		});
@@ -780,59 +725,41 @@ function createCollection2(name) {
 	const CollectionItemSlot = import_react.forwardRef((props, forwardedRef) => {
 		const { scope, children, ...itemData } = props;
 		const ref = import_react.useRef(null);
-		const { setCollection, registryRef } = useStableCollectionContext(ITEM_SLOT_NAME, scope);
+		const [element, setElement] = import_react.useState(null);
+		const composedRefs = useComposedRefs(forwardedRef, ref, setElement);
+		const { setItemMap } = useCollectionContext(ITEM_SLOT_NAME, scope);
 		const itemDataRef = import_react.useRef(itemData);
 		if (!shallowEqual(itemDataRef.current, itemData)) itemDataRef.current = itemData;
 		const memoizedItemData = itemDataRef.current;
-		const composedRefs = useComposedRefs(forwardedRef, import_react.useCallback((node) => {
-			const registry = registryRef.current;
-			if (node) registry.set(node, {
-				...itemDataRef.current,
-				element: node
-			});
-			else if (ref.current) registry.delete(ref.current);
-		}, [registryRef]), ref);
-		useLayoutEffect2(() => {
-			const node = ref.current;
-			const registry = registryRef.current;
-			if (node && registry.has(node)) registry.set(node, {
-				...memoizedItemData,
-				element: node
-			});
-		}, [memoizedItemData, registryRef]);
-		const registeredRef = import_react.useRef(null);
 		import_react.useEffect(() => {
-			const element = ref.current;
-			const registered = registeredRef.current;
-			if ((registered?.element ?? null) === element && (!element || registered?.itemData === memoizedItemData)) return;
-			registeredRef.current = element ? {
-				element,
-				itemData: memoizedItemData
-			} : null;
-			setCollection((map) => {
-				const next = new OrderedDict(map);
-				if (registered && registered.element !== element) next.delete(registered.element);
-				if (element) next.set(element, {
-					...memoizedItemData,
+			const itemData2 = memoizedItemData;
+			setItemMap((map) => {
+				if (!element) return map;
+				if (!map.has(element)) {
+					map.set(element, {
+						...itemData2,
+						element
+					});
+					return map.toSorted(sortByDocumentPosition);
+				}
+				return map.set(element, {
+					...itemData2,
 					element
-				});
-				return next.sort(sortByDocumentPosition);
+				}).toSorted(sortByDocumentPosition);
 			});
-		});
-		import_react.useEffect(() => {
 			return () => {
-				const registered = registeredRef.current;
-				registeredRef.current = null;
-				if (!registered) return;
-				setCollection((map) => {
-					if (!map.has(registered.element)) return map;
-					const next = new OrderedDict(map);
-					next.delete(registered.element);
-					return next;
+				setItemMap((map) => {
+					if (!element || !map.has(element)) return map;
+					map.delete(element);
+					return new OrderedDict(map);
 				});
 			};
-		}, [setCollection]);
-		return /* @__PURE__ */ import_jsx_runtime.jsx(CollectionItemSlotImpl, {
+		}, [
+			element,
+			memoizedItemData,
+			setItemMap
+		]);
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CollectionItemSlotImpl, {
 			[ITEM_DATA_ATTR]: "",
 			ref: composedRefs,
 			children
@@ -844,15 +771,10 @@ function createCollection2(name) {
 	}
 	__name(useInitCollection, "useInitCollection");
 	function useCollection(scope) {
-		const { collection } = useStatefulCollectionContext(name + "CollectionConsumer", scope);
-		return collection;
+		const { itemMap } = useCollectionContext(name + "CollectionConsumer", scope);
+		return itemMap;
 	}
 	__name(useCollection, "useCollection");
-	function useGetCollection(scope) {
-		const { getCollection } = useStableCollectionContext(name + "CollectionConsumer", scope);
-		return getCollection;
-	}
-	__name(useGetCollection, "useGetCollection");
 	return [{
 		Provider: CollectionProvider,
 		Slot: CollectionSlot,
@@ -860,7 +782,6 @@ function createCollection2(name) {
 	}, {
 		createCollectionScope,
 		useCollection,
-		useGetCollection,
 		useInitCollection
 	}];
 }
@@ -883,18 +804,6 @@ function isElementPreceding(a, b) {
 	return !!(b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_PRECEDING);
 }
 __name(isElementPreceding, "isElementPreceding");
-function isInDocumentOrder(dict) {
-	let previous;
-	for (const element of dict.keys()) {
-		if (previous) {
-			const position = previous.compareDocumentPosition(element);
-			if (!(position & Node.DOCUMENT_POSITION_DISCONNECTED) && position & Node.DOCUMENT_POSITION_PRECEDING) return false;
-		}
-		previous = element;
-	}
-	return true;
-}
-__name(isInDocumentOrder, "isInDocumentOrder");
 function sortByDocumentPosition(a, b) {
 	return !a[1].element || !b[1].element ? 0 : isElementPreceding(a[1].element, b[1].element) ? -1 : 1;
 }
@@ -908,4 +817,5 @@ function getChildListObserver(callback) {
 	});
 }
 __name(getChildListObserver, "getChildListObserver");
-export { createSlot as a, require_jsx_runtime as c, Slot as i, useLayoutEffect2 as n, createSlottable as o, createContextScope as r, useComposedRefs as s, createCollection as t };
+//#endregion
+export { createSlottable as a, createSlot as i, createContextScope as n, useComposedRefs as o, Slot as r, require_jsx_runtime as s, createCollection as t };

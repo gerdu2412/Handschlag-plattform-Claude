@@ -1,7 +1,690 @@
-import { a as quantile$1, c as tickIncrement, i as bisector, l as tickStep, n as ascending, o as quantileSorted, r as bisectRight, s as range, t as InternMap, u as ticks } from "./d3-array.mjs";
-import { i as value, n as piecewise, r as round, t as number$2 } from "./d3-interpolate.mjs";
-import { a as precisionPrefix, i as precisionFixed, n as formatPrefix, o as precisionRound, r as formatSpecifier, t as format } from "./d3-format.mjs";
-// node_modules/d3-time/dist/d3-time.mjs
+import { a as tickStep, c as bisector, i as tickIncrement, l as ascending, n as quantile$1, o as ticks, r as quantileSorted, s as bisectRight, t as range } from "./d3-array.mjs";
+import { i as number_default, n as round_default, r as value_default, t as piecewise } from "./d3-interpolate.mjs";
+import { a as formatPrefix, i as format, n as precisionPrefix_default, o as formatSpecifier, r as precisionFixed_default, t as precisionRound_default } from "./d3-format.mjs";
+//#region node_modules/internmap/src/index.js
+var InternMap = class extends Map {
+	constructor(entries, key = keyof) {
+		super();
+		Object.defineProperties(this, {
+			_intern: { value: /* @__PURE__ */ new Map() },
+			_key: { value: key }
+		});
+		if (entries != null) for (const [key, value] of entries) this.set(key, value);
+	}
+	get(key) {
+		return super.get(intern_get(this, key));
+	}
+	has(key) {
+		return super.has(intern_get(this, key));
+	}
+	set(key, value) {
+		return super.set(intern_set(this, key), value);
+	}
+	delete(key) {
+		return super.delete(intern_delete(this, key));
+	}
+};
+function intern_get({ _intern, _key }, value) {
+	const key = _key(value);
+	return _intern.has(key) ? _intern.get(key) : value;
+}
+function intern_set({ _intern, _key }, value) {
+	const key = _key(value);
+	if (_intern.has(key)) return _intern.get(key);
+	_intern.set(key, value);
+	return value;
+}
+function intern_delete({ _intern, _key }, value) {
+	const key = _key(value);
+	if (_intern.has(key)) {
+		value = _intern.get(key);
+		_intern.delete(key);
+	}
+	return value;
+}
+function keyof(value) {
+	return value !== null && typeof value === "object" ? value.valueOf() : value;
+}
+//#endregion
+//#region node_modules/d3-scale/src/init.js
+function initRange(domain, range) {
+	switch (arguments.length) {
+		case 0: break;
+		case 1:
+			this.range(domain);
+			break;
+		default:
+			this.range(range).domain(domain);
+			break;
+	}
+	return this;
+}
+function initInterpolator(domain, interpolator) {
+	switch (arguments.length) {
+		case 0: break;
+		case 1:
+			if (typeof domain === "function") this.interpolator(domain);
+			else this.range(domain);
+			break;
+		default:
+			this.domain(domain);
+			if (typeof interpolator === "function") this.interpolator(interpolator);
+			else this.range(interpolator);
+			break;
+	}
+	return this;
+}
+//#endregion
+//#region node_modules/d3-scale/src/ordinal.js
+var implicit = Symbol("implicit");
+function ordinal() {
+	var index = new InternMap(), domain = [], range = [], unknown = implicit;
+	function scale(d) {
+		let i = index.get(d);
+		if (i === void 0) {
+			if (unknown !== implicit) return unknown;
+			index.set(d, i = domain.push(d) - 1);
+		}
+		return range[i % range.length];
+	}
+	scale.domain = function(_) {
+		if (!arguments.length) return domain.slice();
+		domain = [], index = new InternMap();
+		for (const value of _) {
+			if (index.has(value)) continue;
+			index.set(value, domain.push(value) - 1);
+		}
+		return scale;
+	};
+	scale.range = function(_) {
+		return arguments.length ? (range = Array.from(_), scale) : range.slice();
+	};
+	scale.unknown = function(_) {
+		return arguments.length ? (unknown = _, scale) : unknown;
+	};
+	scale.copy = function() {
+		return ordinal(domain, range).unknown(unknown);
+	};
+	initRange.apply(scale, arguments);
+	return scale;
+}
+//#endregion
+//#region node_modules/d3-scale/src/band.js
+function band() {
+	var scale = ordinal().unknown(void 0), domain = scale.domain, ordinalRange = scale.range, r0 = 0, r1 = 1, step, bandwidth, round = false, paddingInner = 0, paddingOuter = 0, align = .5;
+	delete scale.unknown;
+	function rescale() {
+		var n = domain().length, reverse = r1 < r0, start = reverse ? r1 : r0, stop = reverse ? r0 : r1;
+		step = (stop - start) / Math.max(1, n - paddingInner + paddingOuter * 2);
+		if (round) step = Math.floor(step);
+		start += (stop - start - step * (n - paddingInner)) * align;
+		bandwidth = step * (1 - paddingInner);
+		if (round) start = Math.round(start), bandwidth = Math.round(bandwidth);
+		var values = range(n).map(function(i) {
+			return start + step * i;
+		});
+		return ordinalRange(reverse ? values.reverse() : values);
+	}
+	scale.domain = function(_) {
+		return arguments.length ? (domain(_), rescale()) : domain();
+	};
+	scale.range = function(_) {
+		return arguments.length ? ([r0, r1] = _, r0 = +r0, r1 = +r1, rescale()) : [r0, r1];
+	};
+	scale.rangeRound = function(_) {
+		return [r0, r1] = _, r0 = +r0, r1 = +r1, round = true, rescale();
+	};
+	scale.bandwidth = function() {
+		return bandwidth;
+	};
+	scale.step = function() {
+		return step;
+	};
+	scale.round = function(_) {
+		return arguments.length ? (round = !!_, rescale()) : round;
+	};
+	scale.padding = function(_) {
+		return arguments.length ? (paddingInner = Math.min(1, paddingOuter = +_), rescale()) : paddingInner;
+	};
+	scale.paddingInner = function(_) {
+		return arguments.length ? (paddingInner = Math.min(1, _), rescale()) : paddingInner;
+	};
+	scale.paddingOuter = function(_) {
+		return arguments.length ? (paddingOuter = +_, rescale()) : paddingOuter;
+	};
+	scale.align = function(_) {
+		return arguments.length ? (align = Math.max(0, Math.min(1, _)), rescale()) : align;
+	};
+	scale.copy = function() {
+		return band(domain(), [r0, r1]).round(round).paddingInner(paddingInner).paddingOuter(paddingOuter).align(align);
+	};
+	return initRange.apply(rescale(), arguments);
+}
+function pointish(scale) {
+	var copy = scale.copy;
+	scale.padding = scale.paddingOuter;
+	delete scale.paddingInner;
+	delete scale.paddingOuter;
+	scale.copy = function() {
+		return pointish(copy());
+	};
+	return scale;
+}
+function point() {
+	return pointish(band.apply(null, arguments).paddingInner(1));
+}
+//#endregion
+//#region node_modules/d3-scale/src/constant.js
+function constants(x) {
+	return function() {
+		return x;
+	};
+}
+//#endregion
+//#region node_modules/d3-scale/src/number.js
+function number$1(x) {
+	return +x;
+}
+//#endregion
+//#region node_modules/d3-scale/src/continuous.js
+var unit = [0, 1];
+function identity$1(x) {
+	return x;
+}
+function normalize(a, b) {
+	return (b -= a = +a) ? function(x) {
+		return (x - a) / b;
+	} : constants(isNaN(b) ? NaN : .5);
+}
+function clamper(a, b) {
+	var t;
+	if (a > b) t = a, a = b, b = t;
+	return function(x) {
+		return Math.max(a, Math.min(b, x));
+	};
+}
+function bimap(domain, range, interpolate) {
+	var d0 = domain[0], d1 = domain[1], r0 = range[0], r1 = range[1];
+	if (d1 < d0) d0 = normalize(d1, d0), r0 = interpolate(r1, r0);
+	else d0 = normalize(d0, d1), r0 = interpolate(r0, r1);
+	return function(x) {
+		return r0(d0(x));
+	};
+}
+function polymap(domain, range, interpolate) {
+	var j = Math.min(domain.length, range.length) - 1, d = new Array(j), r = new Array(j), i = -1;
+	if (domain[j] < domain[0]) {
+		domain = domain.slice().reverse();
+		range = range.slice().reverse();
+	}
+	while (++i < j) {
+		d[i] = normalize(domain[i], domain[i + 1]);
+		r[i] = interpolate(range[i], range[i + 1]);
+	}
+	return function(x) {
+		var i = bisectRight(domain, x, 1, j) - 1;
+		return r[i](d[i](x));
+	};
+}
+function copy$1(source, target) {
+	return target.domain(source.domain()).range(source.range()).interpolate(source.interpolate()).clamp(source.clamp()).unknown(source.unknown());
+}
+function transformer$2() {
+	var domain = unit, range = unit, interpolate = value_default, transform, untransform, unknown, clamp = identity$1, piecewise, output, input;
+	function rescale() {
+		var n = Math.min(domain.length, range.length);
+		if (clamp !== identity$1) clamp = clamper(domain[0], domain[n - 1]);
+		piecewise = n > 2 ? polymap : bimap;
+		output = input = null;
+		return scale;
+	}
+	function scale(x) {
+		return x == null || isNaN(x = +x) ? unknown : (output || (output = piecewise(domain.map(transform), range, interpolate)))(transform(clamp(x)));
+	}
+	scale.invert = function(y) {
+		return clamp(untransform((input || (input = piecewise(range, domain.map(transform), number_default)))(y)));
+	};
+	scale.domain = function(_) {
+		return arguments.length ? (domain = Array.from(_, number$1), rescale()) : domain.slice();
+	};
+	scale.range = function(_) {
+		return arguments.length ? (range = Array.from(_), rescale()) : range.slice();
+	};
+	scale.rangeRound = function(_) {
+		return range = Array.from(_), interpolate = round_default, rescale();
+	};
+	scale.clamp = function(_) {
+		return arguments.length ? (clamp = _ ? true : identity$1, rescale()) : clamp !== identity$1;
+	};
+	scale.interpolate = function(_) {
+		return arguments.length ? (interpolate = _, rescale()) : interpolate;
+	};
+	scale.unknown = function(_) {
+		return arguments.length ? (unknown = _, scale) : unknown;
+	};
+	return function(t, u) {
+		transform = t, untransform = u;
+		return rescale();
+	};
+}
+function continuous() {
+	return transformer$2()(identity$1, identity$1);
+}
+//#endregion
+//#region node_modules/d3-scale/src/tickFormat.js
+function tickFormat(start, stop, count, specifier) {
+	var step = tickStep(start, stop, count), precision;
+	specifier = formatSpecifier(specifier == null ? ",f" : specifier);
+	switch (specifier.type) {
+		case "s":
+			var value = Math.max(Math.abs(start), Math.abs(stop));
+			if (specifier.precision == null && !isNaN(precision = precisionPrefix_default(step, value))) specifier.precision = precision;
+			return formatPrefix(specifier, value);
+		case "":
+		case "e":
+		case "g":
+		case "p":
+		case "r":
+			if (specifier.precision == null && !isNaN(precision = precisionRound_default(step, Math.max(Math.abs(start), Math.abs(stop))))) specifier.precision = precision - (specifier.type === "e");
+			break;
+		case "f":
+		case "%":
+			if (specifier.precision == null && !isNaN(precision = precisionFixed_default(step))) specifier.precision = precision - (specifier.type === "%") * 2;
+			break;
+	}
+	return format(specifier);
+}
+//#endregion
+//#region node_modules/d3-scale/src/linear.js
+function linearish(scale) {
+	var domain = scale.domain;
+	scale.ticks = function(count) {
+		var d = domain();
+		return ticks(d[0], d[d.length - 1], count == null ? 10 : count);
+	};
+	scale.tickFormat = function(count, specifier) {
+		var d = domain();
+		return tickFormat(d[0], d[d.length - 1], count == null ? 10 : count, specifier);
+	};
+	scale.nice = function(count) {
+		if (count == null) count = 10;
+		var d = domain();
+		var i0 = 0;
+		var i1 = d.length - 1;
+		var start = d[i0];
+		var stop = d[i1];
+		var prestep;
+		var step;
+		var maxIter = 10;
+		if (stop < start) {
+			step = start, start = stop, stop = step;
+			step = i0, i0 = i1, i1 = step;
+		}
+		while (maxIter-- > 0) {
+			step = tickIncrement(start, stop, count);
+			if (step === prestep) {
+				d[i0] = start;
+				d[i1] = stop;
+				return domain(d);
+			} else if (step > 0) {
+				start = Math.floor(start / step) * step;
+				stop = Math.ceil(stop / step) * step;
+			} else if (step < 0) {
+				start = Math.ceil(start * step) / step;
+				stop = Math.floor(stop * step) / step;
+			} else break;
+			prestep = step;
+		}
+		return scale;
+	};
+	return scale;
+}
+function linear() {
+	var scale = continuous();
+	scale.copy = function() {
+		return copy$1(scale, linear());
+	};
+	initRange.apply(scale, arguments);
+	return linearish(scale);
+}
+//#endregion
+//#region node_modules/d3-scale/src/identity.js
+function identity(domain) {
+	var unknown;
+	function scale(x) {
+		return x == null || isNaN(x = +x) ? unknown : x;
+	}
+	scale.invert = scale;
+	scale.domain = scale.range = function(_) {
+		return arguments.length ? (domain = Array.from(_, number$1), scale) : domain.slice();
+	};
+	scale.unknown = function(_) {
+		return arguments.length ? (unknown = _, scale) : unknown;
+	};
+	scale.copy = function() {
+		return identity(domain).unknown(unknown);
+	};
+	domain = arguments.length ? Array.from(domain, number$1) : [0, 1];
+	return linearish(scale);
+}
+//#endregion
+//#region node_modules/d3-scale/src/nice.js
+function nice(domain, interval) {
+	domain = domain.slice();
+	var i0 = 0, i1 = domain.length - 1, x0 = domain[i0], x1 = domain[i1], t;
+	if (x1 < x0) {
+		t = i0, i0 = i1, i1 = t;
+		t = x0, x0 = x1, x1 = t;
+	}
+	domain[i0] = interval.floor(x0);
+	domain[i1] = interval.ceil(x1);
+	return domain;
+}
+//#endregion
+//#region node_modules/d3-scale/src/log.js
+function transformLog(x) {
+	return Math.log(x);
+}
+function transformExp(x) {
+	return Math.exp(x);
+}
+function transformLogn(x) {
+	return -Math.log(-x);
+}
+function transformExpn(x) {
+	return -Math.exp(-x);
+}
+function pow10(x) {
+	return isFinite(x) ? +("1e" + x) : x < 0 ? 0 : x;
+}
+function powp(base) {
+	return base === 10 ? pow10 : base === Math.E ? Math.exp : (x) => Math.pow(base, x);
+}
+function logp(base) {
+	return base === Math.E ? Math.log : base === 10 && Math.log10 || base === 2 && Math.log2 || (base = Math.log(base), (x) => Math.log(x) / base);
+}
+function reflect(f) {
+	return (x, k) => -f(-x, k);
+}
+function loggish(transform) {
+	const scale = transform(transformLog, transformExp);
+	const domain = scale.domain;
+	let base = 10;
+	let logs;
+	let pows;
+	function rescale() {
+		logs = logp(base), pows = powp(base);
+		if (domain()[0] < 0) {
+			logs = reflect(logs), pows = reflect(pows);
+			transform(transformLogn, transformExpn);
+		} else transform(transformLog, transformExp);
+		return scale;
+	}
+	scale.base = function(_) {
+		return arguments.length ? (base = +_, rescale()) : base;
+	};
+	scale.domain = function(_) {
+		return arguments.length ? (domain(_), rescale()) : domain();
+	};
+	scale.ticks = (count) => {
+		const d = domain();
+		let u = d[0];
+		let v = d[d.length - 1];
+		const r = v < u;
+		if (r) [u, v] = [v, u];
+		let i = logs(u);
+		let j = logs(v);
+		let k;
+		let t;
+		const n = count == null ? 10 : +count;
+		let z = [];
+		if (!(base % 1) && j - i < n) {
+			i = Math.floor(i), j = Math.ceil(j);
+			if (u > 0) for (; i <= j; ++i) for (k = 1; k < base; ++k) {
+				t = i < 0 ? k / pows(-i) : k * pows(i);
+				if (t < u) continue;
+				if (t > v) break;
+				z.push(t);
+			}
+			else for (; i <= j; ++i) for (k = base - 1; k >= 1; --k) {
+				t = i > 0 ? k / pows(-i) : k * pows(i);
+				if (t < u) continue;
+				if (t > v) break;
+				z.push(t);
+			}
+			if (z.length * 2 < n) z = ticks(u, v, n);
+		} else z = ticks(i, j, Math.min(j - i, n)).map(pows);
+		return r ? z.reverse() : z;
+	};
+	scale.tickFormat = (count, specifier) => {
+		if (count == null) count = 10;
+		if (specifier == null) specifier = base === 10 ? "s" : ",";
+		if (typeof specifier !== "function") {
+			if (!(base % 1) && (specifier = formatSpecifier(specifier)).precision == null) specifier.trim = true;
+			specifier = format(specifier);
+		}
+		if (count === Infinity) return specifier;
+		const k = Math.max(1, base * count / scale.ticks().length);
+		return (d) => {
+			let i = d / pows(Math.round(logs(d)));
+			if (i * base < base - .5) i *= base;
+			return i <= k ? specifier(d) : "";
+		};
+	};
+	scale.nice = () => {
+		return domain(nice(domain(), {
+			floor: (x) => pows(Math.floor(logs(x))),
+			ceil: (x) => pows(Math.ceil(logs(x)))
+		}));
+	};
+	return scale;
+}
+function log() {
+	const scale = loggish(transformer$2()).domain([1, 10]);
+	scale.copy = () => copy$1(scale, log()).base(scale.base());
+	initRange.apply(scale, arguments);
+	return scale;
+}
+//#endregion
+//#region node_modules/d3-scale/src/symlog.js
+function transformSymlog(c) {
+	return function(x) {
+		return Math.sign(x) * Math.log1p(Math.abs(x / c));
+	};
+}
+function transformSymexp(c) {
+	return function(x) {
+		return Math.sign(x) * Math.expm1(Math.abs(x)) * c;
+	};
+}
+function symlogish(transform) {
+	var c = 1, scale = transform(transformSymlog(c), transformSymexp(c));
+	scale.constant = function(_) {
+		return arguments.length ? transform(transformSymlog(c = +_), transformSymexp(c)) : c;
+	};
+	return linearish(scale);
+}
+function symlog() {
+	var scale = symlogish(transformer$2());
+	scale.copy = function() {
+		return copy$1(scale, symlog()).constant(scale.constant());
+	};
+	return initRange.apply(scale, arguments);
+}
+//#endregion
+//#region node_modules/d3-scale/src/pow.js
+function transformPow(exponent) {
+	return function(x) {
+		return x < 0 ? -Math.pow(-x, exponent) : Math.pow(x, exponent);
+	};
+}
+function transformSqrt(x) {
+	return x < 0 ? -Math.sqrt(-x) : Math.sqrt(x);
+}
+function transformSquare(x) {
+	return x < 0 ? -x * x : x * x;
+}
+function powish(transform) {
+	var scale = transform(identity$1, identity$1), exponent = 1;
+	function rescale() {
+		return exponent === 1 ? transform(identity$1, identity$1) : exponent === .5 ? transform(transformSqrt, transformSquare) : transform(transformPow(exponent), transformPow(1 / exponent));
+	}
+	scale.exponent = function(_) {
+		return arguments.length ? (exponent = +_, rescale()) : exponent;
+	};
+	return linearish(scale);
+}
+function pow() {
+	var scale = powish(transformer$2());
+	scale.copy = function() {
+		return copy$1(scale, pow()).exponent(scale.exponent());
+	};
+	initRange.apply(scale, arguments);
+	return scale;
+}
+function sqrt() {
+	return pow.apply(null, arguments).exponent(.5);
+}
+//#endregion
+//#region node_modules/d3-scale/src/radial.js
+function square(x) {
+	return Math.sign(x) * x * x;
+}
+function unsquare(x) {
+	return Math.sign(x) * Math.sqrt(Math.abs(x));
+}
+function radial() {
+	var squared = continuous(), range = [0, 1], round = false, unknown;
+	function scale(x) {
+		var y = unsquare(squared(x));
+		return isNaN(y) ? unknown : round ? Math.round(y) : y;
+	}
+	scale.invert = function(y) {
+		return squared.invert(square(y));
+	};
+	scale.domain = function(_) {
+		return arguments.length ? (squared.domain(_), scale) : squared.domain();
+	};
+	scale.range = function(_) {
+		return arguments.length ? (squared.range((range = Array.from(_, number$1)).map(square)), scale) : range.slice();
+	};
+	scale.rangeRound = function(_) {
+		return scale.range(_).round(true);
+	};
+	scale.round = function(_) {
+		return arguments.length ? (round = !!_, scale) : round;
+	};
+	scale.clamp = function(_) {
+		return arguments.length ? (squared.clamp(_), scale) : squared.clamp();
+	};
+	scale.unknown = function(_) {
+		return arguments.length ? (unknown = _, scale) : unknown;
+	};
+	scale.copy = function() {
+		return radial(squared.domain(), range).round(round).clamp(squared.clamp()).unknown(unknown);
+	};
+	initRange.apply(scale, arguments);
+	return linearish(scale);
+}
+//#endregion
+//#region node_modules/d3-scale/src/quantile.js
+function quantile() {
+	var domain = [], range = [], thresholds = [], unknown;
+	function rescale() {
+		var i = 0, n = Math.max(1, range.length);
+		thresholds = new Array(n - 1);
+		while (++i < n) thresholds[i - 1] = quantileSorted(domain, i / n);
+		return scale;
+	}
+	function scale(x) {
+		return x == null || isNaN(x = +x) ? unknown : range[bisectRight(thresholds, x)];
+	}
+	scale.invertExtent = function(y) {
+		var i = range.indexOf(y);
+		return i < 0 ? [NaN, NaN] : [i > 0 ? thresholds[i - 1] : domain[0], i < thresholds.length ? thresholds[i] : domain[domain.length - 1]];
+	};
+	scale.domain = function(_) {
+		if (!arguments.length) return domain.slice();
+		domain = [];
+		for (let d of _) if (d != null && !isNaN(d = +d)) domain.push(d);
+		domain.sort(ascending);
+		return rescale();
+	};
+	scale.range = function(_) {
+		return arguments.length ? (range = Array.from(_), rescale()) : range.slice();
+	};
+	scale.unknown = function(_) {
+		return arguments.length ? (unknown = _, scale) : unknown;
+	};
+	scale.quantiles = function() {
+		return thresholds.slice();
+	};
+	scale.copy = function() {
+		return quantile().domain(domain).range(range).unknown(unknown);
+	};
+	return initRange.apply(scale, arguments);
+}
+//#endregion
+//#region node_modules/d3-scale/src/quantize.js
+function quantize() {
+	var x0 = 0, x1 = 1, n = 1, domain = [.5], range = [0, 1], unknown;
+	function scale(x) {
+		return x != null && x <= x ? range[bisectRight(domain, x, 0, n)] : unknown;
+	}
+	function rescale() {
+		var i = -1;
+		domain = new Array(n);
+		while (++i < n) domain[i] = ((i + 1) * x1 - (i - n) * x0) / (n + 1);
+		return scale;
+	}
+	scale.domain = function(_) {
+		return arguments.length ? ([x0, x1] = _, x0 = +x0, x1 = +x1, rescale()) : [x0, x1];
+	};
+	scale.range = function(_) {
+		return arguments.length ? (n = (range = Array.from(_)).length - 1, rescale()) : range.slice();
+	};
+	scale.invertExtent = function(y) {
+		var i = range.indexOf(y);
+		return i < 0 ? [NaN, NaN] : i < 1 ? [x0, domain[0]] : i >= n ? [domain[n - 1], x1] : [domain[i - 1], domain[i]];
+	};
+	scale.unknown = function(_) {
+		return arguments.length ? (unknown = _, scale) : scale;
+	};
+	scale.thresholds = function() {
+		return domain.slice();
+	};
+	scale.copy = function() {
+		return quantize().domain([x0, x1]).range(range).unknown(unknown);
+	};
+	return initRange.apply(linearish(scale), arguments);
+}
+//#endregion
+//#region node_modules/d3-scale/src/threshold.js
+function threshold() {
+	var domain = [.5], range = [0, 1], unknown, n = 1;
+	function scale(x) {
+		return x != null && x <= x ? range[bisectRight(domain, x, 0, n)] : unknown;
+	}
+	scale.domain = function(_) {
+		return arguments.length ? (domain = Array.from(_), n = Math.min(domain.length, range.length - 1), scale) : domain.slice();
+	};
+	scale.range = function(_) {
+		return arguments.length ? (range = Array.from(_), n = Math.min(domain.length, range.length - 1), scale) : range.slice();
+	};
+	scale.invertExtent = function(y) {
+		var i = range.indexOf(y);
+		return [domain[i - 1], domain[i]];
+	};
+	scale.unknown = function(_) {
+		return arguments.length ? (unknown = _, scale) : unknown;
+	};
+	scale.copy = function() {
+		return threshold().domain(domain).range(range).unknown(unknown);
+	};
+	return initRange.apply(scale, arguments);
+}
+//#endregion
+//#region node_modules/d3-time/src/interval.js
 var t0 = /* @__PURE__ */ new Date();
 var t1 = /* @__PURE__ */ new Date();
 function timeInterval(floori, offseti, count, field) {
@@ -36,10 +719,8 @@ function timeInterval(floori, offseti, count, field) {
 		return timeInterval((date) => {
 			if (date >= date) while (floori(date), !test(date)) date.setTime(date - 1);
 		}, (date, step) => {
-			if (date >= date) {
-				if (step < 0) while (++step <= 0) while (offseti(date, -1), !test(date));
-				else while (--step >= 0) while (offseti(date, 1), !test(date));
-			}
+			if (date >= date) if (step < 0) while (++step <= 0) while (offseti(date, -1), !test(date));
+			else while (--step >= 0) while (offseti(date, 1), !test(date));
 		});
 	};
 	if (count) {
@@ -55,6 +736,8 @@ function timeInterval(floori, offseti, count, field) {
 	}
 	return interval;
 }
+//#endregion
+//#region node_modules/d3-time/src/millisecond.js
 var millisecond = timeInterval(() => {}, (date, step) => {
 	date.setTime(+date + step);
 }, (start, end) => {
@@ -73,6 +756,8 @@ millisecond.every = (k) => {
 	});
 };
 millisecond.range;
+//#endregion
+//#region node_modules/d3-time/src/duration.js
 var durationSecond = 1e3;
 var durationMinute = durationSecond * 60;
 var durationHour = durationMinute * 60;
@@ -80,6 +765,8 @@ var durationDay = durationHour * 24;
 var durationWeek = durationDay * 7;
 var durationMonth = durationDay * 30;
 var durationYear = durationDay * 365;
+//#endregion
+//#region node_modules/d3-time/src/second.js
 var second = timeInterval((date) => {
 	date.setTime(date - date.getMilliseconds());
 }, (date, step) => {
@@ -90,6 +777,8 @@ var second = timeInterval((date) => {
 	return date.getUTCSeconds();
 });
 second.range;
+//#endregion
+//#region node_modules/d3-time/src/minute.js
 var timeMinute = timeInterval((date) => {
 	date.setTime(date - date.getMilliseconds() - date.getSeconds() * durationSecond);
 }, (date, step) => {
@@ -110,6 +799,8 @@ var utcMinute = timeInterval((date) => {
 	return date.getUTCMinutes();
 });
 utcMinute.range;
+//#endregion
+//#region node_modules/d3-time/src/hour.js
 var timeHour = timeInterval((date) => {
 	date.setTime(date - date.getMilliseconds() - date.getSeconds() * durationSecond - date.getMinutes() * durationMinute);
 }, (date, step) => {
@@ -130,6 +821,8 @@ var utcHour = timeInterval((date) => {
 	return date.getUTCHours();
 });
 utcHour.range;
+//#endregion
+//#region node_modules/d3-time/src/day.js
 var timeDay = timeInterval((date) => date.setHours(0, 0, 0, 0), (date, step) => date.setDate(date.getDate() + step), (start, end) => (end - start - (end.getTimezoneOffset() - start.getTimezoneOffset()) * durationMinute) / durationDay, (date) => date.getDate() - 1);
 timeDay.range;
 var utcDay = timeInterval((date) => {
@@ -152,6 +845,8 @@ var unixDay = timeInterval((date) => {
 	return Math.floor(date / durationDay);
 });
 unixDay.range;
+//#endregion
+//#region node_modules/d3-time/src/week.js
 function timeWeekday(i) {
 	return timeInterval((date) => {
 		date.setDate(date.getDate() - (date.getDay() + 7 - i) % 7);
@@ -200,6 +895,8 @@ utcWednesday.range;
 utcThursday.range;
 utcFriday.range;
 utcSaturday.range;
+//#endregion
+//#region node_modules/d3-time/src/month.js
 var timeMonth = timeInterval((date) => {
 	date.setDate(1);
 	date.setHours(0, 0, 0, 0);
@@ -222,6 +919,8 @@ var utcMonth = timeInterval((date) => {
 	return date.getUTCMonth();
 });
 utcMonth.range;
+//#endregion
+//#region node_modules/d3-time/src/year.js
 var timeYear = timeInterval((date) => {
 	date.setMonth(0, 1);
 	date.setHours(0, 0, 0, 0);
@@ -262,6 +961,8 @@ utcYear.every = (k) => {
 	});
 };
 utcYear.range;
+//#endregion
+//#region node_modules/d3-time/src/ticks.js
 function ticker(year, month, week, day, hour, minute) {
 	const tickIntervals = [
 		[
@@ -374,7 +1075,8 @@ function ticker(year, month, week, day, hour, minute) {
 }
 var [utcTicks, utcTickInterval] = ticker(utcYear, utcMonth, utcSunday, unixDay, utcHour, utcMinute);
 var [timeTicks, timeTickInterval] = ticker(timeYear, timeMonth, timeSunday, timeDay, timeHour, timeMinute);
-// node_modules/d3-time-format/dist/d3-time-format.mjs
+//#endregion
+//#region node_modules/d3-time-format/src/locale.js
 function localDate(d) {
 	if (0 <= d.y && d.y < 100) {
 		var date = new Date(-1, d.m, d.d, d.H, d.M, d.S, d.L);
@@ -922,10 +1624,11 @@ function formatUnixTimestamp(d) {
 function formatUnixTimestampSeconds(d) {
 	return Math.floor(+d / 1e3);
 }
+//#endregion
+//#region node_modules/d3-time-format/src/defaultLocale.js
 var locale;
 var timeFormat;
 var utcFormat;
-var utcParse;
 defaultLocale({
 	dateTime: "%x, %X",
 	date: "%-m/%-d/%Y",
@@ -983,617 +1686,16 @@ function defaultLocale(definition) {
 	timeFormat = locale.format;
 	locale.parse;
 	utcFormat = locale.utcFormat;
-	utcParse = locale.utcParse;
+	locale.utcParse;
 	return locale;
 }
-var isoSpecifier = "%Y-%m-%dT%H:%M:%S.%LZ";
-Date.prototype.toISOString || utcFormat(isoSpecifier);
-+/* @__PURE__ */ new Date("2000-01-01T00:00:00.000Z") || utcParse(isoSpecifier);
-// node_modules/d3-scale/dist/d3-scale.mjs
-function initRange(domain, range) {
-	switch (arguments.length) {
-		case 0: break;
-		case 1:
-			this.range(domain);
-			break;
-		default: this.range(range).domain(domain);
-	}
-	return this;
-}
-function initInterpolator(domain, interpolator) {
-	switch (arguments.length) {
-		case 0: break;
-		case 1:
-			if (typeof domain === "function") this.interpolator(domain);
-			else this.range(domain);
-			break;
-		default:
-			this.domain(domain);
-			if (typeof interpolator === "function") this.interpolator(interpolator);
-			else this.range(interpolator);
-	}
-	return this;
-}
-var implicit = Symbol("implicit");
-function ordinal() {
-	var index = new InternMap(), domain = [], range = [], unknown = implicit;
-	function scale(d) {
-		let i = index.get(d);
-		if (i === void 0) {
-			if (unknown !== implicit) return unknown;
-			index.set(d, i = domain.push(d) - 1);
-		}
-		return range[i % range.length];
-	}
-	scale.domain = function(_) {
-		if (!arguments.length) return domain.slice();
-		domain = [], index = new InternMap();
-		for (const value of _) {
-			if (index.has(value)) continue;
-			index.set(value, domain.push(value) - 1);
-		}
-		return scale;
-	};
-	scale.range = function(_) {
-		return arguments.length ? (range = Array.from(_), scale) : range.slice();
-	};
-	scale.unknown = function(_) {
-		return arguments.length ? (unknown = _, scale) : unknown;
-	};
-	scale.copy = function() {
-		return ordinal(domain, range).unknown(unknown);
-	};
-	initRange.apply(scale, arguments);
-	return scale;
-}
-function band() {
-	var scale = ordinal().unknown(void 0), domain = scale.domain, ordinalRange = scale.range, r0 = 0, r1 = 1, step, bandwidth, round = false, paddingInner = 0, paddingOuter = 0, align = .5;
-	delete scale.unknown;
-	function rescale() {
-		var n = domain().length, reverse = r1 < r0, start = reverse ? r1 : r0, stop = reverse ? r0 : r1;
-		step = (stop - start) / Math.max(1, n - paddingInner + paddingOuter * 2);
-		if (round) step = Math.floor(step);
-		start += (stop - start - step * (n - paddingInner)) * align;
-		bandwidth = step * (1 - paddingInner);
-		if (round) start = Math.round(start), bandwidth = Math.round(bandwidth);
-		var values = range(n).map(function(i) {
-			return start + step * i;
-		});
-		return ordinalRange(reverse ? values.reverse() : values);
-	}
-	scale.domain = function(_) {
-		return arguments.length ? (domain(_), rescale()) : domain();
-	};
-	scale.range = function(_) {
-		return arguments.length ? ([r0, r1] = _, r0 = +r0, r1 = +r1, rescale()) : [r0, r1];
-	};
-	scale.rangeRound = function(_) {
-		return [r0, r1] = _, r0 = +r0, r1 = +r1, round = true, rescale();
-	};
-	scale.bandwidth = function() {
-		return bandwidth;
-	};
-	scale.step = function() {
-		return step;
-	};
-	scale.round = function(_) {
-		return arguments.length ? (round = !!_, rescale()) : round;
-	};
-	scale.padding = function(_) {
-		return arguments.length ? (paddingInner = Math.min(1, paddingOuter = +_), rescale()) : paddingInner;
-	};
-	scale.paddingInner = function(_) {
-		return arguments.length ? (paddingInner = Math.min(1, _), rescale()) : paddingInner;
-	};
-	scale.paddingOuter = function(_) {
-		return arguments.length ? (paddingOuter = +_, rescale()) : paddingOuter;
-	};
-	scale.align = function(_) {
-		return arguments.length ? (align = Math.max(0, Math.min(1, _)), rescale()) : align;
-	};
-	scale.copy = function() {
-		return band(domain(), [r0, r1]).round(round).paddingInner(paddingInner).paddingOuter(paddingOuter).align(align);
-	};
-	return initRange.apply(rescale(), arguments);
-}
-function pointish(scale) {
-	var copy = scale.copy;
-	scale.padding = scale.paddingOuter;
-	delete scale.paddingInner;
-	delete scale.paddingOuter;
-	scale.copy = function() {
-		return pointish(copy());
-	};
-	return scale;
-}
-function point() {
-	return pointish(band.apply(null, arguments).paddingInner(1));
-}
-function constants(x) {
-	return function() {
-		return x;
-	};
-}
-function number$1(x) {
-	return +x;
-}
-var unit = [0, 1];
-function identity$1(x) {
-	return x;
-}
-function normalize(a, b) {
-	return (b -= a = +a) ? function(x) {
-		return (x - a) / b;
-	} : constants(isNaN(b) ? NaN : .5);
-}
-function clamper(a, b) {
-	var t;
-	if (a > b) t = a, a = b, b = t;
-	return function(x) {
-		return Math.max(a, Math.min(b, x));
-	};
-}
-function bimap(domain, range, interpolate) {
-	var d0 = domain[0], d1 = domain[1], r0 = range[0], r1 = range[1];
-	if (d1 < d0) d0 = normalize(d1, d0), r0 = interpolate(r1, r0);
-	else d0 = normalize(d0, d1), r0 = interpolate(r0, r1);
-	return function(x) {
-		return r0(d0(x));
-	};
-}
-function polymap(domain, range, interpolate) {
-	var j = Math.min(domain.length, range.length) - 1, d = new Array(j), r = new Array(j), i = -1;
-	if (domain[j] < domain[0]) {
-		domain = domain.slice().reverse();
-		range = range.slice().reverse();
-	}
-	while (++i < j) {
-		d[i] = normalize(domain[i], domain[i + 1]);
-		r[i] = interpolate(range[i], range[i + 1]);
-	}
-	return function(x) {
-		var i = bisectRight(domain, x, 1, j) - 1;
-		return r[i](d[i](x));
-	};
-}
-function copy$1(source, target) {
-	return target.domain(source.domain()).range(source.range()).interpolate(source.interpolate()).clamp(source.clamp()).unknown(source.unknown());
-}
-function transformer$2() {
-	var domain = unit, range = unit, interpolate$1 = value, transform, untransform, unknown, clamp = identity$1, piecewise, output, input;
-	function rescale() {
-		var n = Math.min(domain.length, range.length);
-		if (clamp !== identity$1) clamp = clamper(domain[0], domain[n - 1]);
-		piecewise = n > 2 ? polymap : bimap;
-		output = input = null;
-		return scale;
-	}
-	function scale(x) {
-		return x == null || isNaN(x = +x) ? unknown : (output || (output = piecewise(domain.map(transform), range, interpolate$1)))(transform(clamp(x)));
-	}
-	scale.invert = function(y) {
-		return clamp(untransform((input || (input = piecewise(range, domain.map(transform), number$2)))(y)));
-	};
-	scale.domain = function(_) {
-		return arguments.length ? (domain = Array.from(_, number$1), rescale()) : domain.slice();
-	};
-	scale.range = function(_) {
-		return arguments.length ? (range = Array.from(_), rescale()) : range.slice();
-	};
-	scale.rangeRound = function(_) {
-		return range = Array.from(_), interpolate$1 = round, rescale();
-	};
-	scale.clamp = function(_) {
-		return arguments.length ? (clamp = _ ? true : identity$1, rescale()) : clamp !== identity$1;
-	};
-	scale.interpolate = function(_) {
-		return arguments.length ? (interpolate$1 = _, rescale()) : interpolate$1;
-	};
-	scale.unknown = function(_) {
-		return arguments.length ? (unknown = _, scale) : unknown;
-	};
-	return function(t, u) {
-		transform = t, untransform = u;
-		return rescale();
-	};
-}
-function continuous() {
-	return transformer$2()(identity$1, identity$1);
-}
-function tickFormat(start, stop, count, specifier) {
-	var step = tickStep(start, stop, count), precision;
-	specifier = formatSpecifier(specifier == null ? ",f" : specifier);
-	switch (specifier.type) {
-		case "s":
-			var value = Math.max(Math.abs(start), Math.abs(stop));
-			if (specifier.precision == null && !isNaN(precision = precisionPrefix(step, value))) specifier.precision = precision;
-			return formatPrefix(specifier, value);
-		case "":
-		case "e":
-		case "g":
-		case "p":
-		case "r":
-			if (specifier.precision == null && !isNaN(precision = precisionRound(step, Math.max(Math.abs(start), Math.abs(stop))))) specifier.precision = precision - (specifier.type === "e");
-			break;
-		case "f":
-		case "%": if (specifier.precision == null && !isNaN(precision = precisionFixed(step))) specifier.precision = precision - (specifier.type === "%") * 2;
-	}
-	return format(specifier);
-}
-function linearish(scale) {
-	var domain = scale.domain;
-	scale.ticks = function(count) {
-		var d = domain();
-		return ticks(d[0], d[d.length - 1], count == null ? 10 : count);
-	};
-	scale.tickFormat = function(count, specifier) {
-		var d = domain();
-		return tickFormat(d[0], d[d.length - 1], count == null ? 10 : count, specifier);
-	};
-	scale.nice = function(count) {
-		if (count == null) count = 10;
-		var d = domain();
-		var i0 = 0;
-		var i1 = d.length - 1;
-		var start = d[i0];
-		var stop = d[i1];
-		var prestep;
-		var step;
-		var maxIter = 10;
-		if (stop < start) {
-			step = start, start = stop, stop = step;
-			step = i0, i0 = i1, i1 = step;
-		}
-		while (maxIter-- > 0) {
-			step = tickIncrement(start, stop, count);
-			if (step === prestep) {
-				d[i0] = start;
-				d[i1] = stop;
-				return domain(d);
-			} else if (step > 0) {
-				start = Math.floor(start / step) * step;
-				stop = Math.ceil(stop / step) * step;
-			} else if (step < 0) {
-				start = Math.ceil(start * step) / step;
-				stop = Math.floor(stop * step) / step;
-			} else break;
-			prestep = step;
-		}
-		return scale;
-	};
-	return scale;
-}
-function linear() {
-	var scale = continuous();
-	scale.copy = function() {
-		return copy$1(scale, linear());
-	};
-	initRange.apply(scale, arguments);
-	return linearish(scale);
-}
-function identity(domain) {
-	var unknown;
-	function scale(x) {
-		return x == null || isNaN(x = +x) ? unknown : x;
-	}
-	scale.invert = scale;
-	scale.domain = scale.range = function(_) {
-		return arguments.length ? (domain = Array.from(_, number$1), scale) : domain.slice();
-	};
-	scale.unknown = function(_) {
-		return arguments.length ? (unknown = _, scale) : unknown;
-	};
-	scale.copy = function() {
-		return identity(domain).unknown(unknown);
-	};
-	domain = arguments.length ? Array.from(domain, number$1) : [0, 1];
-	return linearish(scale);
-}
-function nice(domain, interval) {
-	domain = domain.slice();
-	var i0 = 0, i1 = domain.length - 1, x0 = domain[i0], x1 = domain[i1], t;
-	if (x1 < x0) {
-		t = i0, i0 = i1, i1 = t;
-		t = x0, x0 = x1, x1 = t;
-	}
-	domain[i0] = interval.floor(x0);
-	domain[i1] = interval.ceil(x1);
-	return domain;
-}
-function transformLog(x) {
-	return Math.log(x);
-}
-function transformExp(x) {
-	return Math.exp(x);
-}
-function transformLogn(x) {
-	return -Math.log(-x);
-}
-function transformExpn(x) {
-	return -Math.exp(-x);
-}
-function pow10(x) {
-	return isFinite(x) ? +("1e" + x) : x < 0 ? 0 : x;
-}
-function powp(base) {
-	return base === 10 ? pow10 : base === Math.E ? Math.exp : (x) => Math.pow(base, x);
-}
-function logp(base) {
-	return base === Math.E ? Math.log : base === 10 && Math.log10 || base === 2 && Math.log2 || (base = Math.log(base), (x) => Math.log(x) / base);
-}
-function reflect(f) {
-	return (x, k) => -f(-x, k);
-}
-function loggish(transform) {
-	const scale = transform(transformLog, transformExp);
-	const domain = scale.domain;
-	let base = 10;
-	let logs;
-	let pows;
-	function rescale() {
-		logs = logp(base), pows = powp(base);
-		if (domain()[0] < 0) {
-			logs = reflect(logs), pows = reflect(pows);
-			transform(transformLogn, transformExpn);
-		} else transform(transformLog, transformExp);
-		return scale;
-	}
-	scale.base = function(_) {
-		return arguments.length ? (base = +_, rescale()) : base;
-	};
-	scale.domain = function(_) {
-		return arguments.length ? (domain(_), rescale()) : domain();
-	};
-	scale.ticks = (count) => {
-		const d = domain();
-		let u = d[0];
-		let v = d[d.length - 1];
-		const r = v < u;
-		if (r) [u, v] = [v, u];
-		let i = logs(u);
-		let j = logs(v);
-		let k;
-		let t;
-		const n = count == null ? 10 : +count;
-		let z = [];
-		if (!(base % 1) && j - i < n) {
-			i = Math.floor(i), j = Math.ceil(j);
-			if (u > 0) for (; i <= j; ++i) for (k = 1; k < base; ++k) {
-				t = i < 0 ? k / pows(-i) : k * pows(i);
-				if (t < u) continue;
-				if (t > v) break;
-				z.push(t);
-			}
-			else for (; i <= j; ++i) for (k = base - 1; k >= 1; --k) {
-				t = i > 0 ? k / pows(-i) : k * pows(i);
-				if (t < u) continue;
-				if (t > v) break;
-				z.push(t);
-			}
-			if (z.length * 2 < n) z = ticks(u, v, n);
-		} else z = ticks(i, j, Math.min(j - i, n)).map(pows);
-		return r ? z.reverse() : z;
-	};
-	scale.tickFormat = (count, specifier) => {
-		if (count == null) count = 10;
-		if (specifier == null) specifier = base === 10 ? "s" : ",";
-		if (typeof specifier !== "function") {
-			if (!(base % 1) && (specifier = formatSpecifier(specifier)).precision == null) specifier.trim = true;
-			specifier = format(specifier);
-		}
-		if (count === 1e400) return specifier;
-		const k = Math.max(1, base * count / scale.ticks().length);
-		return (d) => {
-			let i = d / pows(Math.round(logs(d)));
-			if (i * base < base - .5) i *= base;
-			return i <= k ? specifier(d) : "";
-		};
-	};
-	scale.nice = () => {
-		return domain(nice(domain(), {
-			floor: (x) => pows(Math.floor(logs(x))),
-			ceil: (x) => pows(Math.ceil(logs(x)))
-		}));
-	};
-	return scale;
-}
-function log() {
-	const scale = loggish(transformer$2()).domain([1, 10]);
-	scale.copy = () => copy$1(scale, log()).base(scale.base());
-	initRange.apply(scale, arguments);
-	return scale;
-}
-function transformSymlog(c) {
-	return function(x) {
-		return Math.sign(x) * Math.log1p(Math.abs(x / c));
-	};
-}
-function transformSymexp(c) {
-	return function(x) {
-		return Math.sign(x) * Math.expm1(Math.abs(x)) * c;
-	};
-}
-function symlogish(transform) {
-	var c = 1, scale = transform(transformSymlog(c), transformSymexp(c));
-	scale.constant = function(_) {
-		return arguments.length ? transform(transformSymlog(c = +_), transformSymexp(c)) : c;
-	};
-	return linearish(scale);
-}
-function symlog() {
-	var scale = symlogish(transformer$2());
-	scale.copy = function() {
-		return copy$1(scale, symlog()).constant(scale.constant());
-	};
-	return initRange.apply(scale, arguments);
-}
-function transformPow(exponent) {
-	return function(x) {
-		return x < 0 ? -Math.pow(-x, exponent) : Math.pow(x, exponent);
-	};
-}
-function transformSqrt(x) {
-	return x < 0 ? -Math.sqrt(-x) : Math.sqrt(x);
-}
-function transformSquare(x) {
-	return x < 0 ? -x * x : x * x;
-}
-function powish(transform) {
-	var scale = transform(identity$1, identity$1), exponent = 1;
-	function rescale() {
-		return exponent === 1 ? transform(identity$1, identity$1) : exponent === .5 ? transform(transformSqrt, transformSquare) : transform(transformPow(exponent), transformPow(1 / exponent));
-	}
-	scale.exponent = function(_) {
-		return arguments.length ? (exponent = +_, rescale()) : exponent;
-	};
-	return linearish(scale);
-}
-function pow() {
-	var scale = powish(transformer$2());
-	scale.copy = function() {
-		return copy$1(scale, pow()).exponent(scale.exponent());
-	};
-	initRange.apply(scale, arguments);
-	return scale;
-}
-function sqrt() {
-	return pow.apply(null, arguments).exponent(.5);
-}
-function square(x) {
-	return Math.sign(x) * x * x;
-}
-function unsquare(x) {
-	return Math.sign(x) * Math.sqrt(Math.abs(x));
-}
-function radial() {
-	var squared = continuous(), range = [0, 1], round = false, unknown;
-	function scale(x) {
-		var y = unsquare(squared(x));
-		return isNaN(y) ? unknown : round ? Math.round(y) : y;
-	}
-	scale.invert = function(y) {
-		return squared.invert(square(y));
-	};
-	scale.domain = function(_) {
-		return arguments.length ? (squared.domain(_), scale) : squared.domain();
-	};
-	scale.range = function(_) {
-		return arguments.length ? (squared.range((range = Array.from(_, number$1)).map(square)), scale) : range.slice();
-	};
-	scale.rangeRound = function(_) {
-		return scale.range(_).round(true);
-	};
-	scale.round = function(_) {
-		return arguments.length ? (round = !!_, scale) : round;
-	};
-	scale.clamp = function(_) {
-		return arguments.length ? (squared.clamp(_), scale) : squared.clamp();
-	};
-	scale.unknown = function(_) {
-		return arguments.length ? (unknown = _, scale) : unknown;
-	};
-	scale.copy = function() {
-		return radial(squared.domain(), range).round(round).clamp(squared.clamp()).unknown(unknown);
-	};
-	initRange.apply(scale, arguments);
-	return linearish(scale);
-}
-function quantile() {
-	var domain = [], range = [], thresholds = [], unknown;
-	function rescale() {
-		var i = 0, n = Math.max(1, range.length);
-		thresholds = new Array(n - 1);
-		while (++i < n) thresholds[i - 1] = quantileSorted(domain, i / n);
-		return scale;
-	}
-	function scale(x) {
-		return x == null || isNaN(x = +x) ? unknown : range[bisectRight(thresholds, x)];
-	}
-	scale.invertExtent = function(y) {
-		var i = range.indexOf(y);
-		return i < 0 ? [NaN, NaN] : [i > 0 ? thresholds[i - 1] : domain[0], i < thresholds.length ? thresholds[i] : domain[domain.length - 1]];
-	};
-	scale.domain = function(_) {
-		if (!arguments.length) return domain.slice();
-		domain = [];
-		for (let d of _) if (d != null && !isNaN(d = +d)) domain.push(d);
-		domain.sort(ascending);
-		return rescale();
-	};
-	scale.range = function(_) {
-		return arguments.length ? (range = Array.from(_), rescale()) : range.slice();
-	};
-	scale.unknown = function(_) {
-		return arguments.length ? (unknown = _, scale) : unknown;
-	};
-	scale.quantiles = function() {
-		return thresholds.slice();
-	};
-	scale.copy = function() {
-		return quantile().domain(domain).range(range).unknown(unknown);
-	};
-	return initRange.apply(scale, arguments);
-}
-function quantize() {
-	var x0 = 0, x1 = 1, n = 1, domain = [.5], range = [0, 1], unknown;
-	function scale(x) {
-		return x != null && x <= x ? range[bisectRight(domain, x, 0, n)] : unknown;
-	}
-	function rescale() {
-		var i = -1;
-		domain = new Array(n);
-		while (++i < n) domain[i] = ((i + 1) * x1 - (i - n) * x0) / (n + 1);
-		return scale;
-	}
-	scale.domain = function(_) {
-		return arguments.length ? ([x0, x1] = _, x0 = +x0, x1 = +x1, rescale()) : [x0, x1];
-	};
-	scale.range = function(_) {
-		return arguments.length ? (n = (range = Array.from(_)).length - 1, rescale()) : range.slice();
-	};
-	scale.invertExtent = function(y) {
-		var i = range.indexOf(y);
-		return i < 0 ? [NaN, NaN] : i < 1 ? [x0, domain[0]] : i >= n ? [domain[n - 1], x1] : [domain[i - 1], domain[i]];
-	};
-	scale.unknown = function(_) {
-		return arguments.length ? (unknown = _, scale) : scale;
-	};
-	scale.thresholds = function() {
-		return domain.slice();
-	};
-	scale.copy = function() {
-		return quantize().domain([x0, x1]).range(range).unknown(unknown);
-	};
-	return initRange.apply(linearish(scale), arguments);
-}
-function threshold() {
-	var domain = [.5], range = [0, 1], unknown, n = 1;
-	function scale(x) {
-		return x != null && x <= x ? range[bisectRight(domain, x, 0, n)] : unknown;
-	}
-	scale.domain = function(_) {
-		return arguments.length ? (domain = Array.from(_), n = Math.min(domain.length, range.length - 1), scale) : domain.slice();
-	};
-	scale.range = function(_) {
-		return arguments.length ? (range = Array.from(_), n = Math.min(domain.length, range.length - 1), scale) : range.slice();
-	};
-	scale.invertExtent = function(y) {
-		var i = range.indexOf(y);
-		return [domain[i - 1], domain[i]];
-	};
-	scale.unknown = function(_) {
-		return arguments.length ? (unknown = _, scale) : unknown;
-	};
-	scale.copy = function() {
-		return threshold().domain(domain).range(range).unknown(unknown);
-	};
-	return initRange.apply(scale, arguments);
-}
+//#endregion
+//#region node_modules/d3-scale/src/time.js
 function date(t) {
 	return new Date(t);
 }
 function number(t) {
-	return t instanceof Date ? +t : Math.round(t);
+	return t instanceof Date ? +t : +/* @__PURE__ */ new Date(+t);
 }
 function calendar(ticks, tickInterval, year, month, week, day, hour, minute, second, format) {
 	var scale = continuous(), invert = scale.invert, domain = scale.domain;
@@ -1602,7 +1704,7 @@ function calendar(ticks, tickInterval, year, month, week, day, hour, minute, sec
 		return (second(date) < date ? formatMillisecond : minute(date) < date ? formatSecond : hour(date) < date ? formatMinute : day(date) < date ? formatHour : month(date) < date ? week(date) < date ? formatDay : formatWeek : year(date) < date ? formatMonth : formatYear)(date);
 	}
 	scale.invert = function(y) {
-		return new Date(Math.round(invert(y)));
+		return new Date(invert(y));
 	};
 	scale.domain = function(_) {
 		return arguments.length ? domain(Array.from(_, number)) : domain().map(date);
@@ -1627,9 +1729,13 @@ function calendar(ticks, tickInterval, year, month, week, day, hour, minute, sec
 function time() {
 	return initRange.apply(calendar(timeTicks, timeTickInterval, timeYear, timeMonth, timeSunday, timeDay, timeHour, timeMinute, second, timeFormat).domain([new Date(2e3, 0, 1), new Date(2e3, 0, 2)]), arguments);
 }
+//#endregion
+//#region node_modules/d3-scale/src/utcTime.js
 function utcTime() {
 	return initRange.apply(calendar(utcTicks, utcTickInterval, utcYear, utcMonth, utcSunday, utcDay, utcHour, utcMinute, second, utcFormat).domain([Date.UTC(2e3, 0, 1), Date.UTC(2e3, 0, 2)]), arguments);
 }
+//#endregion
+//#region node_modules/d3-scale/src/sequential.js
 function transformer$1() {
 	var x0 = 0, x1 = 1, t0, t1, k10, transform, interpolator = identity$1, clamp = false, unknown;
 	function scale(x) {
@@ -1650,8 +1756,8 @@ function transformer$1() {
 			return arguments.length ? ([r0, r1] = _, interpolator = interpolate(r0, r1), scale) : [interpolator(0), interpolator(1)];
 		};
 	}
-	scale.range = range(value);
-	scale.rangeRound = range(round);
+	scale.range = range(value_default);
+	scale.rangeRound = range(round_default);
 	scale.unknown = function(_) {
 		return arguments.length ? (unknown = _, scale) : unknown;
 	};
@@ -1694,6 +1800,8 @@ function sequentialPow() {
 function sequentialSqrt() {
 	return sequentialPow.apply(null, arguments).exponent(.5);
 }
+//#endregion
+//#region node_modules/d3-scale/src/sequentialQuantile.js
 function sequentialQuantile() {
 	var domain = [], interpolator = identity$1;
 	function scale(x) {
@@ -1720,10 +1828,12 @@ function sequentialQuantile() {
 	};
 	return initInterpolator.apply(scale, arguments);
 }
+//#endregion
+//#region node_modules/d3-scale/src/diverging.js
 function transformer() {
 	var x0 = 0, x1 = .5, x2 = 1, s = 1, t0, t1, t2, k10, k21, interpolator = identity$1, transform, clamp = false, unknown;
 	function scale(x) {
-		return x == null || isNaN(x = +x) ? unknown : (x = .5 + ((x = +transform(x)) - t1) * (s * x < s * t1 ? k10 : k21), interpolator(clamp ? Math.max(0, Math.min(1, x)) : x));
+		return isNaN(x = +x) ? unknown : (x = .5 + ((x = +transform(x)) - t1) * (s * x < s * t1 ? k10 : k21), interpolator(clamp ? Math.max(0, Math.min(1, x)) : x));
 	}
 	scale.domain = function(_) {
 		return arguments.length ? ([x0, x1, x2] = _, t0 = transform(x0 = +x0), t1 = transform(x1 = +x1), t2 = transform(x2 = +x2), k10 = t0 === t1 ? 0 : .5 / (t1 - t0), k21 = t1 === t2 ? 0 : .5 / (t2 - t1), s = t1 < t0 ? -1 : 1, scale) : [
@@ -1752,8 +1862,8 @@ function transformer() {
 			];
 		};
 	}
-	scale.range = range(value);
-	scale.rangeRound = range(round);
+	scale.range = range(value_default);
+	scale.rangeRound = range(round_default);
 	scale.unknown = function(_) {
 		return arguments.length ? (unknown = _, scale) : unknown;
 	};
@@ -1797,4 +1907,5 @@ function divergingPow() {
 function divergingSqrt() {
 	return divergingPow.apply(null, arguments).exponent(.5);
 }
-export { sqrt as C, time as D, tickFormat as E, utcTime as O, sequentialSymlog as S, threshold as T, sequential as _, divergingSqrt as a, sequentialQuantile as b, implicit as c, ordinal as d, point as f, radial as g, quantize as h, divergingPow as i, linear as l, quantile as m, diverging as n, divergingSymlog as o, pow as p, divergingLog as r, identity as s, band as t, log as u, sequentialLog as v, symlog as w, sequentialSqrt as x, sequentialPow as y };
+//#endregion
+export { linear as C, implicit as D, point as E, ordinal as O, identity as S, band as T, radial as _, divergingSymlog as a, symlog as b, sequentialLog as c, sequentialSymlog as d, utcTime as f, quantile as g, quantize as h, divergingSqrt as i, sequentialPow as l, threshold as m, divergingLog as n, sequentialQuantile as o, time as p, divergingPow as r, sequential as s, diverging as t, sequentialSqrt as u, pow as v, tickFormat as w, log as x, sqrt as y };

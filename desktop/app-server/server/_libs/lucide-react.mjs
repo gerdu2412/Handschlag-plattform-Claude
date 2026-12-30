@@ -1,6 +1,6 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "./@floating-ui/react-dom+[...].mjs";
-// node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.js
+//#region node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 /**
 * @license lucide-react v0.575.0 - ISC
@@ -11,7 +11,8 @@ var import_react = /* @__PURE__ */ __toESM(require_react());
 var mergeClasses = (...classes) => classes.filter((className, index, array) => {
 	return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
 }).join(" ").trim();
-// node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.js
+//#endregion
+//#region node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.js
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -19,7 +20,8 @@ var mergeClasses = (...classes) => classes.filter((className, index, array) => {
 * See the LICENSE file in the root directory of this source tree.
 */
 var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-// node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.js
+//#endregion
+//#region node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.js
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -27,7 +29,8 @@ var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLo
 * See the LICENSE file in the root directory of this source tree.
 */
 var toCamelCase = (string) => string.replace(/^([A-Z])|[\s-_]+(\w)/g, (match, p1, p2) => p2 ? p2.toUpperCase() : p1.toLowerCase());
-// node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.js
+//#endregion
+//#region node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.js
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -38,7 +41,8 @@ var toPascalCase = (string) => {
 	const camelCase = toCamelCase(string);
 	return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
 };
-// node_modules/lucide-react/dist/esm/defaultAttributes.js
+//#endregion
+//#region node_modules/lucide-react/dist/esm/defaultAttributes.js
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -56,7 +60,8 @@ var defaultAttributes = {
 	strokeLinecap: "round",
 	strokeLinejoin: "round"
 };
-// node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.js
+//#endregion
+//#region node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.js
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -67,14 +72,15 @@ var hasA11yProp = (props) => {
 	for (const prop in props) if (prop.startsWith("aria-") || prop === "role" || prop === "title") return true;
 	return false;
 };
-// node_modules/lucide-react/dist/esm/Icon.js
+//#endregion
+//#region node_modules/lucide-react/dist/esm/Icon.js
 /**
 * @license lucide-react v0.575.0 - ISC
 *
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var Icon = import_react.forwardRef(({ color = "currentColor", size = 24, strokeWidth = 2, absoluteStrokeWidth, className = "", children, iconNode, ...rest }, ref) => import_react.createElement("svg", {
+var Icon = (0, import_react.forwardRef)(({ color = "currentColor", size = 24, strokeWidth = 2, absoluteStrokeWidth, className = "", children, iconNode, ...rest }, ref) => (0, import_react.createElement)("svg", {
 	ref,
 	...defaultAttributes,
 	width: size,
@@ -84,8 +90,9 @@ var Icon = import_react.forwardRef(({ color = "currentColor", size = 24, strokeW
 	className: mergeClasses("lucide", className),
 	...!children && !hasA11yProp(rest) && { "aria-hidden": "true" },
 	...rest
-}, [...iconNode.map(([tag, attrs]) => import_react.createElement(tag, attrs)), ...Array.isArray(children) ? children : [children]]));
-// node_modules/lucide-react/dist/esm/createLucideIcon.js
+}, [...iconNode.map(([tag, attrs]) => (0, import_react.createElement)(tag, attrs)), ...Array.isArray(children) ? children : [children]]));
+//#endregion
+//#region node_modules/lucide-react/dist/esm/createLucideIcon.js
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -93,7 +100,7 @@ var Icon = import_react.forwardRef(({ color = "currentColor", size = 24, strokeW
 * See the LICENSE file in the root directory of this source tree.
 */
 var createLucideIcon = (iconName, iconNode) => {
-	const Component = import_react.forwardRef(({ className, ...props }, ref) => import_react.createElement(Icon, {
+	const Component = (0, import_react.forwardRef)(({ className, ...props }, ref) => (0, import_react.createElement)(Icon, {
 		ref,
 		iconNode,
 		className: mergeClasses(`lucide-${toKebabCase(toPascalCase(iconName))}`, `lucide-${iconName}`, className),
@@ -1706,4 +1713,5 @@ var X = createLucideIcon("x", [["path", {
 	d: "m6 6 12 12",
 	key: "d8bk6v"
 }]]);
+//#endregion
 export { FileDown as $, PenTool as A, MapPin as B, QrCode as C, PlugZap as D, Plug as E, PackageSearch as F, Inbox as G, LoaderCircle as H, Navigation as I, House as J, Image as K, Moon as L, Pause as M, PanelLeft as N, Play as O, Package as P, FilePenLine as Q, Mic as R, Receipt as S, ArrowRight as St, Plus as T, LayoutDashboard as U, Mail as V, Languages as W, FolderOpen as X, Hammer as Y, FileText as Z, Search as _, CalendarDays as _t, Truck as a, ClipboardList as at, RefreshCw as b, Bell as bt, Trash2 as c, ChevronUp as ct, Square as d, ChevronDown as dt, ExternalLink as et, Sparkles as f, Check as ft, Send as g, CalendarPlus as gt, Settings as h, Calendar as ht, User as i, Clock as it, PenLine as j, Phone as k, Sun as l, ChevronRight as lt, ShieldCheck as m, Camera as mt, WandSparkles as n, Copy as nt, TriangleAlert as o, Circle as ot, Shield as p, ChartColumn as pt, ImageUp as q, Users as r, CloudOff as rt, TrendingUp as s, CircleCheck as st, X as t, Download as tt, Star as u, ChevronLeft as ut, Save as v, Building2 as vt, Printer as w, RefreshCcw as x, Barcode as xt, RotateCcw as y, Bot as yt, Map as z };

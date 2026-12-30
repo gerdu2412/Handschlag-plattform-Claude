@@ -1,4 +1,4 @@
-// node_modules/iceberg-js/dist/index.mjs
+//#region node_modules/iceberg-js/dist/index.mjs
 var IcebergError = class extends Error {
 	constructor(message, opts) {
 		super(message);
@@ -494,7 +494,8 @@ var IcebergRestCatalog = class {
 		return this.tableOps.createTableIfNotExists(namespace, request);
 	}
 };
-// node_modules/@supabase/storage-js/dist/index.mjs
+//#endregion
+//#region node_modules/@supabase/storage-js/dist/index.mjs
 function _typeof(o) {
 	"@babel/helpers - typeof";
 	return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o$1) {
@@ -581,15 +582,14 @@ function isStorageError(error) {
 * Includes HTTP status code and service-specific error code
 */
 var StorageApiError = class extends StorageError {
-	constructor(message, status, statusCode, namespace = "storage", code) {
+	constructor(message, status, statusCode, namespace = "storage") {
 		super(message, namespace, status, statusCode);
 		this.name = namespace === "vectors" ? "StorageVectorsApiError" : "StorageApiError";
 		this.status = status;
 		this.statusCode = statusCode;
-		this.code = code;
 	}
 	toJSON() {
-		return _objectSpread2(_objectSpread2({}, super.toJSON()), {}, { code: this.code });
+		return _objectSpread2({}, super.toJSON());
 	}
 };
 /**
@@ -740,7 +740,7 @@ var handleError = async (error, reject, options, namespace) => {
 		if (!Number.isFinite(status)) status = 500;
 		responseError.json().then((err) => {
 			const statusCode = (err === null || err === void 0 ? void 0 : err.statusCode) || (err === null || err === void 0 ? void 0 : err.code) || status + "";
-			reject(new StorageApiError(_getErrorMessage(err), status, statusCode, namespace, err === null || err === void 0 ? void 0 : err.code));
+			reject(new StorageApiError(_getErrorMessage(err), status, statusCode, namespace));
 		}).catch(() => {
 			const statusCode = status + "";
 			reject(new StorageApiError(responseError.statusText || `HTTP ${status} error`, status, statusCode, namespace));
@@ -988,13 +988,6 @@ var BlobDownloadBuilder = class {
 		}
 	}
 };
-/** Validate a fully assembled URL against a trusted endpoint directory. */
-function validateStorageUrl(input, expected) {
-	const url = new URL(input);
-	const prefix = expected.pathname.endsWith("/") ? expected.pathname : `${expected.pathname}/`;
-	if (url.origin !== expected.origin || !url.pathname.startsWith(prefix)) throw new StorageError("Object path escapes the intended bucket endpoint");
-	return url.href;
-}
 var DEFAULT_SEARCH_OPTIONS = {
 	limit: 100,
 	offset: 0,
@@ -1008,10 +1001,6 @@ var DEFAULT_FILE_OPTIONS = {
 	contentType: "text/plain;charset=UTF-8",
 	upsert: false
 };
-function mergeFileOptions(fileOptions) {
-	const definedOptions = Object.fromEntries(Object.entries(fileOptions !== null && fileOptions !== void 0 ? fileOptions : {}).filter(([, value]) => value !== void 0));
-	return _objectSpread2(_objectSpread2({}, DEFAULT_FILE_OPTIONS), definedOptions);
-}
 var StorageFileApi = class extends BaseApiClient {
 	constructor(url, headers = {}, bucketId, fetch$1) {
 		super(url, headers, fetch$1, "storage");
@@ -1028,21 +1017,29 @@ var StorageFileApi = class extends BaseApiClient {
 		var _this = this;
 		return _this.handleOperation(async () => {
 			let body;
-			const options = mergeFileOptions(fileOptions);
+			const options = _objectSpread2(_objectSpread2({}, DEFAULT_FILE_OPTIONS), fileOptions);
 			let headers = _objectSpread2(_objectSpread2({}, _this.headers), method === "POST" && { "x-upsert": String(options.upsert) });
 			const metadata = options.metadata;
-			if (typeof Blob !== "undefined" && fileBody instanceof Blob || typeof FormData !== "undefined" && fileBody instanceof FormData) body = _this.prepareUploadFormData(fileBody, options);
-			else {
+			if (typeof Blob !== "undefined" && fileBody instanceof Blob) {
+				body = new FormData();
+				body.append("cacheControl", options.cacheControl);
+				if (metadata) body.append("metadata", _this.encodeMetadata(metadata));
+				body.append("", fileBody);
+			} else if (typeof FormData !== "undefined" && fileBody instanceof FormData) {
+				body = fileBody;
+				if (!body.has("cacheControl")) body.append("cacheControl", options.cacheControl);
+				if (metadata && !body.has("metadata")) body.append("metadata", _this.encodeMetadata(metadata));
+			} else {
 				body = fileBody;
 				headers["cache-control"] = `max-age=${options.cacheControl}`;
 				headers["content-type"] = options.contentType;
-				if (options.contentEncoding) headers["content-encoding"] = options.contentEncoding;
 				if (metadata) headers["x-metadata"] = _this.toBase64(_this.encodeMetadata(metadata));
 				if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
 			}
 			if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key, value);
 			const cleanPath = _this._removeEmptyFolders(path);
-			const data = await (method == "PUT" ? put : post)(_this.fetch, _this._getRequestUrl("object", cleanPath), body, _objectSpread2({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}));
+			const _path = _this._getFinalPath(cleanPath);
+			const data = await (method == "PUT" ? put : post)(_this.fetch, `${_this.url}/object/${_path}`, body, _objectSpread2({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}));
 			return {
 				path: cleanPath,
 				id: data.Id,
@@ -1057,7 +1054,7 @@ var StorageFileApi = class extends BaseApiClient {
 	* @subcategory File Buckets
 	* @param path The file path, including the file name. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to upload.
 	* @param fileBody The body of the file to be stored in the bucket.
-	* @param fileOptions Optional file upload options including cacheControl, contentType, contentEncoding, upsert, and metadata.
+	* @param fileOptions Optional file upload options including cacheControl, contentType, upsert, and metadata.
 	* @returns Promise with response containing file path, id, and fullPath or error
 	*
 	* @example Upload file
@@ -1128,7 +1125,7 @@ var StorageFileApi = class extends BaseApiClient {
 	* @param path The file path, including the file name. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to upload.
 	* @param token The token generated from `createSignedUploadUrl`
 	* @param fileBody The body of the file to be stored in the bucket.
-	* @param fileOptions HTTP headers (cacheControl, contentType, contentEncoding, etc.).
+	* @param fileOptions HTTP headers (cacheControl, contentType, etc.).
 	* **Note:** The `upsert` option has no effect here. To enable upsert behavior,
 	* pass `{ upsert: true }` when calling `createSignedUploadUrl()` instead.
 	* @returns Promise with response containing file path and fullPath or error
@@ -1161,19 +1158,27 @@ var StorageFileApi = class extends BaseApiClient {
 	async uploadToSignedUrl(path, token, fileBody, fileOptions) {
 		var _this3 = this;
 		const cleanPath = _this3._removeEmptyFolders(path);
+		const _path = _this3._getFinalPath(cleanPath);
+		const url = new URL(_this3.url + `/object/upload/sign/${_path}`);
+		url.searchParams.set("token", token);
 		return _this3.handleOperation(async () => {
-			const url = new URL(_this3._getRequestUrl("object/upload/sign", cleanPath));
-			url.searchParams.set("token", token);
 			let body;
-			const options = mergeFileOptions(fileOptions);
+			const options = _objectSpread2(_objectSpread2({}, DEFAULT_FILE_OPTIONS), fileOptions);
 			let headers = _objectSpread2(_objectSpread2({}, _this3.headers), { "x-upsert": String(options.upsert) });
 			const metadata = options.metadata;
-			if (typeof Blob !== "undefined" && fileBody instanceof Blob || typeof FormData !== "undefined" && fileBody instanceof FormData) body = _this3.prepareUploadFormData(fileBody, options);
-			else {
+			if (typeof Blob !== "undefined" && fileBody instanceof Blob) {
+				body = new FormData();
+				body.append("cacheControl", options.cacheControl);
+				if (metadata) body.append("metadata", _this3.encodeMetadata(metadata));
+				body.append("", fileBody);
+			} else if (typeof FormData !== "undefined" && fileBody instanceof FormData) {
+				body = fileBody;
+				if (!body.has("cacheControl")) body.append("cacheControl", options.cacheControl);
+				if (metadata && !body.has("metadata")) body.append("metadata", _this3.encodeMetadata(metadata));
+			} else {
 				body = fileBody;
 				headers["cache-control"] = `max-age=${options.cacheControl}`;
 				headers["content-type"] = options.contentType;
-				if (options.contentEncoding) headers["content-encoding"] = options.contentEncoding;
 				if (metadata) headers["x-metadata"] = _this3.toBase64(_this3.encodeMetadata(metadata));
 				if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
 			}
@@ -1224,9 +1229,10 @@ var StorageFileApi = class extends BaseApiClient {
 	async createSignedUploadUrl(path, options) {
 		var _this4 = this;
 		return _this4.handleOperation(async () => {
+			let _path = _this4._getFinalPath(path);
 			const headers = _objectSpread2({}, _this4.headers);
 			if (options === null || options === void 0 ? void 0 : options.upsert) headers["x-upsert"] = "true";
-			const data = await post(_this4.fetch, _this4._getRequestUrl("object/upload/sign", path), {}, { headers });
+			const data = await post(_this4.fetch, `${_this4.url}/object/upload/sign/${_path}`, {}, { headers });
 			const url = new URL(_this4.url + data.url);
 			const token = url.searchParams.get("token");
 			if (!token) throw new StorageError("No token returned by API");
@@ -1244,7 +1250,7 @@ var StorageFileApi = class extends BaseApiClient {
 	* @subcategory File Buckets
 	* @param path The relative file path. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to update.
 	* @param fileBody The body of the file to be stored in the bucket.
-	* @param fileOptions Optional file upload options including cacheControl, contentType, contentEncoding, and metadata.
+	* @param fileOptions Optional file upload options including cacheControl, contentType, and metadata.
 	* **Note:** The `upsert` option has no effect here. `update()` always replaces the
 	* file at the given path, so the `x-upsert` header is not sent. To control upsert
 	* behavior, use `upload()` instead.
@@ -1303,7 +1309,6 @@ var StorageFileApi = class extends BaseApiClient {
 	* @param fromPath The original file path, including the current file name. For example `folder/image.png`.
 	* @param toPath The new file path, including the new file name. For example `folder/image-new.png`.
 	* @param options The destination options.
-	* @param options.sourceVersionId The version id of the source object to move.
 	* @returns Promise with response containing success message or error
 	*
 	* @example Move file
@@ -1337,8 +1342,7 @@ var StorageFileApi = class extends BaseApiClient {
 				bucketId: _this6.bucketId,
 				sourceKey: fromPath,
 				destinationKey: toPath,
-				destinationBucket: options === null || options === void 0 ? void 0 : options.destinationBucket,
-				sourceVersionId: options === null || options === void 0 ? void 0 : options.sourceVersionId
+				destinationBucket: options === null || options === void 0 ? void 0 : options.destinationBucket
 			}, { headers: _this6.headers });
 		});
 	}
@@ -1349,10 +1353,7 @@ var StorageFileApi = class extends BaseApiClient {
 	* @subcategory File Buckets
 	* @param fromPath The original file path, including the current file name. For example `folder/image.png`.
 	* @param toPath The new file path, including the new file name. For example `folder/image-copy.png`.
-	* @param options The destination and metadata options.
-	* @param options.sourceVersionId The version id of the source object to copy.
-	* @param options.copyMetadata Whether to copy the source metadata. Defaults to true. Set to false to apply metadata overrides; custom user metadata is not copied when false.
-	* @param options.metadata File metadata overrides, applied only when copyMetadata is false. Unspecified fields retain their source values.
+	* @param options The destination options.
 	* @returns Promise with response containing copied file path or error
 	*
 	* @example Copy file
@@ -1373,18 +1374,6 @@ var StorageFileApi = class extends BaseApiClient {
 	* }
 	* ```
 	*
-	* @example Copy file with content encoding
-	* ```js
-	* const { data, error } = await supabase
-	*   .storage
-	*   .from('documents')
-	*   .copy('source.txt.gz', 'copy.txt.gz', {
-	*     copyMetadata: false,
-	*     metadata: { contentEncoding: 'gzip' },
-	*   })
-	* ```
-	* The source must already contain gzip-encoded bytes. Copying changes metadata only.
-	*
 	* @remarks
 	* - RLS policy permissions required:
 	*   - `buckets` table permissions: none
@@ -1394,15 +1383,11 @@ var StorageFileApi = class extends BaseApiClient {
 	async copy(fromPath, toPath, options) {
 		var _this7 = this;
 		return _this7.handleOperation(async () => {
-			const copyOptions = options;
 			return { path: (await post(_this7.fetch, `${_this7.url}/object/copy`, {
 				bucketId: _this7.bucketId,
 				sourceKey: fromPath,
 				destinationKey: toPath,
-				destinationBucket: options === null || options === void 0 ? void 0 : options.destinationBucket,
-				sourceVersionId: options === null || options === void 0 ? void 0 : options.sourceVersionId,
-				copyMetadata: typeof (copyOptions === null || copyOptions === void 0 ? void 0 : copyOptions.copyMetadata) === "boolean" ? copyOptions.copyMetadata : void 0,
-				metadata: (copyOptions === null || copyOptions === void 0 ? void 0 : copyOptions.copyMetadata) === false ? copyOptions.metadata : void 0
+				destinationBucket: options === null || options === void 0 ? void 0 : options.destinationBucket
 			}, { headers: _this7.headers })).Key };
 		});
 	}
@@ -1416,7 +1401,6 @@ var StorageFileApi = class extends BaseApiClient {
 	* @param options.download triggers the file as a download if set to true. Set this parameter as the name of the file if you want to trigger the download with a different filename.
 	* @param options.transform Transform the asset before serving it to the client.
 	* @param options.cacheNonce Append a cache nonce parameter to the URL to invalidate the cache.
-	* @param options.versionId Create a signed URL for a specific object version rather than the current one.
 	* @returns Promise with response containing signed URL or error
 	*
 	* @example Create Signed URL
@@ -1469,8 +1453,9 @@ var StorageFileApi = class extends BaseApiClient {
 	async createSignedUrl(path, expiresIn, options) {
 		var _this8 = this;
 		return _this8.handleOperation(async () => {
+			let _path = _this8._getFinalPath(path);
 			const hasTransform = typeof (options === null || options === void 0 ? void 0 : options.transform) === "object" && options.transform !== null && Object.keys(options.transform).length > 0;
-			let data = await post(_this8.fetch, _this8._getRequestUrl("object/sign", path), _objectSpread2(_objectSpread2({ expiresIn }, hasTransform ? { transform: options.transform } : {}), (options === null || options === void 0 ? void 0 : options.versionId) != null ? { versionId: options.versionId } : {}), { headers: _this8.headers });
+			let data = await post(_this8.fetch, `${_this8.url}/object/sign/${_path}`, _objectSpread2({ expiresIn }, hasTransform ? { transform: options.transform } : {}), { headers: _this8.headers });
 			const query = new URLSearchParams();
 			if (options === null || options === void 0 ? void 0 : options.download) query.set("download", options.download === true ? "" : options.download);
 			if ((options === null || options === void 0 ? void 0 : options.cacheNonce) != null) query.set("cacheNonce", String(options.cacheNonce));
@@ -1544,7 +1529,7 @@ var StorageFileApi = class extends BaseApiClient {
 	* @category Storage
 	* @subcategory File Buckets
 	* @param path The full path and file name of the file to be downloaded. For example `folder/image.png`.
-	* @param options Optional settings: `transform` to transform the asset before serving it to the client, `cacheNonce` to append a cache nonce parameter to the URL to invalidate the cache, and `versionId` to download a specific object version.
+	* @param options Optional settings: `transform` to transform the asset before serving it to the client, and `cacheNonce` to append a cache nonce parameter to the URL to invalidate the cache.
 	* @param parameters Additional fetch parameters like signal for cancellation. Supports standard fetch options including cache control.
 	* @returns BlobDownloadBuilder instance for downloading the file
 	*
@@ -1608,9 +1593,9 @@ var StorageFileApi = class extends BaseApiClient {
 		const query = new URLSearchParams();
 		if (options === null || options === void 0 ? void 0 : options.transform) this.applyTransformOptsToQuery(query, options.transform);
 		if ((options === null || options === void 0 ? void 0 : options.cacheNonce) != null) query.set("cacheNonce", String(options.cacheNonce));
-		if ((options === null || options === void 0 ? void 0 : options.versionId) != null) query.set("versionId", String(options.versionId));
 		const queryString = query.toString();
-		const downloadFn = () => get(this.fetch, this._getRequestUrl(renderPath, path, { queryString }), {
+		const _path = this._getFinalPath(path);
+		const downloadFn = () => get(this.fetch, `${this.url}/${renderPath}/${_path}${queryString ? `?${queryString}` : ""}`, {
 			headers: this.headers,
 			noResolveJson: true
 		}, parameters);
@@ -1625,7 +1610,6 @@ var StorageFileApi = class extends BaseApiClient {
 	* @category Storage
 	* @subcategory File Buckets
 	* @param path The file path, including the file name. For example `folder/image.png`.
-	* @param options Optional settings, including `versionId` to retrieve a specific object version.
 	* @returns Promise with response containing file metadata or error
 	*
 	* @example Get file info
@@ -1641,25 +1625,15 @@ var StorageFileApi = class extends BaseApiClient {
 	* }
 	* ```
 	*/
-	async info(path, options) {
+	async info(path) {
 		var _this10 = this;
-		const query = new URLSearchParams();
-		if ((options === null || options === void 0 ? void 0 : options.versionId) != null) query.set("versionId", String(options.versionId));
-		const queryString = query.toString();
+		const _path = _this10._getFinalPath(path);
 		return _this10.handleOperation(async () => {
-			return recursiveToCamel(await get(_this10.fetch, _this10._getRequestUrl("object/info", path, { queryString }), { headers: _this10.headers }));
+			return recursiveToCamel(await get(_this10.fetch, `${_this10.url}/object/info/${_path}`, { headers: _this10.headers }));
 		});
 	}
 	/**
 	* Checks the existence of a file.
-	*
-	* This reads the object's metadata, so the result is `false` only when Storage reports that the
-	* key does not exist: an error with code `NoSuchKey`, or an HTTP 404 with no error code. In that
-	* case `data` is `false` and `error` holds the original error.
-	*
-	* Every other failure throws instead of returning `false`, including an invalid or expired JWT
-	* (`InvalidJWT`), a missing bucket (`NoSuchBucket`) and network errors. With `throwOnError()`,
-	* a missing key throws as well.
 	*
 	* @category Storage
 	* @subcategory File Buckets
@@ -1675,16 +1649,26 @@ var StorageFileApi = class extends BaseApiClient {
 	* ```
 	*/
 	async exists(path) {
-		const { error } = await this.info(path);
-		if (!error) return {
-			data: true,
-			error: null
-		};
-		if (error instanceof StorageApiError && (error.code === "NoSuchKey" || error.status === 404 && error.code === void 0)) return {
-			data: false,
-			error
-		};
-		throw error;
+		var _this11 = this;
+		const _path = _this11._getFinalPath(path);
+		try {
+			await head(_this11.fetch, `${_this11.url}/object/${_path}`, { headers: _this11.headers });
+			return {
+				data: true,
+				error: null
+			};
+		} catch (error) {
+			if (_this11.shouldThrowOnError) throw error;
+			if (isStorageError(error)) {
+				var _error$originalError;
+				const status = error instanceof StorageApiError ? error.status : error instanceof StorageUnknownError ? (_error$originalError = error.originalError) === null || _error$originalError === void 0 ? void 0 : _error$originalError.status : void 0;
+				if (status !== void 0 && [400, 404].includes(status)) return {
+					data: false,
+					error
+				};
+			}
+			throw error;
+		}
 	}
 	/**
 	* A simple convenience function to get the URL for an asset in a public bucket. If you do not want to use this function, you can construct the public URL by concatenating the bucket URL with the path to the asset.
@@ -1696,7 +1680,6 @@ var StorageFileApi = class extends BaseApiClient {
 	* @param options.download Triggers the file as a download if set to true. Set this parameter as the name of the file if you want to trigger the download with a different filename.
 	* @param options.transform Transform the asset before serving it to the client.
 	* @param options.cacheNonce Append a cache nonce parameter to the URL to invalidate the cache.
-	* @param options.versionId Return the URL for a specific object version rather than the current one.
 	* @returns Object with public URL
 	*
 	* @example Returns the URL for an asset in a public bucket
@@ -1752,7 +1735,6 @@ var StorageFileApi = class extends BaseApiClient {
 		if (options === null || options === void 0 ? void 0 : options.download) query.set("download", options.download === true ? "" : options.download);
 		if (options === null || options === void 0 ? void 0 : options.transform) this.applyTransformOptsToQuery(query, options.transform);
 		if ((options === null || options === void 0 ? void 0 : options.cacheNonce) != null) query.set("cacheNonce", String(options.cacheNonce));
-		if ((options === null || options === void 0 ? void 0 : options.versionId) != null) query.set("versionId", String(options.versionId));
 		const queryString = query.toString();
 		const renderPath = typeof (options === null || options === void 0 ? void 0 : options.transform) === "object" && options.transform !== null && Object.keys(options.transform).length > 0 ? "render/image" : "object";
 		return { data: { publicUrl: encodeURI(`${this.url}/${renderPath}/public/${_path}`) + (queryString ? `?${queryString}` : "") } };
@@ -1765,9 +1747,7 @@ var StorageFileApi = class extends BaseApiClient {
 	*
 	* @category Storage
 	* @subcategory File Buckets
-	* @param paths An array of files to delete. Each entry is either a path (deletes whichever
-	* version is currently at that path, e.g. `'folder/image.png'`), or `{ path, versionId }` to
-	* delete an exact version current or archived (e.g. `{ path: 'folder/image.png', versionId: '...' }`).
+	* @param paths An array of files to delete, including the path and file name. For example [`'folder/image.png'`].
 	* @returns Promise with response containing array of deleted file objects or error
 	*
 	* @example Delete file
@@ -1784,14 +1764,6 @@ var StorageFileApi = class extends BaseApiClient {
 	*   "data": [],
 	*   "error": null
 	* }
-	* ```
-	*
-	* @example Delete a specific object version
-	* ```js
-	* const { data, error } = await supabase
-	*   .storage
-	*   .from('avatars')
-	*   .remove([{ path: 'folder/avatar1.png', versionId: 'noncurrent-version-id' }])
 	* ```
 	*
 	* @remarks
@@ -1850,13 +1822,11 @@ var StorageFileApi = class extends BaseApiClient {
 	async purgeCache(path, options, parameters) {
 		var _this13 = this;
 		return _this13.handleOperation(async () => {
+			const _path = encodeStoragePath(_this13._getFinalPath(path));
 			const query = new URLSearchParams();
 			if (options === null || options === void 0 ? void 0 : options.transformations) query.set("transformations", "true");
 			const queryString = query.toString();
-			return await remove(_this13.fetch, _this13._getRequestUrl("cdn", path, {
-				encodePath: true,
-				queryString
-			}), {}, { headers: _this13.headers }, parameters);
+			return await remove(_this13.fetch, `${_this13.url}/cdn/${_path}${queryString ? `?${queryString}` : ""}`, {}, { headers: _this13.headers }, parameters);
 		});
 	}
 	/**
@@ -2015,40 +1985,12 @@ var StorageFileApi = class extends BaseApiClient {
 			return await post(_this15.fetch, `${_this15.url}/object/list-v2/${_this15.bucketId}`, body, { headers: _this15.headers }, parameters);
 		});
 	}
-	prepareUploadFormData(fileBody, options) {
-		const body = new FormData();
-		const files = [];
-		if (fileBody instanceof FormData) fileBody.forEach((value, name) => {
-			if (typeof value === "string") body.append(name, value);
-			else files.push([name, value]);
-		});
-		else files.push(["", fileBody]);
-		if (!body.has("cacheControl")) body.append("cacheControl", options.cacheControl);
-		if (options.metadata && !body.has("metadata")) body.append("metadata", this.encodeMetadata(options.metadata));
-		if (options.contentEncoding && !body.has("contentEncoding")) body.append("contentEncoding", options.contentEncoding);
-		for (const [name, file] of files) body.append(name, file);
-		return body;
-	}
 	encodeMetadata(metadata) {
 		return JSON.stringify(metadata);
 	}
 	toBase64(data) {
 		if (typeof Buffer !== "undefined") return Buffer.from(data).toString("base64");
 		return btoa(data);
-	}
-	/** Builds a request URL and checks that it stays within the intended Storage route and bucket. */
-	_getRequestUrl(route, path, { encodePath = false, queryString = "" } = {}) {
-		const finalPath = this._getFinalPath(path);
-		const bucket = encodePath ? encodeStoragePath(String(this.bucketId)) : this.bucketId;
-		const url = `${this.url}/${route}/${encodePath ? encodeStoragePath(finalPath) : finalPath}${queryString ? `?${queryString}` : ""}`;
-		const routeUrl = new URL(`${this.url}/${route}/`);
-		const requestUrl = validateStorageUrl(url, routeUrl);
-		const bucketUrl = new URL(`${this.url}/${route}/${bucket}/`);
-		if (bucketUrl.pathname.startsWith(routeUrl.pathname)) {
-			const bucketSegment = bucketUrl.pathname.slice(routeUrl.pathname.length).split("/")[0];
-			if (bucketSegment) bucketUrl.pathname = `${routeUrl.pathname}${bucketSegment}/`;
-		}
-		return validateStorageUrl(requestUrl, bucketUrl);
 	}
 	_getFinalPath(path) {
 		return `${this.bucketId}/${path.replace(/^\/+/, "")}`;
@@ -2066,7 +2008,7 @@ var StorageFileApi = class extends BaseApiClient {
 		return query;
 	}
 };
-var DEFAULT_HEADERS = { "X-Client-Info": `storage-js/2.120.1` };
+var DEFAULT_HEADERS = { "X-Client-Info": `storage-js/2.111.0` };
 var StorageBucketApi = class extends BaseApiClient {
 	constructor(url, headers = {}, fetch$1, opts) {
 		const baseUrl = new URL(url);
@@ -2184,8 +2126,6 @@ var StorageBucketApi = class extends BaseApiClient {
 	* Each mime type specified can be a wildcard, e.g. image/*, or a specific mime type, e.g. image/png.
 	* @param options.type (private-beta) specifies the bucket type. see `BucketType` for more details.
 	*   - default bucket type is `STANDARD`
-	* @param options.versioningStatus the bucket's initial object versioning status.
-	* The default value is `DISABLED`
 	* @returns Promise with response containing newly created bucket name or error
 	*
 	* @example Create bucket
@@ -2224,8 +2164,7 @@ var StorageBucketApi = class extends BaseApiClient {
 				type: options.type,
 				public: options.public,
 				file_size_limit: options.fileSizeLimit,
-				allowed_mime_types: options.allowedMimeTypes,
-				versioning_status: options.versioningStatus
+				allowed_mime_types: options.allowedMimeTypes
 			}, { headers: _this3.headers });
 		});
 	}
@@ -2242,8 +2181,6 @@ var StorageBucketApi = class extends BaseApiClient {
 	* @param options.allowedMimeTypes specifies the allowed mime types that this bucket can accept during upload.
 	* The default value is null, which allows files with all mime types to be uploaded.
 	* Each mime type specified can be a wildcard, e.g. image/*, or a specific mime type, e.g. image/png.
-	* @param options.versioningStatus the bucket's new object versioning status. `DISABLED` is not
-	* valid here, there's no transition back to it once versioning has been touched.
 	* @returns Promise with response containing success message or error
 	*
 	* @example Update bucket
@@ -2281,8 +2218,7 @@ var StorageBucketApi = class extends BaseApiClient {
 				name: id,
 				public: options.public,
 				file_size_limit: options.fileSizeLimit,
-				allowed_mime_types: options.allowedMimeTypes,
-				versioning_status: options.versioningStatus
+				allowed_mime_types: options.allowedMimeTypes
 			}, { headers: _this4.headers });
 		});
 	}
@@ -2362,153 +2298,6 @@ var StorageBucketApi = class extends BaseApiClient {
 		});
 	}
 	/**
-	* Returns the lifecycle policy stored on a bucket.
-	*
-	* Fails with `NoSuchLifecycleConfiguration` when the bucket has no policy.
-	*
-	* These rules expire previous versions of objects, not the current one.
-	* Turn versioning on or there is nothing for the policy to act on.
-	* Standard buckets only. Returns `FeatureNotEnabled` if lifecycle is off
-	* for the project.
-	*
-	* @category Storage
-	* @subcategory File Buckets
-	* @param id The unique identifier of the bucket.
-	* @returns Promise with the lifecycle configuration or error
-	*
-	* @example Get lifecycle configuration
-	* ```js
-	* const { data, error } = await supabase
-	*   .storage
-	*   .getBucketLifecycle('avatars')
-	* ```
-	*
-	* Response:
-	* ```json
-	* {
-	*   "data": {
-	*     "rules": [
-	*       {
-	*         "id": "expire-history",
-	*         "status": "Enabled",
-	*         "filter": {},
-	*         "noncurrentVersionExpiration": {
-	*           "noncurrentDays": 30,
-	*           "newerNoncurrentVersions": 2
-	*         }
-	*       }
-	*     ]
-	*   },
-	*   "error": null
-	* }
-	* ```
-	*
-	* @remarks
-	* - RLS policy permissions required:
-	*   - `buckets` table permissions: `select`
-	*   - `objects` table permissions: none
-	* - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
-	*/
-	async getBucketLifecycle(id) {
-		var _this7 = this;
-		return _this7.handleOperation(async () => {
-			return await get(_this7.fetch, _this7.bucketLifecycleUrl(id), { headers: _this7.headers });
-		});
-	}
-	/**
-	* Replaces the lifecycle policy on a bucket.
-	*
-	* The `rules` array you send is the whole policy. Anything previously stored
-	* is overwritten. Send at least one rule. Call {@link deleteBucketLifecycle}
-	* to remove the policy.
-	*
-	* Each rule currently supports only `noncurrentVersionExpiration`. `filter`
-	* is required and must be `{}`. Prefix filters, tag filters, and current-object
-	* expiration are rejected. Rule IDs must be unique. Omit `id` and the
-	* server generates one.
-	*
-	* Standard buckets only. Returns `FeatureNotEnabled` if lifecycle is off
-	* for the project.
-	*
-	* @category Storage
-	* @subcategory File Buckets
-	* @param id The unique identifier of the bucket.
-	* @param configuration The full lifecycle configuration to store.
-	* @returns Promise with the stored configuration or error
-	*
-	* @example Replace lifecycle configuration
-	* ```js
-	* const { data, error } = await supabase
-	*   .storage
-	*   .updateBucketLifecycle('avatars', {
-	*     rules: [
-	*       {
-	*         id: 'expire-history',
-	*         status: 'Enabled',
-	*         filter: {},
-	*         noncurrentVersionExpiration: {
-	*           noncurrentDays: 30,
-	*           newerNoncurrentVersions: 2,
-	*         },
-	*       },
-	*     ],
-	*   })
-	* ```
-	*
-	* @remarks
-	* - RLS policy permissions required:
-	*   - `buckets` table permissions: `select` and `update`
-	*   - `objects` table permissions: none
-	* - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
-	*/
-	async updateBucketLifecycle(id, configuration) {
-		var _this8 = this;
-		return _this8.handleOperation(async () => {
-			return await put(_this8.fetch, _this8.bucketLifecycleUrl(id), configuration, { headers: _this8.headers });
-		});
-	}
-	/**
-	* Removes the lifecycle policy from a bucket.
-	*
-	* Safe to call when no policy is stored. The response is still success.
-	* Standard buckets only. Returns `FeatureNotEnabled` if lifecycle is off
-	* for the project.
-	*
-	* @category Storage
-	* @subcategory File Buckets
-	* @param id The unique identifier of the bucket.
-	* @returns Promise with success message or error
-	*
-	* @example Delete lifecycle configuration
-	* ```js
-	* const { data, error } = await supabase
-	*   .storage
-	*   .deleteBucketLifecycle('avatars')
-	* ```
-	*
-	* Response:
-	* ```json
-	* {
-	*   "data": {
-	*     "message": "Successfully deleted"
-	*   },
-	*   "error": null
-	* }
-	* ```
-	*
-	* @remarks
-	* - RLS policy permissions required:
-	*   - `buckets` table permissions: `select` and `update`
-	*   - `objects` table permissions: none
-	* - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
-	*/
-	async deleteBucketLifecycle(id) {
-		var _this9 = this;
-		return _this9.handleOperation(async () => {
-			return await remove(_this9.fetch, _this9.bucketLifecycleUrl(id), {}, { headers: _this9.headers });
-		});
-	}
-	/**
 	* Purges the CDN cache for an entire bucket.
 	*
 	* Maps to `DELETE /cdn/{bucket}` on the Storage API. The server
@@ -2545,16 +2334,13 @@ var StorageBucketApi = class extends BaseApiClient {
 	* ```
 	*/
 	async purgeBucketCache(id, options, parameters) {
-		var _this10 = this;
-		return _this10.handleOperation(async () => {
+		var _this7 = this;
+		return _this7.handleOperation(async () => {
 			const query = new URLSearchParams();
 			if (options === null || options === void 0 ? void 0 : options.transformations) query.set("transformations", "true");
 			const queryString = query.toString();
-			return await remove(_this10.fetch, `${_this10.url}/cdn/${encodeStoragePath(id)}${queryString ? `?${queryString}` : ""}`, {}, { headers: _this10.headers }, parameters);
+			return await remove(_this7.fetch, `${_this7.url}/cdn/${encodeStoragePath(id)}${queryString ? `?${queryString}` : ""}`, {}, { headers: _this7.headers }, parameters);
 		});
-	}
-	bucketLifecycleUrl(id) {
-		return `${this.url}/bucket/${encodeStoragePath(id)}/lifecycle`;
 	}
 	listBucketOptionsToQueryString(options) {
 		const params = {};
@@ -2915,10 +2701,9 @@ var StorageAnalyticsClient = class extends BaseApiClient {
 	}
 };
 /**
+* @hidden
 * Base implementation for vector index operations.
 * Use {@link VectorBucketScope} via `supabase.storage.vectors.from('bucket')` instead.
-*
-* @hidden Internal base class.
 */
 var VectorIndexApi = class extends BaseApiClient {
 	/** Creates a new VectorIndexApi instance */
@@ -2963,10 +2748,9 @@ var VectorIndexApi = class extends BaseApiClient {
 	}
 };
 /**
+* @hidden
 * Base implementation for vector data operations.
 * Use {@link VectorIndexScope} via `supabase.storage.vectors.from('bucket').index('idx')` instead.
-*
-* @hidden Internal base class.
 */
 var VectorDataApi = class extends BaseApiClient {
 	/** Creates a new VectorDataApi instance */
@@ -3020,10 +2804,9 @@ var VectorDataApi = class extends BaseApiClient {
 	}
 };
 /**
+* @hidden
 * Base implementation for vector bucket operations.
 * Use {@link StorageVectorsClient} via `supabase.storage.vectors` instead.
-*
-* @hidden Internal base class.
 */
 var VectorBucketApi = class extends BaseApiClient {
 	/** Creates a new VectorBucketApi instance */
@@ -3572,7 +3355,7 @@ var VectorIndexScope = class extends VectorDataApi {
 	* @category Storage
 	* @subcategory Vector Buckets
 	* @param options - Query options (bucket and index names automatically set)
-	* @returns Promise with response containing vectors ordered by distance, an optional pagination token, or an error
+	* @returns Promise with response containing matches array of similar vectors ordered by distance or error
 	*
 	* @example Query similar vectors
 	* ```typescript
@@ -3703,4 +3486,5 @@ var StorageClient = class extends StorageBucketApi {
 		return new StorageAnalyticsClient(this.url + "/iceberg", this.headers, this.fetch);
 	}
 };
+//#endregion
 export { StorageClient as t };
