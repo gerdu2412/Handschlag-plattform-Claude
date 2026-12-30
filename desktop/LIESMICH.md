@@ -52,6 +52,26 @@ der Datenbank.
 
 Server-Protokoll: Hilfe → Protokoll öffnen.
 
+## Lokale Entwicklung und Dummy-Zugang
+
+Für lokale Entwicklung Supabase starten und die Entwicklungsdaten einspielen:
+
+```bash
+supabase start
+supabase db reset
+npm run dev
+```
+
+`.env` muss auf die lokale URL `http://127.0.0.1:54321` und den lokalen
+Publishable Key aus `supabase status` zeigen. Auf der Anmeldeseite erscheint dann
+**Als Entwicklungs-Dummy anmelden**. Zugangsdaten: `dev@handschlag.local` /
+`HandschlagDev!2026`. Der Seed erstellt einen eigenen Entwicklungsbetrieb und
+weist diesem Benutzer die Administratorrolle sowie alle drei Module zu.
+Der Button ist nur in einem Vite-Entwicklungsbuild mit lokalem Supabase sichtbar;
+portable und gehostete Builds enthalten diesen Zugang nicht. Neue lokale Konten
+können direkt ohne Bestätigungs-Mail angelegt werden. Für gehostete Projekte
+müssen SMTP und die E-Mail-Bestätigung in Supabase konfiguriert sein.
+
 ## E-Mail- und Kalenderanbindung
 
 Für IMAP/SMTP-Postfach und CalDAV-Kalender müssen die SQL-Migrationen

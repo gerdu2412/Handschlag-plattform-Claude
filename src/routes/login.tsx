@@ -16,6 +16,19 @@ type Modus = "anmelden" | "registrieren";
 const inputCls =
   "w-full rounded-lg border border-border bg-card px-3 py-2.5 text-base outline-none focus:border-primary";
 
+const DEV_DUMMY_EMAIL = "dev@handschlag.local";
+const DEV_DUMMY_PASSWORD = "HandschlagDev!2026";
+
+function lokaleEntwicklung(): boolean {
+  if (!import.meta.env.DEV) return false;
+  try {
+    const host = new URL(import.meta.env["VITE_SUPABASE_URL"]).hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
 function LoginPage() {
   const { session, laedt } = useAuth();
   const navigate = useNavigate();
@@ -25,6 +38,7 @@ function LoginPage() {
   const [fehler, setFehler] = useState<string | null>(null);
   const [hinweis, setHinweis] = useState<string | null>(null);
   const [sendet, setSendet] = useState(false);
+  const devLoginVerfuegbar = lokaleEntwicklung();
 
   useEffect(() => {
     if (!laedt && session) void navigate({ to: "/", replace: true });
@@ -48,7 +62,7 @@ function LoginPage() {
         if (error) throw error;
         if (!data.session) {
           setHinweis(
-            "Bitte bestätige deine E-Mail-Adresse über den Link, den wir dir geschickt haben.",
+            "Das Konto wurde angelegt. Bitte bestätige deine E-Mail-Adresse über den Link. Kommt keine Nachricht an, müssen SMTP und E-Mail-Bestätigung im verbundenen Supabase-Projekt geprüft werden.",
           );
         }
       }
@@ -59,6 +73,23 @@ function LoginPage() {
           ? "E-Mail oder Passwort ist falsch."
           : "Das hat nicht geklappt. Bitte Eingaben prüfen und erneut versuchen.",
       );
+    } finally {
+      setSendet(false);
+    }
+  }
+
+  async function dummyAnmelden() {
+    setFehler(null);
+    setHinweis(null);
+    setSendet(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: DEV_DUMMY_EMAIL,
+        password: DEV_DUMMY_PASSWORD,
+      });
+      if (error) throw error;
+    } catch (err) {
+      setFehler(err instanceof Error ? err.message : "Dummy-Anmeldung fehlgeschlagen.");
     } finally {
       setSendet(false);
     }
@@ -101,6 +132,21 @@ function LoginPage() {
             {sendet ? "Bitte warten …" : modus === "anmelden" ? "Anmelden" : "Konto anlegen"}
           </button>
         </form>
+        {devLoginVerfuegbar && (
+          <div className="mt-3 space-y-2 border-t border-border pt-3">
+            <button
+              type="button"
+              onClick={() => void dummyAnmelden()}
+              disabled={sendet}
+              className="w-full rounded-xl border border-border py-3 font-semibold disabled:opacity-60"
+            >
+              Als Entwicklungs-Dummy anmelden
+            </button>
+            <p className="text-center text-xs text-muted-foreground">
+              Nur mit lokalem Supabase aktiv. Administratorzugang für Entwicklungsdaten.
+            </p>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => setModus(modus === "anmelden" ? "registrieren" : "anmelden")}
