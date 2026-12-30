@@ -18,7 +18,7 @@ const serviceRole = env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !serviceRole) {
   throw new Error("SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY müssen lokal in .env stehen.");
 }
-if (new URL(url).hostname !== "cgjujokseumcylsxeqxp.supabase.co") {
+if (new URL(url).hostname !== "yrmvggrsnawuouxppfxv.supabase.co") {
   throw new Error("Die Provisionierung ist auf das konfigurierte Handschlag-Supabase-Projekt begrenzt.");
 }
 
