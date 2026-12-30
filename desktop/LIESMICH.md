@@ -72,6 +72,13 @@ portable und gehostete Builds enthalten diesen Zugang nicht. Neue lokale Konten
 können direkt ohne Bestätigungs-Mail angelegt werden. Für gehostete Projekte
 müssen SMTP und die E-Mail-Bestätigung in Supabase konfiguriert sein.
 
+Für den aktuell benötigten Dummy in der portablen App muss der
+Supabase-Service-Role-Key lokal in `.env` als `SUPABASE_SERVICE_ROLE_KEY` stehen.
+Danach aus dem Projektordner `node scripts/provision-dev-dummy.mjs` starten.
+Das Skript erstellt oder aktiviert den Dummy im fest eingetragenen Supabase-Projekt,
+weist ihm dort Administratorrechte im Entwicklungsbetrieb zu und gibt den Key
+nicht aus. Benutzername und Passwort entsprechen den lokalen Entwicklungsdaten.
+
 ## E-Mail- und Kalenderanbindung
 
 Für IMAP/SMTP-Postfach und CalDAV-Kalender müssen die SQL-Migrationen
