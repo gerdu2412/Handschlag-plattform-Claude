@@ -1,0 +1,41 @@
+# Baut die PC-App „Handschlag mit KI“ (Windows-Installer und ZIP) auf einem
+# Windows-Rechner von GitHub. Läuft bei jedem Push auf den Branch handschlag-desktop.
+name: PC-App bauen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [handschlag-desktop]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Abhängigkeiten der Web-App
+        run: npm install --no-audit --no-fund --ignore-scripts
+      - name: Web-App für den Desktop bauen
+        run: node desktop/vorbereiten.mjs
+      - name: Installer bauen
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --x64 --publish never
+      # Ablage als Vorab-Release (Artefakt-Speicher des Kontos ist voll).
+      - name: Installer als Release ablegen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./desktop/package.json').version")
+          TAG="handschlag-v${VERSION}-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" desktop/dist/*.exe \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Handschlag mit KI ${VERSION} (Build ${GITHUB_RUN_NUMBER})" \
+            --notes "Windows-Installer, automatisch gebaut aus handschlag-desktop."

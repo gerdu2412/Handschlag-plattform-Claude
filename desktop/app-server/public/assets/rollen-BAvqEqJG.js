@@ -1,0 +1,1 @@
+var e={administrator:`Administrator`,geschaeftsfuehrer:`Geschäftsführer`,buero:`Büro`,bauleiter:`Bauleiter / Meister`,monteur:`Monteur`,verkauf:`Verkauf`},t=[`administrator`,`geschaeftsfuehrer`,`bauleiter`];function n(e){return!!e&&t.includes(e)}export{e as n,n as t};

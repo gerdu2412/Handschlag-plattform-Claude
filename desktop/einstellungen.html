@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+    <title>Handschlag mit KI – Einstellungen</title>
+    <style>
+      body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; background: #f2f4f7; color: #0d1b2a; }
+      main { padding: 24px 28px; }
+      h1 { font-size: 20px; margin: 0 0 4px; color: #0d3b66; }
+      p.hinweis { font-size: 13px; color: #556; margin: 0 0 18px; }
+      fieldset { border: 1px solid #d5dbe3; border-radius: 12px; background: #fff; margin: 0 0 16px; padding: 14px 16px; }
+      legend { font-weight: 600; padding: 0 6px; }
+      label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+      input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #c8d0da; border-radius: 8px; font-size: 14px; }
+      small { color: #667; display: block; margin-top: 3px; }
+      .status { font-size: 12px; font-weight: 600; }
+      .ok { color: #2e8b1f; } .fehlt { color: #b3261e; }
+      button { background: #1565c0; color: #fff; border: 0; border-radius: 10px; padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer; }
+      button:disabled { opacity: .6; }
+      code { font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Einstellungen</h1>
+      <p class="hinweis">Die Schlüssel bleiben nur auf diesem PC und werden mit Windows verschlüsselt gespeichert. Leere Schlüsselfelder behalten den bisherigen Wert.</p>
+
+      <fieldset>
+        <legend>KI-Anbieter</legend>
+        <label for="kiApiKey">API-Schlüssel <span id="kiStatus" class="status"></span></label>
+        <input id="kiApiKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen" />
+        <label for="kiBasisUrl">Adresse (optional)</label>
+        <input id="kiBasisUrl" placeholder="Standard: https://ai.gateway.lovable.dev/v1" />
+        <small>Für einen anderen OpenAI-kompatiblen Anbieter, z. B. https://api.openai.com/v1</small>
+        <label for="kiModellText">Textmodell (optional)</label>
+        <input id="kiModellText" placeholder="Standard: google/gemini-3.6-flash" />
+        <label for="kiModellTranskription">Transkriptionsmodell (optional)</label>
+        <input id="kiModellTranskription" placeholder="Standard: openai/gpt-4o-mini-transcribe" />
+      </fieldset>
+
+      <fieldset>
+        <legend>Supabase</legend>
+        <label for="supabaseUrl">Projekt-Adresse</label>
+        <input id="supabaseUrl" placeholder="https://xxxx.supabase.co" />
+        <label for="supabasePublishableKey">Publishable Key (öffentlich)</label>
+        <input id="supabasePublishableKey" autocomplete="off" placeholder="sb_publishable_… oder anon-Key" />
+        <small>Leer lassen = Projekt aus der Installation (<code id="supabaseUrlStandard"></code>). Adresse und Key müssen zum selben Projekt gehören.</small>
+        <label for="supabaseServiceRoleKey">Service-Role-Schlüssel <span id="srStatus" class="status"></span></label>
+        <input id="supabaseServiceRoleKey" type="password" autocomplete="off" placeholder="Supabase → Project Settings → API Keys" />
+        <small>Wird für die KI-Protokollierung gebraucht. Nur auf PCs eintragen, denen Sie voll vertrauen.</small>
+      </fieldset>
+
+      <button id="speichern">Speichern und neu starten</button>
+      <p class="hinweis" style="margin-top:14px">Datei: <code id="datei"></code></p>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const status = (el, ok) => { el.textContent = ok ? "gesetzt" : "fehlt"; el.className = "status " + (ok ? "ok" : "fehlt"); };
+      window.einstellungen.laden().then((e) => {
+        $("kiBasisUrl").value = e.kiBasisUrl;
+        $("kiModellText").value = e.kiModellText;
+        $("kiModellTranskription").value = e.kiModellTranskription;
+        $("supabaseUrl").value = e.supabaseUrl;
+        $("supabasePublishableKey").value = e.supabasePublishableKey;
+        $("supabaseUrlStandard").textContent = e.supabaseUrlStandard;
+        $("datei").textContent = e.datei;
+        status($("kiStatus"), e.kiApiKeyGesetzt);
+        status($("srStatus"), e.supabaseServiceRoleKeyGesetzt);
+      });
+      $("speichern").addEventListener("click", async () => {
+        if (!!$("supabaseUrl").value.trim() !== !!$("supabasePublishableKey").value.trim()) {
+          alert("Bitte Projekt-Adresse und Publishable Key zusammen eintragen (oder beide leer lassen).");
+          return;
+        }
+        $("speichern").disabled = true;
+        $("speichern").textContent = "Wird gespeichert …";
+        try {
+          await window.einstellungen.speichern({
+            kiApiKey: $("kiApiKey").value,
+            kiBasisUrl: $("kiBasisUrl").value,
+            kiModellText: $("kiModellText").value,
+            kiModellTranskription: $("kiModellTranskription").value,
+            supabaseServiceRoleKey: $("supabaseServiceRoleKey").value,
+            supabaseUrl: $("supabaseUrl").value,
+            supabasePublishableKey: $("supabasePublishableKey").value,
+          });
+        } catch (err) {
+          alert("Speichern fehlgeschlagen: " + err);
+          $("speichern").disabled = false;
+          $("speichern").textContent = "Speichern und neu starten";
+        }
+      });
+    </script>
+  </body>
+</html>

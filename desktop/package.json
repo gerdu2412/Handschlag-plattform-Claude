@@ -1,0 +1,72 @@
+{
+  "name": "handschlag-mit-ki",
+  "productName": "Handschlag mit KI",
+  "version": "1.4.0",
+  "description": "Handschlag mit KI – Baustelle, Büro und Verkauf für Handwerksbetriebe",
+  "author": "Handschlag mit KI",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64",
+    "dist:win:zip": "electron-builder --win zip --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "de.handschlag.mitki",
+    "productName": "Handschlag mit KI",
+    "copyright": "Handschlag mit KI",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "preload-app.cjs",
+      "einstellungen.html",
+      "app-config.json",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "app-server",
+        "to": "app-server"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Handschlag mit KI",
+      "installerLanguages": [
+        "de_DE"
+      ],
+      "language": "1031",
+      "artifactName": "Handschlag-mit-KI-Setup-${version}.${ext}"
+    },
+    "artifactName": "Handschlag-mit-KI-${version}-Windows.${ext}"
+  }
+}

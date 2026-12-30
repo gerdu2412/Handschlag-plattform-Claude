@@ -1,0 +1,53 @@
+# Handschlag mit KI – PC-App
+
+Die PC-App zeigt die Plattform (Digitaler Geselle, Büro, Verkauf) in einem
+eigenen Fenster. Ein kleiner Server läuft dabei lokal auf `127.0.0.1:47815`.
+
+## Offline-Betrieb
+
+Die Daten liegen in Supabase. Die App hält eine lokale Kopie (IndexedDB) und
+arbeitet ohne Internet weiter:
+
+- Gelesenes (Aufträge, Kunden, Protokolle, Fotos, Büro-Daten) wird lokal
+  gespeichert und offline angezeigt.
+- Änderungen (neue Kunden/Aufträge, Status, Aufgaben, Protokolle, Fotos,
+  Büro-Einträge) kommen in eine Warteschlange und werden in der erfassten
+  Reihenfolge übertragen, sobald die Cloud wieder erreichbar ist.
+- Sprachaufnahmen ohne Internet werden gespeichert und automatisch von der KI
+  ausgewertet, sobald wieder Verbindung besteht (Protokoll als Entwurf).
+- KI-Entwürfe im Büro und Verkauf brauchen Internet.
+- Die erste Anmeldung braucht Internet; danach bleibt man auch offline
+  angemeldet. Was nie online geöffnet wurde, ist offline nicht vorhanden.
+- Lehnt die Cloud eine Änderung ab (z. B. fehlende Rechte), erscheint sie unten
+  in der Statusanzeige.
+
+Code: `src/platform/offline/`.
+
+## Bauen
+
+```bash
+npm run build:desktop          # Web-App als Node-Server bauen, nach desktop/app-server kopieren
+cd desktop && npm install
+npm run dist:win               # Windows: Installer (NSIS) und ZIP, braucht Windows oder Wine
+npm run dist:win:zip           # nur ZIP, geht auch unter Linux ohne Wine
+```
+
+Ohne Windows-PC: GitHub → Actions → „PC-App bauen“ → Run workflow.
+
+## Erster Start
+
+Beim ersten Start öffnet sich **Datei → Einstellungen**:
+
+- **KI-API-Schlüssel**: Lovable-AI-Schlüssel oder Schlüssel eines anderen
+  OpenAI-kompatiblen Anbieters (dann Adresse und Modelle eintragen).
+- **Supabase-Projekt-Adresse und Publishable Key**: optional; leer lassen, um die
+  Werte aus der Installation zu verwenden. Adresse und Key müssen zum selben
+  Projekt gehören.
+- **Supabase-Service-Role-Schlüssel**: für die KI-Protokollierung.
+
+Beide werden nur auf dem PC gespeichert, mit Windows verschlüsselt
+(`%APPDATA%\Handschlag mit KI\einstellungen.json`). Den Service-Role-Schlüssel
+nur auf PCs eintragen, denen Sie voll vertrauen, denn er umgeht die Zugriffsregeln
+der Datenbank.
+
+Server-Protokoll: Hilfe → Protokoll öffnen.
