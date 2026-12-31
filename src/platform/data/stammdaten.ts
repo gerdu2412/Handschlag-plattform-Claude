@@ -40,6 +40,7 @@ type Zaehler = { logs: number; fotos: number; minuten: number };
 function auftragAus(r: AuftragRow, kunde: KundeRow | undefined, z: Zaehler | undefined): Order {
   return {
     id: r.id,
+    projectId: r.projekt_id,
     nr: r.nummer,
     title: r.titel,
     customerId: r.kunde_id ?? "",
@@ -47,6 +48,7 @@ function auftragAus(r: AuftragRow, kunde: KundeRow | undefined, z: Zaehler | und
     address: r.adresse ?? kunde?.adresse ?? "",
     contact: kunde?.ansprechpartner ?? "",
     status: r.status as OrderStatus,
+    plannedDate: r.geplant_am,
     date: datumAnzeige(r.geplant_am),
     time: r.zeitfenster,
     crew: r.team,
@@ -181,6 +183,7 @@ export async function kundeAnlegen(betriebId: string, k: NeuerKunde): Promise<Ku
 export type NeuerAuftrag = {
   titel: string;
   kundeId: string | null;
+  projektId?: string | null;
   adresse?: string;
   geplantAm?: string | null;
   zeitfenster?: string;
@@ -199,6 +202,7 @@ export async function auftragAnlegen(betriebId: string, a: NeuerAuftrag): Promis
       betrieb_id: betriebId,
       titel: a.titel,
       kunde_id: a.kundeId,
+      projekt_id: a.projektId ?? null,
       adresse: a.adresse ?? null,
       geplant_am: a.geplantAm ?? null,
       zeitfenster: a.zeitfenster ?? "",

@@ -15,6 +15,7 @@ export const orderStatuses: OrderStatus[] = [
 
 export type Order = {
   id: string;
+  projectId: string | null;
   nr: string;
   title: string;
   customerId: string;
@@ -22,6 +23,7 @@ export type Order = {
   address: string;
   contact: string;
   status: OrderStatus;
+  plannedDate: string | null;
   date: string;
   time: string;
   crew: string[];

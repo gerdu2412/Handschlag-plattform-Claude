@@ -3,11 +3,16 @@ import {
   LayoutDashboard,
   Mail,
   FileText,
-  FolderOpen,
   Calendar,
   BarChart3,
   Settings,
   Receipt,
+  BriefcaseBusiness,
+  Users,
+  Package,
+  Route as RouteIcon,
+  UserRoundCog,
+  CarFront,
 } from "lucide-react";
 
 import {
@@ -24,10 +29,15 @@ import {
 
 const items = [
   { title: "Dashboard", url: "/buero/dashboard", icon: LayoutDashboard },
-  { title: "Kundenanfragen", url: "/buero/anfragen", icon: Mail },
+  { title: "Maileingang", url: "/buero/anfragen", icon: Mail },
+  { title: "Projekte", url: "/buero/projekte", icon: BriefcaseBusiness },
+  { title: "Kunden", url: "/buero/kunden", icon: Users },
   { title: "Angebote", url: "/buero/angebote", icon: FileText },
+  { title: "Materialverwaltung", url: "/buero/material", icon: Package },
+  { title: "Tourenplanung", url: "/buero/touren", icon: RouteIcon },
+  { title: "Mitarbeiter", url: "/buero/mitarbeiter", icon: UserRoundCog },
+  { title: "Fahrzeuge", url: "/buero/fahrzeuge", icon: CarFront },
   { title: "Rechnungen", url: "/buero/rechnungen", icon: Receipt },
-  { title: "Dokumente", url: "/buero/dokumente", icon: FolderOpen },
   { title: "Termine", url: "/buero/termine", icon: Calendar },
   { title: "Auswertungen", url: "/buero/auswertungen", icon: BarChart3 },
   { title: "Einstellungen", url: "/buero/einstellungen", icon: Settings },

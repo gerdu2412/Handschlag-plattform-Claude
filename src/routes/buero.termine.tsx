@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { CalendarDays, Check, Clock, MapPin, Plus, Sparkles, User, X } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,7 @@ type Neu = {
   kundeName: string;
   zustaendig: string;
   notiz: string;
+  projektId: string;
 };
 
 const leer = (): Neu => ({
@@ -86,6 +88,7 @@ const leer = (): Neu => ({
   kundeName: "",
   zustaendig: "",
   notiz: "",
+  projektId: "",
 });
 
 function Termine() {
@@ -97,6 +100,7 @@ function Termine() {
   const [laedt, setLaedt] = useState(true);
   const [neu, setNeu] = useState<Neu | null>(null);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
+  const [projekte, setProjekte] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     let aktiv = true;
@@ -104,6 +108,13 @@ function Termine() {
       .then((t) => aktiv && setListe(t))
       .catch(() => toast.error("Termine konnten nicht geladen werden."))
       .finally(() => aktiv && setLaedt(false));
+    void supabase
+      .from("projekte")
+      .select("id,name")
+      .order("name")
+      .then(({ data }) => {
+        if (aktiv) setProjekte(data ?? []);
+      });
     return () => {
       aktiv = false;
     };
@@ -132,6 +143,8 @@ function Termine() {
     try {
       const t = await terminAnlegen(betriebId, {
         anfrageId: null,
+        projektId: neu.projektId || null,
+        fahrzeugId: null,
         titel: neu.titel.trim(),
         art: neu.art,
         beginn: beginn.toISOString(),
@@ -169,7 +182,9 @@ function Termine() {
             });
             toast.success(`Termin im Kalender „${result.kalender}“ eingetragen.`);
           } catch (error) {
-            toast.error(`Termin ist in der App bestätigt, aber CalDAV-Eintrag fehlgeschlagen: ${error instanceof Error ? error.message : "Kalenderfehler"}`);
+            toast.error(
+              `Termin ist in der App bestätigt, aber CalDAV-Eintrag fehlgeschlagen: ${error instanceof Error ? error.message : "Kalenderfehler"}`,
+            );
           }
         }
       }
@@ -218,6 +233,18 @@ function Termine() {
               value={neu.titel}
               onChange={(e) => setNeu({ ...neu, titel: e.target.value })}
             />
+            <select
+              className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              value={neu.projektId}
+              onChange={(e) => setNeu({ ...neu, projektId: e.target.value })}
+            >
+              <option value="">Projekt optional zuordnen</option>
+              {projekte.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
             <select
               className="h-9 rounded-md border border-input bg-background px-2 text-sm"
               value={neu.art}
@@ -325,6 +352,11 @@ function Termine() {
                         </span>
                       )}
                     </div>
+                    {t.projektId && projekte.find((p) => p.id === t.projektId) && (
+                      <p className="mt-2 text-xs font-medium text-primary">
+                        Projekt: {projekte.find((p) => p.id === t.projektId)?.name}
+                      </p>
+                    )}
                     {t.notiz && <p className="mt-2 text-xs">{t.notiz}</p>}
                     {darfPlanen && t.status !== "erledigt" && t.status !== "abgesagt" && (
                       <div className="mt-2 flex flex-wrap gap-1.5">

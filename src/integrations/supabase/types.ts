@@ -1,5 +1,69 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+type NewTable<Row, Required extends keyof Row = never> = {
+  Row: Row;
+  Insert: Pick<Row, Required> & Partial<Omit<Row, Required>>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
+type ProjektRow = {
+  id: string;
+  betrieb_id: string;
+  kunde_id: string | null;
+  name: string;
+  beschreibung: string;
+  status: string;
+  erstellt_am: string;
+  geaendert_am: string;
+};
+type MaterialRow = {
+  id: string;
+  betrieb_id: string;
+  name: string;
+  einheit: string;
+  bestand: number;
+  mindestbestand: number;
+  lagerort: string;
+  aktualisiert_am: string;
+};
+type MitarbeiterRow = {
+  id: string;
+  betrieb_id: string;
+  name: string;
+  email: string;
+  telefon: string;
+  rolle: string;
+  aktiv: boolean;
+  erstellt_am: string;
+};
+type FahrzeugRow = {
+  id: string;
+  betrieb_id: string;
+  kennzeichen: string;
+  bezeichnung: string;
+  typ: string;
+  kilometerstand: number;
+  pruefung_am: string | null;
+  status: string;
+  erstellt_am: string;
+};
+type LieferscheinRow = {
+  id: string;
+  betrieb_id: string;
+  projekt_id: string | null;
+  auftrag_id: string | null;
+  kunde_id: string | null;
+  nummer: string;
+  kunde_name: string;
+  titel: string;
+  positionen: Json;
+  notiz: string;
+  geliefert_am: string;
+  status: string;
+  erstellt_am: string;
+};
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -8,6 +72,11 @@ export type Database = {
   };
   public: {
     Tables: {
+      projekte: NewTable<ProjektRow, "betrieb_id" | "name">;
+      materialbestand: NewTable<MaterialRow, "betrieb_id" | "name">;
+      buero_mitarbeiter: NewTable<MitarbeiterRow, "betrieb_id" | "name">;
+      fahrzeuge: NewTable<FahrzeugRow, "betrieb_id" | "kennzeichen" | "bezeichnung">;
+      lieferscheine: NewTable<LieferscheinRow, "betrieb_id" | "titel">;
       rechnungen: {
         Row: {
           id: string;
@@ -31,6 +100,7 @@ export type Database = {
           erstellt_am: string;
           geaendert_am: string;
           auftrag_id: string | null;
+          projekt_id: string | null;
         };
         Insert: {
           id?: string;
@@ -54,6 +124,7 @@ export type Database = {
           erstellt_am?: string;
           geaendert_am?: string;
           auftrag_id?: string | null;
+          projekt_id?: string | null;
         };
         Update: {
           id?: string;
@@ -77,6 +148,7 @@ export type Database = {
           erstellt_am?: string;
           geaendert_am?: string;
           auftrag_id?: string | null;
+          projekt_id?: string | null;
         };
         Relationships: [];
       };
@@ -100,6 +172,8 @@ export type Database = {
           erstellt_am: string;
           geaendert_am: string;
           auftrag_id: string | null;
+          projekt_id: string | null;
+          fahrzeug_id: string | null;
         };
         Insert: {
           id?: string;
@@ -120,6 +194,8 @@ export type Database = {
           erstellt_am?: string;
           geaendert_am?: string;
           auftrag_id?: string | null;
+          projekt_id?: string | null;
+          fahrzeug_id?: string | null;
         };
         Update: {
           id?: string;
@@ -140,6 +216,8 @@ export type Database = {
           erstellt_am?: string;
           geaendert_am?: string;
           auftrag_id?: string | null;
+          projekt_id?: string | null;
+          fahrzeug_id?: string | null;
         };
         Relationships: [];
       };
@@ -169,6 +247,7 @@ export type Database = {
           mail_absender: string | null;
           mail_betreff: string | null;
           versendet_am: string | null;
+          projekt_id: string | null;
         };
         Insert: {
           id?: string;
@@ -195,6 +274,7 @@ export type Database = {
           mail_absender?: string | null;
           mail_betreff?: string | null;
           versendet_am?: string | null;
+          projekt_id?: string | null;
         };
         Update: {
           id?: string;
@@ -221,6 +301,7 @@ export type Database = {
           mail_absender?: string | null;
           mail_betreff?: string | null;
           versendet_am?: string | null;
+          projekt_id?: string | null;
         };
         Relationships: [];
       };
@@ -244,6 +325,7 @@ export type Database = {
           freigegeben_am: string | null;
           erstellt_am: string;
           geaendert_am: string;
+          projekt_id: string | null;
         };
         Insert: {
           id?: string;
@@ -264,6 +346,7 @@ export type Database = {
           freigegeben_am?: string | null;
           erstellt_am?: string;
           geaendert_am?: string;
+          projekt_id?: string | null;
         };
         Update: {
           id?: string;
@@ -284,6 +367,7 @@ export type Database = {
           freigegeben_am?: string | null;
           erstellt_am?: string;
           geaendert_am?: string;
+          projekt_id?: string | null;
         };
         Relationships: [];
       };
@@ -394,6 +478,7 @@ export type Database = {
           team: string[];
           material: Json;
           aufgaben: Json;
+          projekt_id: string | null;
           geaendert_am: string;
         };
         Insert: {
@@ -412,6 +497,7 @@ export type Database = {
           team?: string[];
           material?: Json;
           aufgaben?: Json;
+          projekt_id?: string | null;
           geaendert_am?: string;
         };
         Update: {
@@ -430,6 +516,7 @@ export type Database = {
           team?: string[];
           material?: Json;
           aufgaben?: Json;
+          projekt_id?: string | null;
           geaendert_am?: string;
         };
         Relationships: [];
@@ -723,7 +810,12 @@ export type Database = {
         Returns: undefined;
       };
       postfach_stand_setzen: {
-        Args: { _betrieb: string; _uid_validity: number; _letzte_uid: number; _fehler: string | null };
+        Args: {
+          _betrieb: string;
+          _uid_validity: number;
+          _letzte_uid: number;
+          _fehler: string | null;
+        };
         Returns: undefined;
       };
       postfach_zugang: {

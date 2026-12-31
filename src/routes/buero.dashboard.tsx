@@ -53,9 +53,9 @@ const quickWins = [
     to: "/buero/anfragen" as const,
   },
   {
-    titel: "Dokumentenablage",
+    titel: "Projektübersicht",
     nutzen: "spart ca. 4 min pro Beleg",
-    to: "/buero/dokumente" as const,
+    to: "/buero/projekte" as const,
   },
 ];
 

@@ -45,8 +45,14 @@ import { Route as BueroAuswertungenRouteImport } from './routes/buero.auswertung
 import { Route as BueroDashboardRouteImport } from './routes/buero.dashboard'
 import { Route as BueroDokumenteRouteImport } from './routes/buero.dokumente'
 import { Route as BueroEinstellungenRouteImport } from './routes/buero.einstellungen'
+import { Route as BueroFahrzeugeRouteImport } from './routes/buero.fahrzeuge'
+import { Route as BueroKundenRouteImport } from './routes/buero.kunden'
+import { Route as BueroMaterialRouteImport } from './routes/buero.material'
+import { Route as BueroMitarbeiterRouteImport } from './routes/buero.mitarbeiter'
+import { Route as BueroProjekteRouteImport } from './routes/buero.projekte'
 import { Route as BueroRechnungenRouteImport } from './routes/buero.rechnungen'
 import { Route as BueroTermineRouteImport } from './routes/buero.termine'
+import { Route as BueroTourenRouteImport } from './routes/buero.touren'
 import { Route as KundenIndexRouteImport } from './routes/kunden/index'
 import { Route as KundenCustomerIdRouteImport } from './routes/kunden/$customerId'
 import { Route as BoosterPraesentationIdRouteImport } from './routes/booster.praesentation.$id'
@@ -234,6 +240,31 @@ const BueroEinstellungenRoute = BueroEinstellungenRouteImport.update({
   path: '/einstellungen',
   getParentRoute: () => BueroRoute,
 } as any)
+const BueroFahrzeugeRoute = BueroFahrzeugeRouteImport.update({
+  id: '/fahrzeuge',
+  path: '/fahrzeuge',
+  getParentRoute: () => BueroRoute,
+} as any)
+const BueroKundenRoute = BueroKundenRouteImport.update({
+  id: '/kunden',
+  path: '/kunden',
+  getParentRoute: () => BueroRoute,
+} as any)
+const BueroMaterialRoute = BueroMaterialRouteImport.update({
+  id: '/material',
+  path: '/material',
+  getParentRoute: () => BueroRoute,
+} as any)
+const BueroMitarbeiterRoute = BueroMitarbeiterRouteImport.update({
+  id: '/mitarbeiter',
+  path: '/mitarbeiter',
+  getParentRoute: () => BueroRoute,
+} as any)
+const BueroProjekteRoute = BueroProjekteRouteImport.update({
+  id: '/projekte',
+  path: '/projekte',
+  getParentRoute: () => BueroRoute,
+} as any)
 const BueroRechnungenRoute = BueroRechnungenRouteImport.update({
   id: '/rechnungen',
   path: '/rechnungen',
@@ -242,6 +273,11 @@ const BueroRechnungenRoute = BueroRechnungenRouteImport.update({
 const BueroTermineRoute = BueroTermineRouteImport.update({
   id: '/termine',
   path: '/termine',
+  getParentRoute: () => BueroRoute,
+} as any)
+const BueroTourenRoute = BueroTourenRouteImport.update({
+  id: '/touren',
+  path: '/touren',
   getParentRoute: () => BueroRoute,
 } as any)
 const KundenIndexRoute = KundenIndexRouteImport.update({
@@ -309,8 +345,14 @@ export interface FileRoutesByFullPath {
   '/buero/dashboard': typeof BueroDashboardRoute
   '/buero/dokumente': typeof BueroDokumenteRoute
   '/buero/einstellungen': typeof BueroEinstellungenRoute
+  '/buero/fahrzeuge': typeof BueroFahrzeugeRoute
+  '/buero/kunden': typeof BueroKundenRoute
+  '/buero/material': typeof BueroMaterialRoute
+  '/buero/mitarbeiter': typeof BueroMitarbeiterRoute
+  '/buero/projekte': typeof BueroProjekteRoute
   '/buero/rechnungen': typeof BueroRechnungenRoute
   '/buero/termine': typeof BueroTermineRoute
+  '/buero/touren': typeof BueroTourenRoute
   '/kunden/$customerId': typeof KundenCustomerIdRoute
   '/auftraege/': typeof AuftraegeIndexRoute
   '/booster/': typeof BoosterIndexRoute
@@ -353,8 +395,14 @@ export interface FileRoutesByTo {
   '/buero/dashboard': typeof BueroDashboardRoute
   '/buero/dokumente': typeof BueroDokumenteRoute
   '/buero/einstellungen': typeof BueroEinstellungenRoute
+  '/buero/fahrzeuge': typeof BueroFahrzeugeRoute
+  '/buero/kunden': typeof BueroKundenRoute
+  '/buero/material': typeof BueroMaterialRoute
+  '/buero/mitarbeiter': typeof BueroMitarbeiterRoute
+  '/buero/projekte': typeof BueroProjekteRoute
   '/buero/rechnungen': typeof BueroRechnungenRoute
   '/buero/termine': typeof BueroTermineRoute
+  '/buero/touren': typeof BueroTourenRoute
   '/kunden/$customerId': typeof KundenCustomerIdRoute
   '/auftraege': typeof AuftraegeIndexRoute
   '/booster': typeof BoosterIndexRoute
@@ -400,8 +448,14 @@ export interface FileRoutesById {
   '/buero/dashboard': typeof BueroDashboardRoute
   '/buero/dokumente': typeof BueroDokumenteRoute
   '/buero/einstellungen': typeof BueroEinstellungenRoute
+  '/buero/fahrzeuge': typeof BueroFahrzeugeRoute
+  '/buero/kunden': typeof BueroKundenRoute
+  '/buero/material': typeof BueroMaterialRoute
+  '/buero/mitarbeiter': typeof BueroMitarbeiterRoute
+  '/buero/projekte': typeof BueroProjekteRoute
   '/buero/rechnungen': typeof BueroRechnungenRoute
   '/buero/termine': typeof BueroTermineRoute
+  '/buero/touren': typeof BueroTourenRoute
   '/kunden/$customerId': typeof KundenCustomerIdRoute
   '/auftraege/': typeof AuftraegeIndexRoute
   '/booster/': typeof BoosterIndexRoute
@@ -448,8 +502,14 @@ export interface FileRouteTypes {
     | '/buero/dashboard'
     | '/buero/dokumente'
     | '/buero/einstellungen'
+    | '/buero/fahrzeuge'
+    | '/buero/kunden'
+    | '/buero/material'
+    | '/buero/mitarbeiter'
+    | '/buero/projekte'
     | '/buero/rechnungen'
     | '/buero/termine'
+    | '/buero/touren'
     | '/kunden/$customerId'
     | '/auftraege/'
     | '/booster/'
@@ -492,8 +552,14 @@ export interface FileRouteTypes {
     | '/buero/dashboard'
     | '/buero/dokumente'
     | '/buero/einstellungen'
+    | '/buero/fahrzeuge'
+    | '/buero/kunden'
+    | '/buero/material'
+    | '/buero/mitarbeiter'
+    | '/buero/projekte'
     | '/buero/rechnungen'
     | '/buero/termine'
+    | '/buero/touren'
     | '/kunden/$customerId'
     | '/auftraege'
     | '/booster'
@@ -538,8 +604,14 @@ export interface FileRouteTypes {
     | '/buero/dashboard'
     | '/buero/dokumente'
     | '/buero/einstellungen'
+    | '/buero/fahrzeuge'
+    | '/buero/kunden'
+    | '/buero/material'
+    | '/buero/mitarbeiter'
+    | '/buero/projekte'
     | '/buero/rechnungen'
     | '/buero/termine'
+    | '/buero/touren'
     | '/kunden/$customerId'
     | '/auftraege/'
     | '/booster/'
@@ -832,6 +904,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BueroEinstellungenRouteImport
       parentRoute: typeof BueroRoute
     }
+    '/buero/fahrzeuge': {
+      id: '/buero/fahrzeuge'
+      path: '/fahrzeuge'
+      fullPath: '/buero/fahrzeuge'
+      preLoaderRoute: typeof BueroFahrzeugeRouteImport
+      parentRoute: typeof BueroRoute
+    }
+    '/buero/kunden': {
+      id: '/buero/kunden'
+      path: '/kunden'
+      fullPath: '/buero/kunden'
+      preLoaderRoute: typeof BueroKundenRouteImport
+      parentRoute: typeof BueroRoute
+    }
+    '/buero/material': {
+      id: '/buero/material'
+      path: '/material'
+      fullPath: '/buero/material'
+      preLoaderRoute: typeof BueroMaterialRouteImport
+      parentRoute: typeof BueroRoute
+    }
+    '/buero/mitarbeiter': {
+      id: '/buero/mitarbeiter'
+      path: '/mitarbeiter'
+      fullPath: '/buero/mitarbeiter'
+      preLoaderRoute: typeof BueroMitarbeiterRouteImport
+      parentRoute: typeof BueroRoute
+    }
+    '/buero/projekte': {
+      id: '/buero/projekte'
+      path: '/projekte'
+      fullPath: '/buero/projekte'
+      preLoaderRoute: typeof BueroProjekteRouteImport
+      parentRoute: typeof BueroRoute
+    }
     '/buero/rechnungen': {
       id: '/buero/rechnungen'
       path: '/rechnungen'
@@ -844,6 +951,13 @@ declare module '@tanstack/react-router' {
       path: '/termine'
       fullPath: '/buero/termine'
       preLoaderRoute: typeof BueroTermineRouteImport
+      parentRoute: typeof BueroRoute
+    }
+    '/buero/touren': {
+      id: '/buero/touren'
+      path: '/touren'
+      fullPath: '/buero/touren'
+      preLoaderRoute: typeof BueroTourenRouteImport
       parentRoute: typeof BueroRoute
     }
     '/kunden/': {
@@ -929,8 +1043,14 @@ interface BueroRouteChildren {
   BueroDashboardRoute: typeof BueroDashboardRoute
   BueroDokumenteRoute: typeof BueroDokumenteRoute
   BueroEinstellungenRoute: typeof BueroEinstellungenRoute
+  BueroFahrzeugeRoute: typeof BueroFahrzeugeRoute
+  BueroKundenRoute: typeof BueroKundenRoute
+  BueroMaterialRoute: typeof BueroMaterialRoute
+  BueroMitarbeiterRoute: typeof BueroMitarbeiterRoute
+  BueroProjekteRoute: typeof BueroProjekteRoute
   BueroRechnungenRoute: typeof BueroRechnungenRoute
   BueroTermineRoute: typeof BueroTermineRoute
+  BueroTourenRoute: typeof BueroTourenRoute
   BueroIndexRoute: typeof BueroIndexRoute
 }
 
@@ -941,8 +1061,14 @@ const BueroRouteChildren: BueroRouteChildren = {
   BueroDashboardRoute: BueroDashboardRoute,
   BueroDokumenteRoute: BueroDokumenteRoute,
   BueroEinstellungenRoute: BueroEinstellungenRoute,
+  BueroFahrzeugeRoute: BueroFahrzeugeRoute,
+  BueroKundenRoute: BueroKundenRoute,
+  BueroMaterialRoute: BueroMaterialRoute,
+  BueroMitarbeiterRoute: BueroMitarbeiterRoute,
+  BueroProjekteRoute: BueroProjekteRoute,
   BueroRechnungenRoute: BueroRechnungenRoute,
   BueroTermineRoute: BueroTermineRoute,
+  BueroTourenRoute: BueroTourenRoute,
   BueroIndexRoute: BueroIndexRoute,
 }
 

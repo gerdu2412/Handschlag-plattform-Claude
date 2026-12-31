@@ -7,8 +7,10 @@ import { useBetrieb } from "@/platform/auth/auth-context";
 import { auftragAnlegen, kundeAnlegen, ladeKundenRoh } from "@/platform/data/stammdaten";
 
 export const Route = createFileRoute("/auftraege/neu")({
-  validateSearch: (s: Record<string, unknown>): { angebotId?: string } =>
-    typeof s["angebotId"] === "string" ? { angebotId: s["angebotId"] } : {},
+  validateSearch: (s: Record<string, unknown>): { angebotId?: string; projectId?: string } => ({
+    ...(typeof s["angebotId"] === "string" ? { angebotId: s["angebotId"] } : {}),
+    ...(typeof s["projectId"] === "string" ? { projectId: s["projectId"] } : {}),
+  }),
   head: () => ({ meta: [{ title: "Neuer Auftrag | Handschlag mit KI" }] }),
   component: NeuerAuftrag,
 });
@@ -19,7 +21,7 @@ const feld =
   "w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40";
 
 function NeuerAuftrag() {
-  const { angebotId } = Route.useSearch();
+  const { angebotId, projectId } = Route.useSearch();
   const navigate = useNavigate();
   const { betriebId } = useBetrieb();
 
@@ -65,6 +67,20 @@ function NeuerAuftrag() {
       });
   }, [angebotId]);
 
+  useEffect(() => {
+    if (!projectId) return;
+    void supabase
+      .from("projekte")
+      .select("name,kunde_id")
+      .eq("id", projectId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        setTitel((aktuell) => aktuell || data.name);
+        if (data.kunde_id) setKundeId(data.kunde_id);
+      });
+  }, [projectId]);
+
   async function speichern() {
     if (!titel.trim()) {
       setFehler("Bitte einen Titel angeben.");
@@ -81,6 +97,7 @@ function NeuerAuftrag() {
       const id = await auftragAnlegen(betriebId, {
         titel: titel.trim(),
         kundeId: kid,
+        projektId: projectId ?? null,
         adresse: adresse || kunden.find((k) => k.id === kid)?.adresse || "",
         geplantAm: datum || null,
         zeitfenster,

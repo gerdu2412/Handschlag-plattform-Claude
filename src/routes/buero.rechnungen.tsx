@@ -184,6 +184,7 @@ function Rechnungen() {
         {
           angebotId: angebot?.id ?? null,
           auftragId: order?.id ?? null,
+          projektId: angebot?.projektId ?? order?.projectId ?? null,
           auftragRef: order?.nr ?? "",
           kundeName: kunde,
         },

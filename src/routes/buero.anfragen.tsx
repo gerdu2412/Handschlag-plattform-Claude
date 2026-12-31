@@ -43,12 +43,7 @@ import { useAuth, useBetrieb } from "@/platform/auth/auth-context";
 import { kundeAnlegen, ladeKundenRoh } from "@/platform/data/stammdaten";
 import { MAX_ANFRAGE_ZEICHEN } from "@/platform/ki/buero-aufgaben";
 import { kiAufgabe } from "@/platform/ki/client";
-import {
-  antwortSenden,
-  kalenderBelegt,
-  mailsAbrufen,
-  postfachLaden,
-} from "@/platform/mail/client";
+import { antwortSenden, kalenderBelegt, mailsAbrufen, postfachLaden } from "@/platform/mail/client";
 
 export const Route = createFileRoute("/buero/anfragen")({
   head: () => ({
@@ -142,18 +137,23 @@ function Anfragen() {
       }
       const alle = await ladeAnfragen();
       setListe(alle);
-      toast.success(`${result.neu} neue ${result.neu === 1 ? "E-Mail als Anfrage übernommen" : "E-Mails als Anfragen übernommen"}`);
+      toast.success(
+        `${result.neu} neue ${result.neu === 1 ? "E-Mail als Anfrage übernommen" : "E-Mails als Anfragen übernommen"}`,
+      );
       for (const id of result.ids) {
         const anfrage = alle.find((item) => item.id === id);
         if (!anfrage) continue;
         try {
           const classified = await kiAufgabe("classify-inquiry", { text: anfrage.originaltext });
           const updated = await anfrageEinordnen(id, classified.ergebnis, classified.aiRunId);
-          setListe((current) => current.map((item) => item.id === id ? updated : item));
-        } catch { /* Eingegangene Nachricht bleibt auch ohne KI als Anfrage erhalten. */ }
+          setListe((current) => current.map((item) => (item.id === id ? updated : item)));
+        } catch {
+          /* Eingegangene Nachricht bleibt auch ohne KI als Anfrage erhalten. */
+        }
       }
     } catch (error) {
-      if (!still) toast.error(error instanceof Error ? error.message : "E-Mail-Abruf fehlgeschlagen.");
+      if (!still)
+        toast.error(error instanceof Error ? error.message : "E-Mail-Abruf fehlgeschlagen.");
     } finally {
       ruftAbRef.current = false;
       setRuftAb(false);
@@ -162,10 +162,16 @@ function Anfragen() {
 
   useEffect(() => {
     let active = true;
-    void postfachLaden(betriebId).then((postfach) => {
-      if (active) setPostfachDa(Boolean(postfach?.aktiv));
-    }).catch(() => { if (active) setPostfachDa(false); });
-    return () => { active = false; };
+    void postfachLaden(betriebId)
+      .then((postfach) => {
+        if (active) setPostfachDa(Boolean(postfach?.aktiv));
+      })
+      .catch(() => {
+        if (active) setPostfachDa(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [betriebId]);
 
   useEffect(() => {
@@ -185,7 +191,9 @@ function Anfragen() {
       toast.success(`Antwort an ${result.an} gesendet`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Senden fehlgeschlagen.");
-    } finally { setBeschaeftigt(null); }
+    } finally {
+      setBeschaeftigt(null);
+    }
   }
 
   async function erfassen(mitKi: boolean) {
@@ -316,10 +324,9 @@ function Anfragen() {
         beginn.setHours(8, 0, 0, 0);
       }
       const dauer = ergebnis.dauer_minuten * 60_000;
-      const suchBis = new Date(Math.max(
-        jetzt.getTime() + 21 * 86_400_000,
-        beginn.getTime() + 21 * 86_400_000,
-      ));
+      const suchBis = new Date(
+        Math.max(jetzt.getTime() + 21 * 86_400_000, beginn.getTime() + 21 * 86_400_000),
+      );
       const appTermine = (await ladeTermine())
         .filter((item) => item.status !== "abgesagt" && item.status !== "erledigt")
         .map((item) => ({ beginn: new Date(item.beginn), ende: new Date(item.ende) }));
@@ -335,11 +342,16 @@ function Anfragen() {
             ende: new Date(item.ende),
           }));
         } catch (error) {
-          toast.error(`CalDAV-Belegung konnte nicht geladen werden: ${error instanceof Error ? error.message : "Kalenderfehler"}`);
+          toast.error(
+            `CalDAV-Belegung konnte nicht geladen werden: ${error instanceof Error ? error.message : "Kalenderfehler"}`,
+          );
         }
       }
       const belegt = [...appTermine, ...externeTermine];
-      const istFrei = (start: Date) => !belegt.some((item) => start < item.ende && start.getTime() + dauer > item.beginn.getTime());
+      const istFrei = (start: Date) =>
+        !belegt.some(
+          (item) => start < item.ende && start.getTime() + dauer > item.beginn.getTime(),
+        );
       const gewuenscht = new Date(beginn);
       if (!istFrei(beginn)) {
         let gefunden: Date | null = null;
@@ -350,7 +362,10 @@ function Anfragen() {
           for (let minute = 8 * 60; minute + ergebnis.dauer_minuten <= 17 * 60; minute += 30) {
             const kandidat = new Date(kandidatTag);
             kandidat.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
-            if (kandidat > jetzt && istFrei(kandidat)) { gefunden = kandidat; break; }
+            if (kandidat > jetzt && istFrei(kandidat)) {
+              gefunden = kandidat;
+              break;
+            }
           }
         }
         if (gefunden) beginn = gefunden;
@@ -380,9 +395,11 @@ function Anfragen() {
         },
         aiRunId,
       );
-      toast.success(beginn.getTime() !== gewuenscht.getTime()
-        ? `Terminvorschlag angelegt. Wunschzeit kollidierte; freie Zeit${caldavAktiv ? " im Kalender geprüft" : " in der App geprüft"} vorgeschlagen.`
-        : "Terminvorschlag angelegt");
+      toast.success(
+        beginn.getTime() !== gewuenscht.getTime()
+          ? `Terminvorschlag angelegt. Wunschzeit kollidierte; freie Zeit${caldavAktiv ? " im Kalender geprüft" : " in der App geprüft"} vorgeschlagen.`
+          : "Terminvorschlag angelegt",
+      );
       void navigate({ to: "/buero/termine", search: { id: termin.id } });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Termin konnte nicht vorgeschlagen werden.");
@@ -403,14 +420,19 @@ function Anfragen() {
   return (
     <>
       <PageHeader
-        title="Kundenanfragen"
+        title="Maileingang & Anfragen"
         subtitle="Die KI kategorisiert, priorisiert und entwirft Antworten – Sie prüfen und geben frei."
         action={
           <div className="flex gap-2">
-            {postfachDa && <Button variant="secondary" onClick={() => void abrufen(false)} disabled={ruftAb}>
-              <RefreshCw className={`size-4 ${ruftAb ? "animate-spin" : ""}`} /> {ruftAb ? "Ruft ab …" : "E-Mails abrufen"}
-            </Button>}
-            <Button onClick={() => setNeu((v) => !v)}><Plus className="size-4" /> Anfrage erfassen</Button>
+            {postfachDa && (
+              <Button variant="secondary" onClick={() => void abrufen(false)} disabled={ruftAb}>
+                <RefreshCw className={`size-4 ${ruftAb ? "animate-spin" : ""}`} />{" "}
+                {ruftAb ? "Ruft ab …" : "E-Mails abrufen"}
+              </Button>
+            )}
+            <Button onClick={() => setNeu((v) => !v)}>
+              <Plus className="size-4" /> Anfrage erfassen
+            </Button>
           </div>
         }
       />
@@ -643,12 +665,20 @@ function Anfragen() {
                 </Button>
               </div>
               {aktiv.status === "freigegeben" && aktiv.mailAbsender && postfachDa && (
-                <Button onClick={() => void perMailSenden()} disabled={!!beschaeftigt || !antwort.trim()}>
-                  <Send className="size-4" /> {beschaeftigt === "senden" ? "Wird gesendet …" : `Freigegebene Antwort an ${aktiv.mailAbsender} senden`}
+                <Button
+                  onClick={() => void perMailSenden()}
+                  disabled={!!beschaeftigt || !antwort.trim()}
+                >
+                  <Send className="size-4" />{" "}
+                  {beschaeftigt === "senden"
+                    ? "Wird gesendet …"
+                    : `Freigegebene Antwort an ${aktiv.mailAbsender} senden`}
                 </Button>
               )}
               {aktiv.status === "freigegeben" && !postfachDa && (
-                <p className="text-xs text-muted-foreground">Zum direkten Versand das Postfach unter Büro → Einstellungen verbinden.</p>
+                <p className="text-xs text-muted-foreground">
+                  Zum direkten Versand das Postfach unter Büro → Einstellungen verbinden.
+                </p>
               )}
             </CardContent>
           </Card>

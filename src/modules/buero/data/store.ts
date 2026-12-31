@@ -22,6 +22,7 @@ export type Eingang = "email" | "formular" | "telefon" | "manuell";
 
 export type Anfrage = {
   id: string;
+  projektId: string | null;
   kundeId: string | null;
   eingang: Eingang;
   originaltext: string;
@@ -43,6 +44,7 @@ export type Anfrage = {
 
 export type Angebot = {
   id: string;
+  projektId: string | null;
   kundeId: string | null;
   anfrageId: string | null;
   nummer: string;
@@ -59,6 +61,7 @@ export type Angebot = {
 function anfrageAus(r: AnfrageRow): Anfrage {
   return {
     id: r.id,
+    projektId: r.projekt_id,
     kundeId: r.kunde_id,
     eingang: r.eingang as Eingang,
     originaltext: r.originaltext,
@@ -84,6 +87,7 @@ function anfrageAus(r: AnfrageRow): Anfrage {
 function angebotAus(r: AngebotRow): Angebot {
   return {
     id: r.id,
+    projektId: r.projekt_id,
     kundeId: r.kunde_id,
     anfrageId: r.anfrage_id,
     nummer: r.nummer,
@@ -205,7 +209,7 @@ export async function ladeAngebote(): Promise<Angebot[]> {
 
 export async function angebotAnlegen(
   betriebId: string,
-  anfrage: Pick<Anfrage, "id" | "kundeName" | "kundeId"> | null,
+  anfrage: Pick<Anfrage, "id" | "kundeName" | "kundeId" | "projektId"> | null,
   entwurf: Angebotsentwurf,
   aiRunId: string | null,
 ): Promise<Angebot> {
@@ -214,6 +218,7 @@ export async function angebotAnlegen(
     .insert({
       betrieb_id: betriebId,
       anfrage_id: anfrage?.id ?? null,
+      projekt_id: anfrage?.projektId ?? null,
       kunde_id: anfrage?.kundeId ?? null,
       kunde_name: anfrage?.kundeName ?? "",
       titel: entwurf.titel,
@@ -257,6 +262,7 @@ export async function angebotSpeichern(
 
 export type Rechnung = {
   id: string;
+  projektId: string | null;
   angebotId: string | null;
   auftragRef: string;
   nummer: string;
@@ -274,6 +280,7 @@ export type Rechnung = {
 function rechnungAus(r: RechnungRow): Rechnung {
   return {
     id: r.id,
+    projektId: r.projekt_id,
     angebotId: r.angebot_id,
     auftragRef: r.auftrag_ref,
     nummer: r.nummer,
@@ -328,6 +335,7 @@ export async function rechnungAnlegen(
     auftragId: string | null;
     auftragRef: string;
     kundeName: string;
+    projektId?: string | null;
   },
   entwurf: Rechnungsentwurf,
   aiRunId: string | null,
@@ -338,6 +346,7 @@ export async function rechnungAnlegen(
       betrieb_id: betriebId,
       angebot_id: quelle.angebotId,
       auftrag_id: quelle.auftragId,
+      projekt_id: quelle.projektId ?? null,
       auftrag_ref: quelle.auftragRef,
       kunde_name: quelle.kundeName,
       titel: entwurf.titel,
@@ -386,6 +395,8 @@ export type TerminStatus = "vorschlag" | "geplant" | "bestaetigt" | "erledigt" |
 
 export type Termin = {
   id: string;
+  projektId: string | null;
+  fahrzeugId: string | null;
   anfrageId: string | null;
   titel: string;
   art: Terminart;
@@ -401,6 +412,8 @@ export type Termin = {
 function terminAus(r: TerminRow): Termin {
   return {
     id: r.id,
+    projektId: r.projekt_id,
+    fahrzeugId: r.fahrzeug_id,
     anfrageId: r.anfrage_id,
     titel: r.titel,
     art: r.art as Terminart,
@@ -414,10 +427,15 @@ function terminAus(r: TerminRow): Termin {
   };
 }
 
-export type TerminDaten = Omit<Termin, "id">;
+export type TerminDaten = Omit<Termin, "id" | "projektId" | "fahrzeugId"> & {
+  projektId?: string | null;
+  fahrzeugId?: string | null;
+};
 
 function terminZeile(t: Partial<TerminDaten>) {
   return {
+    ...(t.projektId !== undefined ? { projekt_id: t.projektId } : {}),
+    ...(t.fahrzeugId !== undefined ? { fahrzeug_id: t.fahrzeugId } : {}),
     ...(t.anfrageId !== undefined ? { anfrage_id: t.anfrageId } : {}),
     ...(t.titel !== undefined ? { titel: t.titel } : {}),
     ...(t.art !== undefined ? { art: t.art } : {}),
