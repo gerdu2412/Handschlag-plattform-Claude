@@ -1,7 +1,7 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
 import { b as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-import { s as require_jsx_runtime } from "../_libs/@radix-ui/react-collection+[...].mjs";
+import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { T as visualisierungenFor, b as projektById, n as IMAGES, x as projekte } from "./data-BgVEQVaw.mjs";
 import { n as mockImageProvider } from "./visualization-DSrzFCMO.mjs";
 import { t as Route } from "./booster.praesentation._id-CglLfwlN.mjs";

@@ -63,6 +63,17 @@ type LieferscheinRow = {
   status: string;
   erstellt_am: string;
 };
+type BetriebKIAnbieterRow = {
+  betrieb_id: string;
+  anbieter: string;
+  api_key: string | null;
+  basis_url: string;
+  modell_text: string;
+  modell_transkription: string;
+  text_aktiv: boolean;
+  transkription_aktiv: boolean;
+  geaendert_am: string;
+};
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -77,6 +88,7 @@ export type Database = {
       buero_mitarbeiter: NewTable<MitarbeiterRow, "betrieb_id" | "name">;
       fahrzeuge: NewTable<FahrzeugRow, "betrieb_id" | "kennzeichen" | "bezeichnung">;
       lieferscheine: NewTable<LieferscheinRow, "betrieb_id" | "titel">;
+      betrieb_ki_anbieter: NewTable<BetriebKIAnbieterRow, "betrieb_id" | "anbieter">;
       rechnungen: {
         Row: {
           id: string;

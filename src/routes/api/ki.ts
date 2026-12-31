@@ -44,8 +44,13 @@ export const Route = createFileRoute("/api/ki")({
             request,
             AUFGABEN[aufgabe].id,
             nachricht.length,
-            async (modell) => {
-              const { inhalt, nutzung } = await chatJson(modell, def.system, nachricht);
+            async (modell, ctx) => {
+              const { inhalt, nutzung } = await chatJson(
+                modell,
+                def.system,
+                nachricht,
+                ctx.anbieterZugang,
+              );
               return { ergebnis: def.pruefe(parseKiJson(inhalt)), nutzung };
             },
           );

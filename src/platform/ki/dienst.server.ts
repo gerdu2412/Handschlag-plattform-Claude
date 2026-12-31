@@ -14,9 +14,13 @@ import { createClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "@/integrations/supabase/types";
 import { AUFGABEN, type AufgabeId } from "./aufgaben";
-import { AnbieterFehler, type Nutzung } from "./anbieter/lovable.server";
+import {
+  AnbieterFehler,
+  type AnbieterId,
+  type AnbieterZugang,
+  type Nutzung,
+} from "./anbieter/lovable.server";
 
-const ANBIETER = "lovable-gateway";
 const STANDARD_TAGESKONTINGENT = 300;
 
 export class KiFehler extends Error {
@@ -57,9 +61,16 @@ export type KiKontext = {
   userId: string;
   betriebId: string;
   modell: string;
+  anbieter: AnbieterId;
+  anbieterZugang: AnbieterZugang;
+  textModell: string;
+  textZugang: AnbieterZugang;
 };
 
-type KiEinstellungen = { tageskontingent?: number; modelle?: Partial<Record<AufgabeId, string>> };
+type KiEinstellungen = {
+  tageskontingent?: number;
+  modelle?: Partial<Record<AufgabeId, string>>;
+};
 
 function env(name: string): string {
   const v = process.env[name];
@@ -119,6 +130,46 @@ async function pruefeZugang(request: Request, aufgabe: AufgabeId): Promise<KiKon
   const seit = new Date();
   seit.setUTCHours(0, 0, 0, 0);
   const db = await admin();
+  const [textResult, transcriptionResult] = await Promise.all([
+    db
+      .from("betrieb_ki_anbieter")
+      .select("anbieter,api_key,basis_url,modell_text")
+      .eq("betrieb_id", mitglied.betrieb_id)
+      .eq("text_aktiv", true)
+      .maybeSingle(),
+    db
+      .from("betrieb_ki_anbieter")
+      .select("anbieter,api_key,basis_url,modell_transkription")
+      .eq("betrieb_id", mitglied.betrieb_id)
+      .eq("transkription_aktiv", true)
+      .maybeSingle(),
+  ]);
+  const legacy: AnbieterZugang = {
+    id: "compatible",
+    apiKey: process.env["KI_API_KEY"] || process.env["LOVABLE_API_KEY"] || "",
+    basisUrl: process.env["KI_BASIS_URL"] || "https://ai.gateway.lovable.dev/v1",
+  };
+  const textZugang: AnbieterZugang = textResult.data?.anbieter
+    ? {
+        id: textResult.data.anbieter as AnbieterId,
+        apiKey: textResult.data.api_key || legacy.apiKey,
+        basisUrl: textResult.data.basis_url || "",
+      }
+    : legacy;
+  const transcriptionZugang: AnbieterZugang = transcriptionResult.data?.anbieter
+    ? {
+        id: transcriptionResult.data.anbieter as AnbieterId,
+        apiKey: transcriptionResult.data.api_key || legacy.apiKey,
+        basisUrl: transcriptionResult.data.basis_url || "",
+      }
+    : legacy;
+  const textModell =
+    textResult.data?.modell_text || process.env["KI_MODELL_TEXT"] || "google/gemini-3.6-flash";
+  const transcriptionModell =
+    transcriptionResult.data?.modell_transkription ||
+    process.env["KI_MODELL_TRANSKRIPTION"] ||
+    AUFGABEN.transcribe.modell;
+  const istTranskription = aufgabe === "transcribe";
   const { count } = await db
     .from("ai_runs")
     .select("id", { count: "exact", head: true })
@@ -133,10 +184,12 @@ async function pruefeZugang(request: Request, aufgabe: AufgabeId): Promise<KiKon
     betriebId: mitglied.betrieb_id,
     modell:
       einstellungen.modelle?.[aufgabe] ||
-      (aufgabe === "transcribe"
-        ? process.env["KI_MODELL_TRANSKRIPTION"]
-        : process.env["KI_MODELL_TEXT"]) ||
+      (istTranskription ? transcriptionModell : textModell) ||
       definition.modell,
+    anbieter: istTranskription ? transcriptionZugang.id : textZugang.id,
+    anbieterZugang: istTranskription ? transcriptionZugang : textZugang,
+    textModell,
+    textZugang,
   };
 }
 
@@ -157,7 +210,7 @@ async function protokolliere(
         betrieb_id: ctx.betriebId,
         user_id: ctx.userId,
         aufgabe,
-        anbieter: ANBIETER,
+        anbieter: ctx.anbieter,
         modell: ctx.modell,
         status,
         dauer_ms: dauerMs,
@@ -195,12 +248,15 @@ export async function runAiTask<T>(
   request: Request,
   aufgabe: AufgabeId,
   eingabeZeichen: number | null,
-  ausfuehren: (modell: string) => Promise<{ ergebnis: T | null; nutzung: Nutzung | null }>,
+  ausfuehren: (
+    modell: string,
+    ctx: KiKontext,
+  ) => Promise<{ ergebnis: T | null; nutzung: Nutzung | null }>,
 ): Promise<KiErgebnis<T>> {
   const ctx = await pruefeZugang(request, aufgabe);
   const start = Date.now();
   try {
-    const { ergebnis, nutzung } = await ausfuehren(ctx.modell);
+    const { ergebnis, nutzung } = await ausfuehren(ctx.modell, ctx);
     const dauer = Date.now() - start;
     if (ergebnis === null) {
       await protokolliere(

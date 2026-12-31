@@ -27,14 +27,15 @@ export const Route = createFileRoute("/api/transcribe")({
             request,
             "transcribe",
             null,
-            async (modell) => {
+            async (modell, ctx) => {
               // Sprache automatisch erkennen, danach zur Kontrolle auf Deutsch übersetzen.
-              const { text: original } = await transkribiere(modell, audio);
+              const { text: original } = await transkribiere(modell, audio, ctx.anbieterZugang);
               if (!original.trim()) return { ergebnis: "", nutzung: null };
               const deutsch = await chatText(
-                process.env["KI_MODELL_TEXT"] || "google/gemini-3.6-flash",
+                ctx.textModell,
                 "Du übersetzt gesprochene Sprache ins Deutsche. Erkenne die Ausgangssprache automatisch. Gib ausschließlich die vollständige deutsche Übersetzung aus. Bewahre Namen, Zahlen, Maße und fachliche Begriffe. Ergänze oder erfinde keine Inhalte.",
                 original,
+                ctx.textZugang,
               );
               return { ergebnis: deutsch.trim(), nutzung: null };
             },

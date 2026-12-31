@@ -28,8 +28,13 @@ export const Route = createFileRoute("/api/extract")({
             request,
             "extract-report",
             text.length,
-            async (modell) => {
-              const { inhalt, nutzung } = await chatJson(modell, EXTRACT_REPORT_PROMPT, text);
+            async (modell, ctx) => {
+              const { inhalt, nutzung } = await chatJson(
+                modell,
+                EXTRACT_REPORT_PROMPT,
+                text,
+                ctx.anbieterZugang,
+              );
               const bereinigt = inhalt
                 .trim()
                 .replace(/^```(?:json)?/i, "")

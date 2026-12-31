@@ -1,7 +1,7 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "./@floating-ui/react-dom+[...].mjs";
-import { n as createContextScope, s as require_jsx_runtime } from "./@radix-ui/react-collection+[...].mjs";
-import { y as Primitive } from "./@radix-ui/react-dialog+[...].mjs";
+import { n as require_jsx_runtime, t as createContextScope } from "./radix-ui__react-context+react.mjs";
+import { h as Primitive } from "./@radix-ui/react-dialog+[...].mjs";
 //#region node_modules/@radix-ui/react-progress/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_jsx_runtime = require_jsx_runtime();
