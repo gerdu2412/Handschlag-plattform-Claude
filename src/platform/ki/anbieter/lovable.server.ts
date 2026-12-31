@@ -57,15 +57,31 @@ export async function chatJson(
   };
 }
 
-export async function transkribiere(
-  modell: string,
-  audio: File,
-  sprache: string,
-): Promise<{ text: string }> {
+/** Chat-Aufruf für eine reine Textantwort, ohne erzwungenes JSON-Format. */
+export async function chatText(modell: string, system: string, user: string): Promise<string> {
+  const res = await fetch(`${basisUrl()}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: modell,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new AnbieterFehler(`chat ${res.status}: ${detail.slice(0, 500)}`, res.status);
+  }
+  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  return data.choices?.[0]?.message?.content ?? "";
+}
+
+export async function transkribiere(modell: string, audio: File): Promise<{ text: string }> {
   const form = new FormData();
   form.append("model", modell);
   form.append("file", audio, "recording.wav");
-  form.append("language", sprache);
   const res = await fetch(`${basisUrl()}/audio/transcriptions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey()}` },

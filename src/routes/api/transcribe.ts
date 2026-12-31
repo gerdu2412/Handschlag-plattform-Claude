@@ -7,7 +7,7 @@ export const Route = createFileRoute("/api/transcribe")({
     handlers: {
       POST: async ({ request }) => {
         const { runAiTask, fehlerAntwort } = await import("@/platform/ki/dienst.server");
-        const { transkribiere } = await import("@/platform/ki/anbieter/lovable.server");
+        const { chatText, transkribiere } = await import("@/platform/ki/anbieter/lovable.server");
         try {
           const form = await request.formData().catch(() => null);
           const audio = form?.get("file");
@@ -28,8 +28,15 @@ export const Route = createFileRoute("/api/transcribe")({
             "transcribe",
             null,
             async (modell) => {
-              const { text } = await transkribiere(modell, audio, "de");
-              return { ergebnis: text, nutzung: null };
+              // Sprache automatisch erkennen, danach zur Kontrolle auf Deutsch übersetzen.
+              const { text: original } = await transkribiere(modell, audio);
+              if (!original.trim()) return { ergebnis: "", nutzung: null };
+              const deutsch = await chatText(
+                process.env["KI_MODELL_TEXT"] || "google/gemini-3.6-flash",
+                "Du übersetzt gesprochene Sprache ins Deutsche. Erkenne die Ausgangssprache automatisch. Gib ausschließlich die vollständige deutsche Übersetzung aus. Bewahre Namen, Zahlen, Maße und fachliche Begriffe. Ergänze oder erfinde keine Inhalte.",
+                original,
+              );
+              return { ergebnis: deutsch.trim(), nutzung: null };
             },
           );
           return Response.json({ text: ergebnis, aiRunId });

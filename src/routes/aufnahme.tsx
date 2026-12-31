@@ -60,7 +60,7 @@ export const Route = createFileRoute("/aufnahme")({
   component: VoicePage,
 });
 
-type Phase = "idle" | "recording" | "paused" | "analyzing" | "result";
+type Phase = "idle" | "recording" | "paused" | "analyzing" | "review" | "result";
 
 type Extraction = Auswertung;
 
@@ -176,6 +176,7 @@ function VoicePage() {
       setTicks(0);
       return;
     }
+    setPendingBlob(blob);
     await analyze(blob, "");
   }
 
@@ -203,6 +204,12 @@ function VoicePage() {
       }
 
       setStatus("KI strukturiert die Angaben …");
+      if (!knownTranscript) {
+        setPendingBlob(blob);
+        setPhase("review");
+        return;
+      }
+
       const eData = await kiAufruf<Record<string, unknown> & { aiRunId?: string | null }>(
         "/api/extract",
         {
@@ -404,7 +411,7 @@ function VoicePage() {
             </div>
           ) : (
             <div className="flex items-center gap-5">
-              {phase !== "idle" && (
+              {(phase === "recording" || phase === "paused") && (
                 <button
                   onClick={togglePause}
                   className="flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card"
@@ -417,28 +424,57 @@ function VoicePage() {
                   )}
                 </button>
               )}
-              <button
-                onClick={() => void (phase === "idle" ? startRecording() : stopRecording())}
-                className="relative flex h-24 w-24 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-float"
-                aria-label={phase === "idle" ? "Aufnahme starten" : "Aufnahme stoppen"}
-              >
-                {phase === "recording" && (
-                  <span
-                    className="absolute inset-0 rounded-full bg-destructive/60"
-                    style={{ transform: `scale(${1 + Math.min(level, 1) * 0.5})` }}
-                  />
-                )}
-                {phase === "idle" ? (
-                  <Mic className="relative h-10 w-10" />
-                ) : (
-                  <Square className="relative h-9 w-9" />
-                )}
-              </button>
+              {(phase === "idle" || phase === "recording" || phase === "paused") && (
+                <button
+                  onClick={() => void (phase === "idle" ? startRecording() : stopRecording())}
+                  className="relative flex h-24 w-24 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-float"
+                  aria-label={phase === "idle" ? "Aufnahme starten" : "Aufnahme stoppen"}
+                >
+                  {phase === "recording" && (
+                    <span
+                      className="absolute inset-0 rounded-full bg-destructive/60"
+                      style={{ transform: `scale(${1 + Math.min(level, 1) * 0.5})` }}
+                    />
+                  )}
+                  {phase === "idle" ? (
+                    <Mic className="relative h-10 w-10" />
+                  ) : (
+                    <Square className="relative h-9 w-9" />
+                  )}
+                </button>
+              )}
             </div>
           )}
           <p className="text-center text-xs text-muted-foreground">
             Aufnahme läuft direkt auf dem Gerät · Transkription per KI
           </p>
+        </Card>
+      )}
+
+      {phase === "review" && (
+        <Card className="mt-3 space-y-3">
+          <label
+            htmlFor="voice-transcript"
+            className="text-xs font-semibold uppercase tracking-wider text-primary"
+          >
+            Transkript prüfen und bearbeiten
+          </label>
+          <textarea
+            id="voice-transcript"
+            value={transcript}
+            onChange={(e) => setTranscript(e.target.value)}
+            rows={7}
+            className="w-full resize-y rounded-lg border border-border bg-card p-3 text-sm leading-relaxed outline-none focus:border-primary"
+            placeholder="Die deutsche Übersetzung erscheint hier"
+          />
+          <button
+            type="button"
+            disabled={!transcript.trim()}
+            onClick={() => pendingBlob && void analyze(pendingBlob, transcript.trim())}
+            className="w-full rounded-xl gradient-primary py-3 font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            Angaben aus Transkript erkennen
+          </button>
         </Card>
       )}
 

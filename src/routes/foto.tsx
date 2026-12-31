@@ -47,6 +47,8 @@ function PhotoPage() {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cameraStream = useRef<MediaStream | null>(null);
 
   const { daten: orders } = useAuftraege();
   const [orderId, setOrderId] = useState(presetOrderId ?? "");
@@ -61,6 +63,7 @@ function PhotoPage() {
   const [photos, setPhotos] = useState<SitePhoto[]>([]);
 
   const [saving, setSaving] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const { anzeigename: creatorName } = useAuth();
   const { betriebId } = useBetrieb();
 
@@ -72,6 +75,61 @@ function PhotoPage() {
     laden();
     return subscribePhotos(laden);
   }, []);
+
+  useEffect(() => () => cameraStream.current?.getTracks().forEach((track) => track.stop()), []);
+
+  const closeCamera = () => {
+    cameraStream.current?.getTracks().forEach((track) => track.stop());
+    cameraStream.current = null;
+    setCameraOpen(false);
+  };
+
+  const openCamera = async () => {
+    setError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      inputRef.current?.click();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" } },
+      });
+      cameraStream.current = stream;
+      setCameraOpen(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      });
+    } catch {
+      setError(
+        "Kamerazugriff nicht möglich. Bitte die Kameraberechtigung prüfen oder ein Foto vom Gerät auswählen.",
+      );
+      inputRef.current?.click();
+    }
+  };
+
+  const takePhoto = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setError("Die Kamera ist noch nicht bereit. Bitte einen Moment warten.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      async (blob) => {
+        if (blob)
+          await onPick(
+            new File([blob], `baustellenfoto-${Date.now()}.jpg`, { type: "image/jpeg" }),
+          );
+        closeCamera();
+      },
+      "image/jpeg",
+      0.92,
+    );
+  };
 
   const onPick = async (file: File | undefined) => {
     if (!file) return;
@@ -140,7 +198,29 @@ function PhotoPage() {
         <Card className="mb-3 border-destructive/40 text-sm text-muted-foreground">{error}</Card>
       )}
 
-      {dataUrl ? (
+      {cameraOpen && (
+        <Card className="mb-3 space-y-3 p-3">
+          <video ref={videoRef} autoPlay playsInline className="w-full rounded-xl bg-black" />
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={closeCamera}
+              className="rounded-xl border border-border py-3 text-sm font-semibold"
+            >
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              onClick={takePhoto}
+              className="rounded-xl gradient-primary py-3 text-sm font-semibold text-primary-foreground"
+            >
+              Foto aufnehmen
+            </button>
+          </div>
+        </Card>
+      )}
+
+      {cameraOpen ? null : dataUrl ? (
         <Card className="space-y-3 p-3">
           <img
             src={dataUrl}
@@ -149,7 +229,7 @@ function PhotoPage() {
           />
           <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={() => inputRef.current?.click()}
+              onClick={() => void openCamera()}
               className="flex items-center justify-center gap-2 rounded-xl border border-border py-3 text-sm font-semibold"
             >
               <RefreshCcw className="h-4 w-4" /> Neu aufnehmen
@@ -165,7 +245,7 @@ function PhotoPage() {
       ) : (
         <div className="space-y-2">
           <button
-            onClick={() => inputRef.current?.click()}
+            onClick={() => void openCamera()}
             className="flex w-full flex-col items-center gap-3 rounded-2xl gradient-primary py-10 font-semibold text-primary-foreground shadow-float"
           >
             <Camera className="h-8 w-8" />
